@@ -103,9 +103,11 @@ export function LeaveBalanceDialog({ balance, canEdit, onClose }: LeaveBalanceDi
           <form
             aria-label="Saisir le solde"
             noValidate
-            className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end"
+            className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[7rem_10rem_1fr_auto] sm:items-end"
             onSubmit={handleSubmit((values) =>
-              save.mutate(values, { onSuccess: () => reset({ effective_on: todayIso(), comment: '' }) }),
+              save.mutate(values, {
+                onSuccess: () => reset({ balance: Number.NaN, effective_on: todayIso(), comment: '' }),
+              }),
             )}
           >
             <FormField
