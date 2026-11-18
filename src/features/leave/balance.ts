@@ -1,7 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
-import { leaveKey } from './hooks';
 
 type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
 type BalanceRow = Database['public']['Functions']['leave_balances']['Returns'][number];
@@ -71,19 +69,6 @@ export async function setLeaveBalance(input: {
     p_comment: input.comment,
   });
   if (error) throw error;
-}
-
-export const leaveBalancesKey = [...leaveKey, 'balances'] as const;
-
-export function useLeaveBalances() {
-  return useQuery({ queryKey: leaveBalancesKey, queryFn: fetchLeaveBalances });
-}
-
-export function useLeaveLedger(technicianId: string) {
-  return useQuery({
-    queryKey: [...leaveBalancesKey, 'ledger', technicianId],
-    queryFn: () => fetchLeaveLedger(technicianId),
-  });
 }
 
 /** « 7,75 j » ; « - » sans solde. */

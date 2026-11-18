@@ -1,11 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { fetchLeaveRequests } from './api';
+import { fetchLeaveBalances, fetchLeaveLedger } from './balance';
 
 export const leaveKey = ['leave-requests'] as const;
 
 export function useLeaveRequests() {
   return useQuery({ queryKey: leaveKey, queryFn: fetchLeaveRequests, refetchOnWindowFocus: true });
+}
+
+/** Soldes de congés (rechargés avec les congés après chaque saisie). */
+export const leaveBalancesKey = [...leaveKey, 'balances'] as const;
+
+export function useLeaveBalances() {
+  return useQuery({ queryKey: leaveBalancesKey, queryFn: fetchLeaveBalances });
+}
+
+export function useLeaveLedger(technicianId: string) {
+  return useQuery({
+    queryKey: [...leaveBalancesKey, 'ledger', technicianId],
+    queryFn: () => fetchLeaveLedger(technicianId),
+  });
 }
 
 const errorMessage = (error: unknown) =>

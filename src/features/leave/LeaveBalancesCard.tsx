@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { History } from 'lucide-react';
 import { initials } from '@/app/nav';
 import { cn } from '@/lib/utils';
-import { formatDays, type LeaveBalance, useLeaveBalances } from './balance';
+import { formatDays, type LeaveBalance } from './balance';
+import { useLeaveBalances } from './hooks';
 import { LeaveBalanceDialog } from './LeaveBalanceDialog';
 
 /** Soldes de congés de l'équipe (direction et comptable), historique au clic. */
