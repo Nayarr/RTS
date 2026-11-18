@@ -3474,6 +3474,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      leave_balance_events: {
+        Row: {
+          comment: string | null;
+          created_at: string;
+          created_by: string | null;
+          effective_on: string;
+          id: string;
+          kind: Database['public']['Enums']['leave_balance_event_kind'];
+          previous_value: number | null;
+          technician_id: string;
+          value: number;
+        };
+        Insert: {
+          comment?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          effective_on: string;
+          id?: string;
+          kind: Database['public']['Enums']['leave_balance_event_kind'];
+          previous_value?: number | null;
+          technician_id: string;
+          value: number;
+        };
+        Update: {
+          comment?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          effective_on?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['leave_balance_event_kind'];
+          previous_value?: number | null;
+          technician_id?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'leave_balance_events_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'leave_balance_events_technician_id_fkey';
+            columns: ['technician_id'];
+            isOneToOne: false;
+            referencedRelation: 'technicians';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       leave_requests: {
         Row: {
           comment: string | null;
@@ -6216,6 +6267,7 @@ export type Database = {
           exclude_from_planning: boolean;
           id: string;
           is_active: boolean;
+          leave_days_per_month: number;
           legacy_email: string | null;
           profile_id: string | null;
           rest_group: Database['public']['Enums']['rest_group'] | null;
@@ -6232,6 +6284,7 @@ export type Database = {
           exclude_from_planning?: boolean;
           id?: string;
           is_active?: boolean;
+          leave_days_per_month?: number;
           legacy_email?: string | null;
           profile_id?: string | null;
           rest_group?: Database['public']['Enums']['rest_group'] | null;
@@ -6248,6 +6301,7 @@ export type Database = {
           exclude_from_planning?: boolean;
           id?: string;
           is_active?: boolean;
+          leave_days_per_month?: number;
           legacy_email?: string | null;
           profile_id?: string | null;
           rest_group?: Database['public']['Enums']['rest_group'] | null;
@@ -9272,6 +9326,37 @@ export type Database = {
         }[];
       };
       last_working_day_of_month: { Args: { p_day: string }; Returns: string };
+      leave_balance_ledger: {
+        Args: { p_technician_id: string; p_to?: string };
+        Returns: {
+          author: string;
+          balance: number;
+          comment: string;
+          created_at: string;
+          days: number;
+          end_time: string;
+          ends_on: string;
+          kind: string;
+          leave_id: string;
+          on_date: string;
+          start_time: string;
+        }[];
+      };
+      leave_balances: {
+        Args: { p_at?: string };
+        Returns: {
+          accrued: number;
+          balance: number;
+          leave_days_per_month: number;
+          reference_balance: number;
+          reference_on: string;
+          taken: number;
+          technician_id: string;
+          upcoming: number;
+        }[];
+      };
+      leave_day_value: { Args: { p_day: string; p_end: string; p_start: string }; Returns: number };
+      leave_rate_at: { Args: { p_on: string; p_technician_id: string }; Returns: number };
       license_block_reason: {
         Args: {
           p_license: Database['public']['Tables']['driving_licenses']['Row'];
@@ -9918,6 +10003,26 @@ export type Database = {
       };
       set_invoice_vat_exempt: { Args: { p_exempt: boolean; p_invoice_id: string }; Returns: undefined };
       set_kiosk_exit_code: { Args: { p_code: string }; Returns: undefined };
+      set_leave_balance: {
+        Args: { p_balance: number; p_comment?: string; p_effective_on?: string; p_technician_id: string };
+        Returns: {
+          comment: string | null;
+          created_at: string;
+          created_by: string | null;
+          effective_on: string;
+          id: string;
+          kind: Database['public']['Enums']['leave_balance_event_kind'];
+          previous_value: number | null;
+          technician_id: string;
+          value: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'leave_balance_events';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       set_quote_response: {
         Args: { p_quote_id: string; p_status: Database['public']['Enums']['quote_status'] };
         Returns: {
@@ -10285,6 +10390,7 @@ export type Database = {
       intervention_type: 'workshop' | 'roadside';
       invoice_status: 'draft' | 'issued';
       labor_category: 'pl' | 'vul' | 'remorque' | 'tolerie';
+      leave_balance_event_kind: 'balance' | 'rate';
       leave_status: 'requested' | 'approved' | 'rejected';
       leave_type: 'paid_leave' | 'sick' | 'training' | 'other';
       line_type:
@@ -10472,6 +10578,7 @@ export const Constants = {
       intervention_type: ['workshop', 'roadside'],
       invoice_status: ['draft', 'issued'],
       labor_category: ['pl', 'vul', 'remorque', 'tolerie'],
+      leave_balance_event_kind: ['balance', 'rate'],
       leave_status: ['requested', 'approved', 'rejected'],
       leave_type: ['paid_leave', 'sick', 'training', 'other'],
       line_type: [

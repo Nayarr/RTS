@@ -8,7 +8,7 @@ import { downloadFile, toCsv } from '@/lib/csv';
 import { AttendanceTabs } from './AttendanceTabs';
 import { formatHoursMinutes } from './domain';
 import { useTimesheet } from './hooks';
-import { computeTimesheet, TIMESHEET_CSV_HEADERS, timesheetCsvRows } from './timesheet';
+import { computeTimesheet, formatLeaveBalance, TIMESHEET_CSV_HEADERS, timesheetCsvRows } from './timesheet';
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
 
@@ -46,6 +46,7 @@ export function TimesheetPage() {
       data.data?.schedule ?? [],
       todayIso(),
     ),
+    leaveBalance: data.data?.leaveBalances[technician.id] ?? null,
   }));
   const totals = sheets.reduce(
     (sum, { timesheet: { total } }) => ({
@@ -137,11 +138,12 @@ export function TimesheetPage() {
                     <th className="r">Heures sup. (après 18h30)</th>
                     <th className="r">Retards</th>
                     <th className="r">Absences</th>
+                    <th className="r">Solde congés</th>
                     <th className="w-[220px]">Répartition</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sheets.map(({ id, name, timesheet: { total } }) => (
+                  {sheets.map(({ id, name, timesheet: { total }, leaveBalance }) => (
                     <tr key={id} aria-label={name}>
                       <td>
                         <span className="who">
@@ -163,6 +165,11 @@ export function TimesheetPage() {
                         {total.lates ? `${plural(total.lates, 'retard')} (${total.lateMinutes} min)` : '-'}
                       </td>
                       <td className="r num">{total.absenceDays ? `${total.absenceDays} j` : '-'}</td>
+                      <td
+                        className={`r num ${leaveBalance !== null && leaveBalance < 0 ? 'text-destructive' : ''}`}
+                      >
+                        {leaveBalance === null ? '-' : `${formatLeaveBalance(leaveBalance)} j`}
+                      </td>
                       <td>
                         <div className="bar" aria-hidden>
                           <i style={{ width: `${(total.seconds / maxSeconds) * 100}%` }} />
@@ -179,6 +186,7 @@ export function TimesheetPage() {
                     <td className="r num">{formatHoursMinutes(totals.overtime)}</td>
                     <td className="r num">{totals.late} min</td>
                     <td className="r num">{totals.absence} j</td>
+                    <td />
                     <td />
                   </tr>
                 </tfoot>
@@ -221,7 +229,8 @@ export function TimesheetPage() {
           Heures calculées à partir des pointages de la borne et des corrections manuelles. Heures sup. :
           temps travaillé après 18h30, cumulé par semaine. Retard : première arrivée après l’heure prévue, un
           jour travaillé. Absence : jour de congé validé, ou jour travaillé sans badgeage (hors jours fériés,
-          à partir du premier badgeage).
+          à partir du premier badgeage). Solde congés : au dernier jour du mois, d’après le solde saisi dans Congés
+          et absences.
         </p>
       </div>
     </>

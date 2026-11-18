@@ -52,6 +52,7 @@ function toFormValues(member: TeamMember): EditAccountValues {
     salary: decimalText((salaryOn(member.salaries, todayIso()) ?? member.salaries[0])?.monthly_cost),
     // Par défaut au 1er du mois : une augmentation ne change pas les marges des mois passés
     salary_from: `${todayIso().slice(0, 7)}-01`,
+    leave_days_per_month: technician?.leave_days_per_month ?? 2.5,
   };
 }
 
@@ -72,6 +73,7 @@ async function saveMember({ member, values }: { member: TeamMember; values: Edit
       work_days: [...values.work_days].sort(),
       alternance: values.alternance === 'none' ? null : values.alternance,
       clock_required: values.clock_required,
+      leave_days_per_month: values.leave_days_per_month,
     });
     if (member.technician && !member.technician.is_active)
       await setTechnicianActive(member.technician.id, true);
@@ -287,6 +289,19 @@ export function EditAccountDialog({ member, onOpenChange }: EditAccountDialogPro
                     </div>
                   </div>
                 )}
+              />
+              <FormField
+                id="leave_days_per_month"
+                label="Congés acquis par mois (jours)"
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min={0}
+                max={10}
+                className="w-28"
+                error={errors.leave_days_per_month?.message}
+                hint="Ajoutés au solde de congés à la fin de chaque mois (2,5 j par défaut). Le solde se saisit dans Congés et absences."
+                {...register('leave_days_per_month', { valueAsNumber: true })}
               />
               {member.technician?.is_active && (
                 <ScheduleExceptionsField technicianId={member.technician.id} />

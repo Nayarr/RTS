@@ -42,6 +42,7 @@ const DATA: TimesheetData = {
   // Du samedi 10 au lundi 12 : 2 jours (dimanche non compté)
   leaves: [{ technician_id: 't1', starts_on: '2026-10-10', ends_on: '2026-10-12' }],
   schedule: [],
+  leaveBalances: {},
 };
 
 describe('relevé : calculs', () => {
@@ -115,8 +116,8 @@ describe('relevé : calculs', () => {
     const rows = timesheetCsvRows('2026-10', [
       { name: 'Alice', timesheet: computeTimesheet('t1', '2026-10', DATA.days, DATA.leaves) },
     ]);
-    expect(rows[0]).toEqual(['2026-10', 'Alice', '2026-S40', 16, 0.5, '', '', '', '', '']);
-    expect(rows.at(-1)).toEqual(['2026-10', 'Alice', 'TOTAL MOIS', 20, 0.5, '3', '1', '20', '2', '1']);
+    expect(rows[0]).toEqual(['2026-10', 'Alice', '2026-S40', 16, 0.5, '', '', '', '', '', '']);
+    expect(rows.at(-1)).toEqual(['2026-10', 'Alice', 'TOTAL MOIS', 20, 0.5, '3', '1', '20', '2', '1', '']);
   });
 });
 

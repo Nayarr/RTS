@@ -81,6 +81,11 @@ export const editAccountSchema = z
     /** Coût mensuel complet (vide : pas de salaire saisi) et sa date d'effet. */
     salary: decimalField(),
     salary_from: z.string(),
+    leave_days_per_month: z
+      .number({ message: 'Indique un nombre de jours' })
+      .min(0, 'Entre 0 et 10 jours')
+      .max(10, 'Entre 0 et 10 jours')
+      .refine((days) => Math.abs(Math.round(days * 100) - days * 100) < 1e-6, 'Deux décimales au plus'),
   })
   .superRefine((values, ctx) => {
     requireDisplayName(values, ctx);

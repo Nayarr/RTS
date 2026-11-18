@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { decideLeaveRequest, deleteLeaveRequest, type LeaveRequest } from './api';
 import { LEAVE_LABELS, LEAVE_STATUS_META, leaveDays, leaveHours, leavePeriod } from './domain';
 import { useLeaveMutation, useLeaveRequests } from './hooks';
+import { LeaveBalancesCard } from './LeaveBalancesCard';
 import { LeaveDialog } from './LeaveDialog';
 
 const HISTORY_LIMIT = 60;
@@ -129,6 +130,8 @@ export function LeavePage() {
                 <p className="card-b hint">Aucune demande en attente.</p>
               )}
             </section>
+
+            <LeaveBalancesCard canEdit={canEdit} />
 
             <section data-slot="card" className="card tbl-wrap" aria-label="Historique">
               <div className="card-h">

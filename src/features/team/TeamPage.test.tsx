@@ -47,6 +47,7 @@ const alice: TeamMember = {
     work_days: [1, 2, 3, 4, 5, 6],
     alternance: null,
     clock_required: true,
+    leave_days_per_month: 2.5,
     is_active: true,
     sort_order: 0,
     legacy_email: null,

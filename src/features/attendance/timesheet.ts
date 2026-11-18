@@ -153,22 +153,32 @@ export const TIMESHEET_CSV_HEADERS = [
   'Minutes de retard',
   'Jours d’absence',
   'Oublis de badge',
+  'Solde de congés (j)',
 ];
 
 const hours = (seconds: number) => Math.round((seconds / 3600) * 100) / 100;
 
-/** Lignes du CSV de paie : une par semaine, puis le total du mois (colonnes de l'ancienne appli). */
+/** Solde de congés en jours : « 7,75 » ; vide sans solde saisi. */
+export function formatLeaveBalance(balance: number | null): string {
+  return balance === null ? '' : balance.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+}
+
+/**
+ * Lignes du CSV de paie : une par semaine, puis le total du mois (colonnes de l'ancienne appli),
+ * avec le solde de congés au dernier jour du mois.
+ */
 export function timesheetCsvRows(
   month: string,
-  sheets: { name: string; timesheet: Timesheet }[],
+  sheets: { name: string; timesheet: Timesheet; leaveBalance?: number | null }[],
 ): CsvCell[][] {
-  return sheets.flatMap(({ name, timesheet: { weeks, total } }) => [
+  return sheets.flatMap(({ name, timesheet: { weeks, total }, leaveBalance }) => [
     ...weeks.map((week) => [
       month,
       name,
       week.week,
       hours(week.seconds),
       hours(week.overtimeSeconds),
+      '',
       '',
       '',
       '',
@@ -186,6 +196,7 @@ export function timesheetCsvRows(
       String(total.lateMinutes),
       String(total.absenceDays),
       String(total.anomalies),
+      formatLeaveBalance(leaveBalance ?? null),
     ],
   ]);
 }

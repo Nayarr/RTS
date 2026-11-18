@@ -199,6 +199,8 @@ export interface TimesheetData {
   leaves: LeaveRange[];
   /** Jours travaillés de chaque fiche sur le mois (absences non justifiées). */
   schedule: ScheduleDay[];
+  /** Solde de congés de chaque fiche au dernier jour du mois (vide sans solde saisi). */
+  leaveBalances: Record<string, number | null>;
 }
 
 /** Pointages journaliers et absences validées du mois « AAAA-MM ». */
@@ -206,7 +208,7 @@ export async function fetchTimesheet(month: string): Promise<TimesheetData> {
   const days = monthDays(month);
   const from = days[0] ?? `${month}-01`;
   const to = days[days.length - 1] ?? from;
-  const [technicians, attendance, leaves, schedule] = await Promise.all([
+  const [technicians, attendance, leaves, schedule, balances] = await Promise.all([
     supabase
       .from('technicians')
       .select('id, display_name')
@@ -222,8 +224,10 @@ export async function fetchTimesheet(month: string): Promise<TimesheetData> {
       .lte('starts_on', to)
       .gte('ends_on', from),
     supabase.rpc('technician_schedule', { p_from: from, p_to: to }),
+    supabase.rpc('leave_balances', { p_at: to }),
   ]);
-  for (const result of [technicians, attendance, leaves, schedule]) if (result.error) throw result.error;
+  for (const result of [technicians, attendance, leaves, schedule, balances])
+    if (result.error) throw result.error;
   return {
     technicians: technicians.data ?? [],
     days: (attendance.data ?? []).flatMap((row) =>
@@ -242,5 +246,8 @@ export async function fetchTimesheet(month: string): Promise<TimesheetData> {
     ),
     leaves: leaves.data ?? [],
     schedule: schedule.data ?? [],
+    leaveBalances: Object.fromEntries(
+      (balances.data ?? []).map((row) => [row.technician_id, row.balance ?? null]),
+    ),
   };
 }
