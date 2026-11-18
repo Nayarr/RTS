@@ -6,7 +6,14 @@ import type * as Csv from '@/lib/csv';
 import { renderRoutes } from '@/test/render';
 import { fetchTimesheet, type TimesheetData } from './api';
 import type * as AttendanceApi from './api';
-import { computeTimesheet, isoWeekKey, monthDays, timesheetCsvRows } from './timesheet';
+import {
+  computeTimesheet,
+  formatLeaveBalance,
+  isoWeekKey,
+  monthDays,
+  TIMESHEET_CSV_HEADERS,
+  timesheetCsvRows,
+} from './timesheet';
 import { TimesheetPage } from './TimesheetPage';
 
 vi.mock('./api', async (importOriginal) => ({
@@ -139,5 +146,57 @@ describe('relevé : écran', () => {
     expect(fileName).toBe('releve_heures_2026-10.csv');
     expect(content).toContain('Mois;Technicien;Semaine;Heures travaillées;Heures sup. après 18h30');
     expect(content).toContain('2026-10;Alice;TOTAL MOIS;20,00;0,50;3;1;20;2;1');
+  });
+});
+
+describe('relevé : solde de congés', () => {
+  it('CSV : solde de congés au dernier jour du mois sur la ligne du total, vide sans solde saisi', () => {
+    const sheet = computeTimesheet('t1', '2026-10', DATA.days, DATA.leaves);
+    const rows = timesheetCsvRows('2026-10', [
+      { name: 'Alice', timesheet: sheet, leaveBalance: 7.75 },
+      { name: 'Bruno', timesheet: sheet, leaveBalance: null },
+      { name: 'Camille', timesheet: sheet, leaveBalance: -1.5 },
+    ]);
+    expect(TIMESHEET_CSV_HEADERS.at(-1)).toBe('Solde de congés (j)');
+    const totals = rows.filter((row) => row[2] === 'TOTAL MOIS');
+    expect(totals.map((row) => [row[1], row.at(-1)])).toEqual([
+      ['Alice', '7,75'],
+      ['Bruno', ''],
+      ['Camille', '-1,5'],
+    ]);
+    expect(rows.filter((row) => row[2] !== 'TOTAL MOIS').every((row) => row.at(-1) === '')).toBe(true);
+    expect(formatLeaveBalance(12)).toBe('12');
+  });
+
+  it('écran et export : colonne « Solde congés »', async () => {
+    vi.mocked(fetchTimesheet).mockResolvedValue({ ...DATA, leaveBalances: { t1: 7.75, t2: -1 } });
+    vi.mocked(downloadFile).mockClear();
+    renderRoutes([{ path: '/pointages/releve', element: <TimesheetPage /> }], {
+      initialPath: '/pointages/releve?mois=2026-10',
+    });
+    const alice = await screen.findByRole('row', { name: 'Alice' });
+    expect(screen.getByRole('columnheader', { name: 'Solde congés' })).toBeInTheDocument();
+    expect(within(alice).getAllByRole('cell')[6]).toHaveTextContent('7,75 j');
+    const bruno = within(screen.getByRole('row', { name: 'Bruno' })).getAllByRole('cell')[6];
+    expect(bruno).toHaveTextContent('-1 j');
+    expect(bruno).toHaveClass('text-destructive');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Export CSV (paie)' }));
+    const [content] = vi.mocked(downloadFile).mock.calls[0] ?? [];
+    expect(content).toContain('Oublis de badge;Solde de congés (j)');
+    expect(content).toContain('2026-10;Alice;TOTAL MOIS;20,00;0,50;3;1;20;2;1;7,75');
+  });
+
+  it('sans solde saisi : tiret à l’écran, cellule vide dans l’export', async () => {
+    vi.mocked(fetchTimesheet).mockResolvedValue(DATA);
+    vi.mocked(downloadFile).mockClear();
+    renderRoutes([{ path: '/pointages/releve', element: <TimesheetPage /> }], {
+      initialPath: '/pointages/releve?mois=2026-10',
+    });
+    const alice = await screen.findByRole('row', { name: 'Alice' });
+    expect(within(alice).getAllByRole('cell')[6]).toHaveTextContent(/^-$/);
+    await userEvent.click(screen.getByRole('button', { name: 'Export CSV (paie)' }));
+    const [content] = vi.mocked(downloadFile).mock.calls[0] ?? [];
+    expect(content).toContain('2026-10;Alice;TOTAL MOIS;20,00;0,50;3;1;20;2;1;');
   });
 });
