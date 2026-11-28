@@ -78,11 +78,14 @@ jobs:
           supabase db push
 
       # 2. Edge Functions : toutes, avec les réglages (verify_jwt) de supabase/config.toml.
+      #    --use-api : paquet préparé par Supabase, qui n'y met que les modules importés. Avec
+      #    Docker (présent sur le runner), le paquet de knowledge-ingest embarque pdfjs-dist en
+      #    entier (32 Mo) et Supabase le refuse (413 request entity too large).
       - name: Edge Functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-        run: supabase functions deploy --project-ref "$PROJECT_REF"
+        run: supabase functions deploy --use-api --project-ref "$PROJECT_REF"
 
       # 3. Build avec les valeurs publiques du projet de production.
       - name: Build de production

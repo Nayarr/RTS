@@ -3,12 +3,13 @@
 La production, c'est trois morceaux :
 
 - le **site** (build Vite, fichiers statiques) chez o2switch, sur un sous-domaine en HTTPS ;
-- un **projet Supabase de production**, distinct de la recette ;
-- un **bucket R2 de production**, distinct de la recette.
+- le **projet Supabase** de l'appli (base, Auth, Edge Functions), le même que celui du site Vercel ;
+- le **bucket R2** de l'appli.
 
+Seul l'hébergement du site change : o2switch à la place de Vercel, avec les mêmes Supabase et R2.
 La tâche GitHub « Production » (`.github/workflows/production.yml`) met tout à jour d'un coup :
 migrations, Edge Functions, build, envoi du site par FTP explicite sur TLS. Elle s'ajoute à la CI
-et à Vercel, qui reste la recette (chaque fusion sur `main`). Docker n'est pas utilisé : l'offre
+sans la modifier. Tant que Vercel reste branché, il pointe sur la même base. Docker n'est pas utilisé : l'offre
 o2switch est un hébergement mutualisé (cPanel, Apache), et le site n'est qu'un dossier `dist/`.
 
 ## Publier une version
