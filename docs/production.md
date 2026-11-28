@@ -34,7 +34,7 @@ dernier recours restaurer la sauvegarde de la nuit ([`sauvegarde.md`](sauvegarde
 
 ### o2switch (cPanel)
 
-1. Domaines : créer le sous-domaine de l'appli (ex. `atelier.rapidtruckservice.fr`).
+1. Domaines : créer le sous-domaine de l'appli (ex. `app.atelier.rapidtruckservice.fr`).
 2. « Let's Encrypt SSL » (ou AutoSSL) sur ce sous-domaine : HTTPS obligatoire pour la PWA, le
    service worker, la caméra et les notifications push.
 3. Comptes FTP : un compte dédié (ex. `deploy@rapidtruckservice.fr`) **limité au dossier du
@@ -78,9 +78,9 @@ sauvegarde.
 Settings › Environments › `production` : « Required reviewers » coché, déploiement limité aux
 tags `v*` et à `main`. Dans cet environnement :
 
-| Variable  | Valeur                                                    |
-| --------- | --------------------------------------------------------- |
-| `APP_URL` | adresse du site, sans `/` final (ex. `https://atelier.…`) |
+| Variable  | Valeur                                                        |
+| --------- | ------------------------------------------------------------- |
+| `APP_URL` | adresse du site, sans `/` final (ex. `https://app.atelier.…`) |
 
 | Secret                          | Valeur                                             |
 | ------------------------------- | -------------------------------------------------- |
