@@ -219,6 +219,28 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Modification réservée à la direction'));
   });
 
+  it('relances des impayés : un texte par niveau, enregistré seul, texte vide refusé', async () => {
+    vi.mocked(updateCompanySettings).mockResolvedValue();
+    renderSettings('/reglages?onglet=facturation');
+    const third = await screen.findByLabelText('3e relance : dernière relance avant mise en demeure');
+    expect(third).toHaveValue(
+      'Sans règlement sous 8 jours, nous vous adresserons une mise en demeure de payer.',
+    );
+    expect(screen.getByLabelText('1re relance : rappel courtois')).toBeInTheDocument();
+    const second = screen.getByLabelText('2e relance : relance ferme');
+    await userEvent.clear(second);
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Indique le texte')).toBeInTheDocument();
+    expect(updateCompanySettings).not.toHaveBeenCalled();
+
+    await userEvent.type(second, 'Paiement attendu sous 8 jours.');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(updateCompanySettings).toHaveBeenCalledOnce());
+    expect(vi.mocked(updateCompanySettings).mock.calls[0]?.[0]).toEqual({
+      overdue_reminder_text_2: 'Paiement attendu sous 8 jours.',
+    });
+  });
+
   it('ouvre directement la section demandée dans l’adresse', async () => {
     renderSettings('/reglages?onglet=taux');
     expect(await screen.findByRole('tab', { name: 'Taux horaires' })).toHaveAttribute(

@@ -1,5 +1,5 @@
 import { assertEquals, assertMatch, assertStringIncludes } from '@std/assert';
-import { buildReminderMail, frDate, type ReminderItem } from './messages.ts';
+import { buildReminderMail, DEFAULT_REQUEST, frDate, type ReminderItem } from './messages.ts';
 
 const item = (overrides: Partial<ReminderItem> = {}): ReminderItem => ({
   client_id: 'c1',
@@ -69,6 +69,20 @@ Deno.test('3e relance : dernier rappel avant mise en demeure, pénalités et ind
   assertStringIncludes(mail.text, 'nous vous adresserons une mise en demeure de payer');
   assertStringIncludes(mail.text, 'article L441-10 du Code de commerce');
   assertStringIncludes(mail.text, 'indemnité forfaitaire pour frais de recouvrement de 40 €');
+});
+
+Deno.test('textes des Réglages : remplacent le paragraphe du niveau, défaut si vide', () => {
+  const texts = { 1: 'Texte maison du premier rappel.', 2: '   ', 3: null };
+  assertStringIncludes(
+    buildReminderMail(item(), { ...context, texts }).text,
+    'Texte maison du premier rappel.',
+  );
+  assertEquals(
+    buildReminderMail(item(), { ...context, texts }).text.includes(DEFAULT_REQUEST[1]),
+    false,
+  );
+  assertStringIncludes(buildReminderMail(item({ level: 2 }), { ...context, texts }).text, DEFAULT_REQUEST[2]);
+  assertStringIncludes(buildReminderMail(item({ level: 3 }), { ...context, texts }).text, DEFAULT_REQUEST[3]);
 });
 
 Deno.test('sans adresse de l’appli : pas de lien', () => {
