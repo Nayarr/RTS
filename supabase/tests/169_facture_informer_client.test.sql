@@ -72,8 +72,8 @@ select is(
   '20000000-0000-0000-0000-000000000001'::uuid,
   'Message depuis l''OR : client de l''OR, comme avant');
 
-select is(public.client_message_label('upcoming_work'), 'Profitez de l''immobilisation',
-          'Libellé de « Profitez de l''immobilisation »');
+select is(public.client_message_label('upcoming_work'), 'Échéances proposées',
+          'Libellé des échéances proposées gardé');
 
 -- Technicien : pas d'accès aux messages
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
