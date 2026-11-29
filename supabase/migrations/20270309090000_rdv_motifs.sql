@@ -48,6 +48,10 @@ $$;
 comment on function public.clean_task_lines(text) is
   'Liste saisie une ligne par élément : lignes nettoyées, vides retirées, null si la liste est vide.';
 
+-- Fonction interne : jamais appelable par un visiteur anonyme
+revoke execute on function public.clean_task_lines(text) from public, anon;
+grant execute on function public.clean_task_lines(text) to authenticated, service_role;
+
 -- ---------------------------------------------------------------------------
 -- save_appointment : motifs nettoyés (lignes vides retirées) et note
 -- ---------------------------------------------------------------------------
