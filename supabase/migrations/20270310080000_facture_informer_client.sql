@@ -6,24 +6,18 @@
 --   « Lien de la facture » devient « Facture disponible », le libellé du bouton.
 -- =============================================================================
 
-create or replace function public.client_message_label(p_type public.client_message_type)
-returns text
-language sql
-immutable
-set search_path = ''
-as $$
-  select case p_type
-    when 'vehicle_received' then 'Véhicule pris en charge'
-    when 'quote_available' then 'Devis disponible'
-    when 'vehicle_ready' then 'Véhicule prêt'
-    when 'appointment_reminder' then 'Rappel de rendez-vous'
-    when 'quote_link' then 'Lien du devis'
-    when 'invoice_link' then 'Facture disponible'
-    when 'invoice_reminder' then 'Relance de facture'
-    when 'portal_link' then 'Espace client'
-    when 'upcoming_work' then 'Profitez de l''immobilisation'
-  end;
-$$;
+-- Libellé modifié dans la dernière version de la fonction (elle porte aussi « Échéances proposées »)
+do $migration$
+declare
+  v_def text := pg_get_functiondef('public.client_message_label(public.client_message_type)'::regprocedure);
+  v_old text := $old$when 'invoice_link' then 'Lien de la facture'$old$;
+begin
+  if position(v_old in v_def) = 0 then
+    raise exception 'client_message_label : libellé « Lien de la facture » introuvable';
+  end if;
+  execute replace(v_def, v_old, $new$when 'invoice_link' then 'Facture disponible'$new$);
+end;
+$migration$;
 
 create or replace function public.client_messages_link()
 returns trigger
