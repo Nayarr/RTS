@@ -37,7 +37,10 @@ export default {
     if (!settings?.mail_send_enabled || !settings.overdue_reminders_enabled) {
       return json(200, { sent: 0, skipped: 'désactivé' });
     }
-    const { data: company } = await admin.from('company_settings').select('legal_name, email, phone')
+    const { data: company } = await admin.from('company_settings')
+      .select(
+        'legal_name, email, phone, overdue_reminder_text_1, overdue_reminder_text_2, overdue_reminder_text_3',
+      )
       .maybeSingle();
     const sender = senderFor('billing', settings, { from: fromAddress, replyTo: company?.email ?? null });
     if (!sender) return json(503, { error: 'Domaine d’envoi non réglé' });
@@ -60,6 +63,11 @@ export default {
       phone: company?.phone ?? null,
       email: company?.email ?? null,
       appUrl,
+      texts: {
+        1: company?.overdue_reminder_text_1 ?? null,
+        2: company?.overdue_reminder_text_2 ?? null,
+        3: company?.overdue_reminder_text_3 ?? null,
+      },
     };
 
     let sent = 0;

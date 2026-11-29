@@ -62,10 +62,13 @@ Deno.test('2e relance : ferme, une seule facture', () => {
   assertStringIncludes(mail.text, 'sous 8 jours');
 });
 
-Deno.test('3e relance : dernier rappel avant recouvrement', () => {
+Deno.test('3e relance : dernier rappel avant mise en demeure, pénalités et indemnité de 40 €', () => {
   const mail = buildReminderMail(item({ level: 3 }), context);
-  assertMatch(mail.subject, /^Dernier rappel avant recouvrement/);
-  assertStringIncludes(mail.text, 'procédure de recouvrement');
+  assertMatch(mail.subject, /^Dernier rappel avant mise en demeure · Factures impayées/);
+  assertStringIncludes(mail.text, "Il s'agit de notre dernier rappel avant mise en demeure :");
+  assertStringIncludes(mail.text, 'nous vous adresserons une mise en demeure de payer');
+  assertStringIncludes(mail.text, 'article L441-10 du Code de commerce');
+  assertStringIncludes(mail.text, 'indemnité forfaitaire pour frais de recouvrement de 40 €');
 });
 
 Deno.test('sans adresse de l’appli : pas de lien', () => {

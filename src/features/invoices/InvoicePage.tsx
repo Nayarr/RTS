@@ -74,6 +74,7 @@ import { InvoiceStatusBadge } from './PaymentStatusBadge';
 import { ShareInvoiceButtons } from './ShareInvoiceButtons';
 import { InvoiceEmployeesCard } from './InvoiceEmployeesCard';
 import { InvoiceVatCard } from './InvoiceVatCard';
+import { InvoiceRemindersCard } from './InvoiceRemindersCard';
 import { OfficeLink } from '@/features/auth/OfficeLink';
 import { useProfile } from '@/features/auth/useProfile';
 import { DuplicateButton } from '@/components/DuplicateButton';
@@ -404,6 +405,7 @@ function IssuedPanel({
           )}
         </div>
       </section>
+      <InvoiceRemindersCard invoice={invoice} client={detail.client} canAct={canSettle} />
       {creditNotes.length > 0 && (
         <section data-slot="card" className="card" aria-label="Avoirs">
           <div className="card-h">

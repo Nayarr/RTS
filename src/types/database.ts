@@ -1091,6 +1091,9 @@ export type Database = {
           legal_form: string | null;
           legal_name: string;
           logo_file_id: string | null;
+          overdue_reminder_text_1: string;
+          overdue_reminder_text_2: string;
+          overdue_reminder_text_3: string;
           parking_rate_pl: number;
           parking_rate_remorque: number;
           parking_rate_vul: number;
@@ -1121,6 +1124,9 @@ export type Database = {
           legal_form?: string | null;
           legal_name: string;
           logo_file_id?: string | null;
+          overdue_reminder_text_1?: string;
+          overdue_reminder_text_2?: string;
+          overdue_reminder_text_3?: string;
           parking_rate_pl?: number;
           parking_rate_remorque?: number;
           parking_rate_vul?: number;
@@ -1151,6 +1157,9 @@ export type Database = {
           legal_form?: string | null;
           legal_name?: string;
           logo_file_id?: string | null;
+          overdue_reminder_text_1?: string;
+          overdue_reminder_text_2?: string;
+          overdue_reminder_text_3?: string;
           parking_rate_pl?: number;
           parking_rate_remorque?: number;
           parking_rate_vul?: number;
@@ -2079,6 +2088,84 @@ export type Database = {
             columns: ['photo_file_id'];
             isOneToOne: false;
             referencedRelation: 'files';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      formal_notices: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          file_id: string | null;
+          id: string;
+          intro: string;
+          invoice_ids: string[];
+          registered_number: string | null;
+          sent_at: string | null;
+          sent_by: string | null;
+          total_due: number;
+        };
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          file_id?: string | null;
+          id?: string;
+          intro: string;
+          invoice_ids: string[];
+          registered_number?: string | null;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          total_due: number;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          file_id?: string | null;
+          id?: string;
+          intro?: string;
+          invoice_ids?: string[];
+          registered_number?: string | null;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          total_due?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'formal_notices_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'formal_notices_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_clients_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'formal_notices_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'formal_notices_file_id_fkey';
+            columns: ['file_id'];
+            isOneToOne: false;
+            referencedRelation: 'files';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'formal_notices_sent_by_fkey';
+            columns: ['sent_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -8455,6 +8542,10 @@ export type Database = {
       };
       correct_tire_stock: { Args: { p_counted: number; p_note: string; p_tire_id: string }; Returns: number };
       create_fiscal_archive: { Args: { p_from: string; p_to: string }; Returns: string };
+      create_formal_notice: {
+        Args: { p_client_id: string; p_file_id: string; p_intro: string; p_invoice_ids: string[] };
+        Returns: string;
+      };
       create_quote: {
         Args: {
           p_client_name: string;
@@ -8931,6 +9022,7 @@ export type Database = {
         };
       };
       mark_files_purged: { Args: { p_ids: string[] }; Returns: number };
+      mark_formal_notice_sent: { Args: { p_id: string; p_registered_number?: string }; Returns: undefined };
       mark_in_progress_if_technician: { Args: { p_repair_order_id: string }; Returns: undefined };
       mark_orphan_files: { Args: { p_grace?: string }; Returns: number };
       mark_repair_order_sav: {

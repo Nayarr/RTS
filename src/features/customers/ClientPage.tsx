@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useProfile } from '@/features/auth/useProfile';
+import { ClientFormalNoticesCard } from '@/features/invoices/ClientFormalNoticesCard';
 import { GroupedInvoiceDialog } from '@/features/invoices/GroupedInvoiceDialog';
 import { ClientLicensesCard } from '@/features/rentals/ClientLicensesCard';
 import { ClientPortalButtons } from './ClientPortalButtons';
@@ -555,6 +556,7 @@ function ClientView({ detail }: { detail: ClientDetail }) {
             </ul>
           )}
         </section>
+        <ClientFormalNoticesCard clientId={client.id} canSend={profile?.role !== 'accountant'} />
       </div>
 
       {grouping && <GroupedInvoiceDialog clientId={client.id} onClose={() => setGrouping(false)} />}

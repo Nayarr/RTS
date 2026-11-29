@@ -97,6 +97,10 @@ export const billingSchema = z.object({
   /** Mentions d'une facture sans TVA : autoliquidation (Union européenne), exonération (hors Union). */
   vat_exempt_mention_eu: z.string().trim().min(1, 'Indique la mention').max(500),
   vat_exempt_mention_other: z.string().trim().min(1, 'Indique la mention').max(500),
+  /** Relance automatique des impayés : paragraphe de chaque niveau, après la liste des factures. */
+  overdue_reminder_text_1: z.string().trim().min(1, 'Indique le texte').max(1500, '1 500 caractères maximum'),
+  overdue_reminder_text_2: z.string().trim().min(1, 'Indique le texte').max(1500, '1 500 caractères maximum'),
+  overdue_reminder_text_3: z.string().trim().min(1, 'Indique le texte').max(1500, '1 500 caractères maximum'),
 });
 export type BillingValues = z.infer<typeof billingSchema>;
 
@@ -110,6 +114,9 @@ export const billingToForm = (c: CompanySettings): BillingValues => ({
   supplies_fee_ht: c.supplies_fee_ht === null ? '' : String(c.supplies_fee_ht).replace('.', ','),
   vat_exempt_mention_eu: c.vat_exempt_mention_eu,
   vat_exempt_mention_other: c.vat_exempt_mention_other,
+  overdue_reminder_text_1: c.overdue_reminder_text_1,
+  overdue_reminder_text_2: c.overdue_reminder_text_2,
+  overdue_reminder_text_3: c.overdue_reminder_text_3,
   parking_rate_pl: c.parking_rate_pl,
   parking_rate_vul: c.parking_rate_vul,
   parking_rate_remorque: c.parking_rate_remorque,
