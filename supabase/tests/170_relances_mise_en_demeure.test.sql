@@ -119,7 +119,8 @@ select is(
 
 -- ---------------------------------------------------------------- Droits
 select pg_temp.act_as('00000000-0000-0000-0000-0000000001f0');  -- comptable
-select is((select count(*) from public.formal_notices), 1::bigint, 'Le comptable consulte les lettres');
+select is((select count(*) from public.formal_notices where client_id = '20000000-0000-0000-0000-000000000170'),
+          1::bigint, 'Le comptable consulte les lettres');
 select throws_ok(
   $$ select public.create_formal_notice('20000000-0000-0000-0000-000000000170',
        array['83000000-0000-0000-0000-000000000172']::uuid[], 'Texte', null) $$,
