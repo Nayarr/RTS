@@ -401,7 +401,8 @@ describe('rendez-vous', () => {
 
     await userEvent.type(within(dialog).getByLabelText('Immatriculation'), 'ab123cd');
     expect(within(dialog).getByLabelText('Immatriculation')).toHaveValue('AB-123-CD');
-    await userEvent.type(within(dialog).getByLabelText('Motif'), ' Freins ');
+    await userEvent.type(within(dialog).getByLabelText('Motifs du rendez-vous'), ' Freins {Enter}Vidange');
+    await userEvent.type(within(dialog).getByLabelText('Note pour le technicien'), 'Clés au bureau');
     await userEvent.selectOptions(within(dialog).getByLabelText('Technicien (facultatif)'), 't2');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() =>
@@ -413,7 +414,8 @@ describe('rendez-vous', () => {
         start_time: '09:00',
         end_time: '10:00',
         end_date: null,
-        reason: 'Freins',
+        reason: 'Freins\nVidange',
+        technician_note: 'Clés au bureau',
         technician_id: 't2',
       }),
     );

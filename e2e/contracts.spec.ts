@@ -46,7 +46,9 @@ test('contrat d’entretien : entretien planifié, facture du mois, fin du contr
   const rowA = card.getByRole('listitem').filter({ hasText: plateA });
   await rowA.getByRole('button', { name: 'À planifier' }).click();
   const appointment = page.getByRole('dialog', { name: 'Nouveau rendez-vous' });
-  await expect(appointment.getByLabel('Motif')).toHaveValue('Entretien contrat : Vidange + contrôle général');
+  await expect(appointment.getByLabel('Motifs du rendez-vous')).toHaveValue(
+    'Entretien contrat : Vidange + contrôle général',
+  );
   await expect(appointment.getByLabel('Immatriculation')).toHaveValue(plateA);
   await appointment.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(appointment).toBeHidden();

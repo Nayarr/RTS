@@ -250,6 +250,17 @@ export function technicianOffLabel(
 
 // ---------------------------------------------------------------- Rendez-vous
 
+/** Motifs d'un rendez-vous, un par ligne (ancien rendez-vous : un seul motif). */
+export const appointmentMotifs = (reason: string | null | undefined) =>
+  (reason ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+/** Motifs sur une ligne, pour un résumé (planning, rappel) : « Vidange · Contrôle freinage ». */
+export const appointmentMotifsInline = (reason: string | null | undefined, separator = ' · ') =>
+  appointmentMotifs(reason).join(separator);
+
 /** Rappel à envoyer : rendez-vous de demain, pas encore rappelé. */
 export const needsReminder = (
   appointment: { scheduled_date: string; reminder_sent_at: string | null },
@@ -273,7 +284,7 @@ export function appointmentReminderMessage(
     subject: `Rappel rendez-vous ${date} · ${company.legal_name}`,
     body:
       `Bonjour,\n\nNous vous rappelons votre rendez-vous à l'atelier le ${date} à ${time} pour le véhicule ${plate}` +
-      `${appointment.reason ? ` (${appointment.reason})` : ''}.\n\n` +
+      `${appointmentMotifs(appointment.reason).length ? ` (${appointmentMotifsInline(appointment.reason, ', ')})` : ''}.\n\n` +
       `Adresse : ${company.address_line}, ${company.postal_code} ${company.city}.\n` +
       `En cas d'empêchement, merci de nous prévenir.\n\nCordialement,\n${signature}`,
     sms: `Rappel RDV ${company.legal_name} ${date} à ${time} pour ${plate}. ${company.address_line}, ${company.city}.`,

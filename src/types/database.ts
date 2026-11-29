@@ -366,6 +366,7 @@ export type Database = {
           start_time: string;
           status: Database['public']['Enums']['appointment_status'];
           technician_id: string | null;
+          technician_note: string | null;
           updated_at: string;
           vehicle_id: string | null;
           vehicle_type: Database['public']['Enums']['vehicle_type'];
@@ -386,6 +387,7 @@ export type Database = {
           start_time: string;
           status?: Database['public']['Enums']['appointment_status'];
           technician_id?: string | null;
+          technician_note?: string | null;
           updated_at?: string;
           vehicle_id?: string | null;
           vehicle_type?: Database['public']['Enums']['vehicle_type'];
@@ -406,6 +408,7 @@ export type Database = {
           start_time?: string;
           status?: Database['public']['Enums']['appointment_status'];
           technician_id?: string | null;
+          technician_note?: string | null;
           updated_at?: string;
           vehicle_id?: string | null;
           vehicle_type?: Database['public']['Enums']['vehicle_type'];
@@ -6805,6 +6808,7 @@ export type Database = {
           technician_color: string | null;
           technician_id: string | null;
           technician_name: string | null;
+          technician_note: string | null;
           updated_at: string | null;
           vehicle_id: string | null;
           vehicle_type: Database['public']['Enums']['vehicle_type'] | null;
@@ -8390,6 +8394,7 @@ export type Database = {
       cancel_rental: { Args: { p_rental_id: string }; Returns: undefined };
       cancel_signature_request: { Args: { p_request_id: string }; Returns: undefined };
       claim_push_batch: { Args: { p_limit?: number }; Returns: Json };
+      clean_task_lines: { Args: { p_text: string }; Returns: string };
       clear_technician_pin: { Args: { p_technician_id: string }; Returns: undefined };
       client_message_label: {
         Args: { p_type: Database['public']['Enums']['client_message_type'] };
@@ -9273,6 +9278,7 @@ export type Database = {
           p_scheduled_date: string;
           p_start_time: string;
           p_technician_id?: string;
+          p_technician_note?: string;
           p_vehicle_type: Database['public']['Enums']['vehicle_type'];
         };
         Returns: {
@@ -9291,6 +9297,7 @@ export type Database = {
           start_time: string;
           status: Database['public']['Enums']['appointment_status'];
           technician_id: string | null;
+          technician_note: string | null;
           updated_at: string;
           vehicle_id: string | null;
           vehicle_type: Database['public']['Enums']['vehicle_type'];

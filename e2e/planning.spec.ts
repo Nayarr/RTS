@@ -53,7 +53,7 @@ test('rendez-vous pris au planning, puis OR créé à l’arrivée du véhicule'
   await dialog.getByLabel('Date de début').fill(date);
   await dialog.getByLabel('Heure de début').fill('10:00');
   await dialog.getByLabel('Heure de fin').fill('11:30');
-  await dialog.getByLabel('Motif').fill('Vidange + freins');
+  await dialog.getByLabel('Motifs du rendez-vous').fill('Vidange + freins');
   await dialog.getByLabel('Technicien (facultatif)').selectOption({ label: 'Alice' });
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
