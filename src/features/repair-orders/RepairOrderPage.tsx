@@ -5,8 +5,8 @@ import { PageHeader } from '@/app/PageHeader';
 import { Button } from '@/components/ui/button';
 import { useProfile } from '@/features/auth/useProfile';
 import { RepairOrderInvoiceCard } from '@/features/invoices/RepairOrderInvoiceCard';
-import { OriginQuoteButton } from '@/features/quotes/OriginQuoteButton';
-import { PrepareQuoteButton, RepairOrderQuotesCard } from '@/features/quotes/RepairOrderQuotesCard';
+import { OrderQuoteAction } from '@/features/quotes/OrderQuoteAction';
+import { RepairOrderQuotesCard } from '@/features/quotes/RepairOrderQuotesCard';
 import { RepairOrderLoanCard } from '@/features/rentals/RepairOrderLoanCard';
 import { updateRepairOrder, type RepairOrderOverview } from './api';
 import { ClientMessagesCard } from './detail/ClientMessagesCard';
@@ -115,9 +115,7 @@ export function RepairOrderPage() {
       {header(
         order.number,
         <>
-          <OriginQuoteButton quoteId={order.origin_quote_id} />
           {canOpenSav(order.status) && <SavButton orders={[{ id: order.id, number: order.number }]} />}
-          {editable && <PrepareQuoteButton order={order} variant="outline" />}
           <DuplicateButton
             label="Dupliquer l’OR"
             duplicate={() => duplicateRepairOrder(order.id)}
@@ -127,7 +125,11 @@ export function RepairOrderPage() {
           <ValidateButton order={order} />
         </>,
       )}
-      <OrderHeader order={order} autoSignature={autoSignature} />
+      <OrderHeader
+        order={order}
+        autoSignature={autoSignature}
+        actions={<OrderQuoteAction order={order} editable={editable} />}
+      />
       <SavCard order={order} canEdit={editable || isDirection} />
       <OfficeInfoForm order={order} />
       <div className="split grid-cols-1! xl:grid-cols-[minmax(0,1fr)_380px]!">

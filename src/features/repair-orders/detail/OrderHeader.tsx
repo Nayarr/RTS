@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   AlertTriangle,
@@ -22,13 +22,16 @@ import { TaskList } from '../TaskList';
 /**
  * En-tête de la fiche OR : véhicule, client, statut, tâche demandée, signature du client (ou sa
  * demande sur la borne / par e-mail). `autoSignature` : demande choisie à la création de l'OR.
+ * `actions` : boutons de l'encadré, sous les tâches (devis de l'OR).
  */
 export function OrderHeader({
   order,
   autoSignature,
+  actions,
 }: {
   order: RepairOrderOverview;
   autoSignature?: SignatureChannel | null;
+  actions?: ReactNode;
 }) {
   return (
     <section data-slot="card" className="card" aria-label="Véhicule et demande">
@@ -104,6 +107,11 @@ export function OrderHeader({
               </span>
             )}
           </div>
+          {actions && (
+            <div className="row wrap gap-2.5 pt-1 empty:hidden" aria-label="Devis de l’OR">
+              {actions}
+            </div>
+          )}
         </div>
 
         {/* Colonne signature : sa 1re ligne a la hauteur de la plaque (h-11), au niveau du statut. */}
