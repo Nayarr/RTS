@@ -2762,6 +2762,73 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+  /* Corps du mail mis en forme : paragraphes espacés, largeur de lecture limitée */
+  .mail-read {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mail-prose {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85em;
+    max-width: 75ch;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .mail-prose ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25em;
+    padding-left: 1.25em;
+    list-style: disc;
+  }
+  .mail-fold {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .mail-sig {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+  .mail-quote {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 2px 0 2px 12px;
+    border-left: 3px solid var(--border);
+    font-size: 13px;
+  }
+  .mail-quote .mail-text {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+  .mail-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mail-chips .tag {
+    gap: 5px;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .agent-type {
     display: flex;
     gap: 8px;
