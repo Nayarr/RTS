@@ -1,11 +1,12 @@
-import { mondayOf } from '@/features/planning/domain';
+import { addDays, mondayOf } from '@/features/planning/domain';
 import type { DateRange, ProfitabilityRow, TechnicianPerformanceRow } from './api';
 
 // ---------------------------------------------------------------- Périodes
 
-export type Period = 'semaine' | 'mois' | 'trimestre' | 'annee' | 'tout';
+export type Period = 'jour' | 'semaine' | 'mois' | 'trimestre' | 'annee' | 'tout';
 
 export const PERIOD_LABELS: Record<Period, string> = {
+  jour: 'Jour',
   semaine: 'Cette semaine',
   mois: 'Ce mois',
   trimestre: '3 derniers mois',
@@ -13,10 +14,15 @@ export const PERIOD_LABELS: Record<Period, string> = {
   tout: 'Tout',
 };
 
-/** Début de la période (jour de Paris) ; la fin est toujours « maintenant ». */
-export function periodRange(period: Period, today: string): DateRange {
+/**
+ * Début de la période (jour de Paris) ; la fin est « maintenant », sauf pour un jour choisi :
+ * du jour (inclus) au lendemain (exclu).
+ */
+export function periodRange(period: Period, today: string, day = today): DateRange {
   const monthStart = `${today.slice(0, 7)}-01`;
   switch (period) {
+    case 'jour':
+      return { from: day, to: addDays(day, 1) };
     case 'semaine':
       return { from: mondayOf(today), to: null };
     case 'mois':
