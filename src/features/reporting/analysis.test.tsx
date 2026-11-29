@@ -230,7 +230,7 @@ describe('pilotage : écrans', () => {
     expect(alice).toHaveTextContent(/CA MO1\s000\s€/);
     expect(alice).toHaveTextContent('Rendement90 %');
     expect(alice).toHaveTextContent('Occupation50 %');
-    expect(alice).toHaveTextContent('Précision estim.±10 %');
+    expect(alice).toHaveTextContent('Précision estim.90 %');
     expect(alice).toHaveTextContent('Délai moyen2,5 j');
     const bruno = screen.getByRole('article', { name: 'Bruno' });
     expect(bruno).toHaveTextContent('0/100');
