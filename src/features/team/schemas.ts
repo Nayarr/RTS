@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSingleRole } from '@/features/auth/roles';
 import { PASSWORD_MIN_LENGTH } from '@/features/auth/schemas';
 import type { CreateAccountInput } from './types';
 
@@ -67,7 +68,9 @@ export type CreateAccountValues = z.infer<typeof createAccountSchema>;
 export const editAccountSchema = z
   .object({
     full_name: z.string().trim().min(1, 'Indique le nom').max(80, '80 caractères maximum'),
-    role: z.enum(ROLE_VALUES),
+    roles: z.array(z.enum(ROLE_VALUES)).min(1, 'Coche au moins un rôle'),
+    /** Vue rétablie à chaque connexion ; « last » : la dernière vue choisie reste. */
+    home_role: z.union([z.enum(ROLE_VALUES), z.literal('last')]),
     ...technicianFields,
     exclude_from_planning: z.boolean(),
     rest_group: z.enum(['none', 'A', 'B']),
@@ -75,7 +78,15 @@ export const editAccountSchema = z
     alternance: z.enum(['none', 'A', 'B']),
     clock_required: z.boolean(),
   })
-  .superRefine(requireDisplayName);
+  .superRefine((values, ctx) => {
+    requireDisplayName(values, ctx);
+    if (values.roles.length > 1 && values.roles.some(isSingleRole))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['roles'],
+        message: 'La direction et les bornes ont un seul rôle',
+      });
+  });
 export type EditAccountValues = z.infer<typeof editAccountSchema>;
 
 export const pinSchema = z
@@ -100,6 +111,25 @@ export const badgesOnly = (role: (typeof ROLE_VALUES)[number]) =>
 /** Comptes de borne (tablettes de pointage et de signature) : pas de fiche technicien. */
 export const isKioskRole = (role: (typeof ROLE_VALUES)[number]) =>
   role === 'kiosk' || role === 'kiosk_signature';
+
+type Role = (typeof ROLE_VALUES)[number];
+
+/** Fiche technicien obligatoire dès qu'un des rôles badge (technicien, comptable, réception). */
+export const rolesNeedTechnician = (roles: readonly Role[]) => roles.some(mustBeTechnician);
+
+/** Fiche qui sert seulement à badger : aucun rôle technicien parmi les rôles. */
+export const rolesBadgeOnly = (roles: readonly Role[]) =>
+  roles.some(badgesOnly) && !roles.includes('technician');
+
+/**
+ * Case cochée ou décochée dans la liste des rôles. Direction et bornes restent seules : les cocher
+ * remplace les autres rôles, et cocher un autre rôle les retire.
+ */
+export function toggleRole(roles: readonly Role[], role: Role, checked: boolean): Role[] {
+  if (!checked) return roles.filter((value) => value !== role);
+  if (isSingleRole(role)) return [role];
+  return ROLE_VALUES.filter((value) => value === role || (roles.includes(value) && !isSingleRole(value)));
+}
 
 /** Jours de la semaine proposés (ISO), l'atelier est fermé le dimanche. */
 export const WORK_DAYS = [

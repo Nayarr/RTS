@@ -3966,27 +3966,33 @@ export type Database = {
           created_at: string;
           email: string;
           full_name: string;
+          home_role: Database['public']['Enums']['app_role'] | null;
           id: string;
           is_active: boolean;
           role: Database['public']['Enums']['app_role'];
+          roles: Database['public']['Enums']['app_role'][];
           updated_at: string;
         };
         Insert: {
           created_at?: string;
           email: string;
           full_name?: string;
+          home_role?: Database['public']['Enums']['app_role'] | null;
           id: string;
           is_active?: boolean;
           role: Database['public']['Enums']['app_role'];
+          roles?: Database['public']['Enums']['app_role'][];
           updated_at?: string;
         };
         Update: {
           created_at?: string;
           email?: string;
           full_name?: string;
+          home_role?: Database['public']['Enums']['app_role'] | null;
           id?: string;
           is_active?: boolean;
           role?: Database['public']['Enums']['app_role'];
+          roles?: Database['public']['Enums']['app_role'][];
           updated_at?: string;
         };
         Relationships: [];
@@ -8668,6 +8674,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Database['public']['Enums']['app_role'];
       };
+      current_app_roles: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database['public']['Enums']['app_role'][];
+      };
       current_technician_id: { Args: Record<PropertyKey, never>; Returns: string };
       deadline_kind_label: { Args: { p_kind: string }; Returns: string };
       deadline_recently_reminded: {
@@ -9520,6 +9530,10 @@ export type Database = {
         Returns: string;
       };
       send_test_push: { Args: Record<PropertyKey, never>; Returns: undefined };
+      set_active_role: {
+        Args: { p_role: Database['public']['Enums']['app_role'] };
+        Returns: Database['public']['Enums']['app_role'];
+      };
       set_client_archived: { Args: { p_archived: boolean; p_client_id: string }; Returns: undefined };
       set_consumable_stock: {
         Args: { p_consumable_id: string; p_note?: string; p_quantity: number };

@@ -4,6 +4,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { CalendarDays, CircleHelp, LogOut, Menu, Moon, Sun, Wrench } from 'lucide-react';
 import { signOut } from '@/features/auth/api';
 import { ROLE_LABELS } from '@/features/auth/roles';
+import { RoleSwitch, TechnicianViewBanner } from '@/features/auth/RoleSwitch';
 import { useProfile } from '@/features/auth/useProfile';
 import { PushBanner } from '@/features/push/PushBanner';
 import { GlobalSearch } from '@/features/search/GlobalSearch';
@@ -92,6 +93,7 @@ function OfficeLayout() {
 /** Technicien : appli de téléphone, barre du haut et onglets en bas. */
 function TechnicianLayout() {
   const theme = useTheme();
+  const { data: profile } = useProfile();
   const tab = ({ isActive }: { isActive: boolean }) => cn(isActive && 'on');
   // La fiche OR a sa propre barre du haut (retour, plaque, statut).
   const onOrder = useMatch('/atelier/or/:id') !== null;
@@ -102,6 +104,7 @@ function TechnicianLayout() {
       >
         <MobileBrand subtitle="Technicien" />
         <div className="flex items-center gap-1.5">
+          {profile && <RoleSwitch profile={profile} className="ibtn" />}
           <button
             type="button"
             className="ibtn"
@@ -116,6 +119,7 @@ function TechnicianLayout() {
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-3 px-4 pt-3.5 pb-28">
+        {profile && <TechnicianViewBanner profile={profile} />}
         <PushBanner />
         <Outlet />
       </main>

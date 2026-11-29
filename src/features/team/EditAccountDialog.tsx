@@ -16,12 +16,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { saveTechnician, setTechnicianActive, updateProfile } from './api';
 import { useTeamMutation } from './hooks';
-import { RoleSelect } from './RoleSelect';
+import { HomeRoleField, RolesField } from './RolesField';
 import {
-  badgesOnly,
   editAccountSchema,
   isKioskRole,
-  mustBeTechnician,
+  rolesBadgeOnly,
+  rolesNeedTechnician,
   TECHNICIAN_COLORS,
   WORK_DAYS,
   type EditAccountValues,
@@ -34,7 +34,8 @@ function toFormValues(member: TeamMember): EditAccountValues {
   const technician = member.technician?.is_active ? member.technician : null;
   return {
     full_name: member.full_name,
-    role: member.role,
+    roles: member.roles.length > 0 ? member.roles : [member.role],
+    home_role: member.home_role ?? 'last',
     is_technician: Boolean(technician),
     display_name: technician?.display_name ?? member.full_name.split(/\s+/)[0] ?? '',
     color: technician?.color ?? TECHNICIAN_COLORS[0],
@@ -49,7 +50,12 @@ function toFormValues(member: TeamMember): EditAccountValues {
 
 /** Enregistre le profil, puis crée / met à jour / retire la fiche technicien. */
 async function saveMember({ member, values }: { member: TeamMember; values: EditAccountValues }) {
-  await updateProfile(member.id, { full_name: values.full_name.trim(), role: values.role });
+  await updateProfile(member.id, {
+    full_name: values.full_name.trim(),
+    roles: values.roles,
+    home_role:
+      values.home_role === 'last' || !values.roles.includes(values.home_role) ? null : values.home_role,
+  });
   if (values.is_technician) {
     await saveTechnician(member.id, member.technician?.id ?? null, {
       display_name: values.display_name.trim(),
@@ -89,15 +95,22 @@ export function EditAccountDialog({ member, onOpenChange }: EditAccountDialogPro
     if (member) reset(toFormValues(member));
   }, [member, reset]);
 
-  const role = useWatch({ control, name: 'role' });
+  const roles = useWatch({ control, name: 'roles' });
   const isTechnician = useWatch({ control, name: 'is_technician' });
+  const kioskOnly = roles?.length === 1 && roles[0] !== undefined && isKioskRole(roles[0]);
 
   useEffect(() => {
-    if (role && mustBeTechnician(role)) setValue('is_technician', true);
-    // Passage en réception sans fiche : fiche créée hors planning (la direction peut la cocher ensuite)
-    if (role === 'reception' && member && !member.technician?.is_active)
+    if (!roles) return;
+    if (rolesNeedTechnician(roles)) setValue('is_technician', true);
+    // Réception sans fiche ni rôle technicien : fiche créée hors planning (la direction peut la cocher ensuite)
+    if (
+      roles.includes('reception') &&
+      !roles.includes('technician') &&
+      member &&
+      !member.technician?.is_active
+    )
       setValue('exclude_from_planning', true);
-  }, [role, member, setValue]);
+  }, [roles, member, setValue]);
 
   if (!member) return null;
 
@@ -122,19 +135,30 @@ export function EditAccountDialog({ member, onOpenChange }: EditAccountDialogPro
           />
           <Controller
             control={control}
-            name="role"
-            render={({ field }) => <RoleSelect value={field.value} onChange={field.onChange} />}
+            name="roles"
+            render={({ field }) => (
+              <RolesField value={field.value} onChange={field.onChange} error={errors.roles?.message} />
+            )}
+          />
+          <Controller
+            control={control}
+            name="home_role"
+            render={({ field }) => (
+              <HomeRoleField roles={roles ?? []} value={field.value} onChange={field.onChange} />
+            )}
           />
           {/* Tablette sans fiche : rien à régler (une ancienne fiche reste modifiable) */}
-          {!(role && isKioskRole(role) && !isTechnician) && (
+          {!(kioskOnly && !isTechnician) && (
             <TechnicianFields
               control={control}
               register={register}
               errors={errors}
               isTechnician={isTechnician}
-              locked={Boolean(role) && mustBeTechnician(role)}
+              locked={Boolean(roles) && rolesNeedTechnician(roles)}
               hint={
-                role && badgesOnly(role) ? 'Obligatoire : pointe sur la borne avec son code PIN.' : undefined
+                roles && rolesBadgeOnly(roles)
+                  ? 'Obligatoire : pointe sur la borne avec son code PIN.'
+                  : undefined
               }
             />
           )}

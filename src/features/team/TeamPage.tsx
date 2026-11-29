@@ -45,7 +45,11 @@ const ROLE_HINTS: { role: TeamMember['role']; hint: string }[] = [
 function RoleCell({ member }: { member: TeamMember }) {
   return (
     <span className="row wrap gap-1.5">
-      <span className={`badge ${ROLE_BADGE[member.role]}`}>{ROLE_LABELS[member.role]}</span>
+      {(member.roles.length > 0 ? member.roles : [member.role]).map((role) => (
+        <span key={role} className={`badge ${ROLE_BADGE[role]}`}>
+          {ROLE_LABELS[role]}
+        </span>
+      ))}
       {!member.is_active && <span className="tag">Désactivé</span>}
     </span>
   );

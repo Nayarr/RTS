@@ -39,7 +39,11 @@ export function setAccountActive(userId: string, active: boolean) {
   });
 }
 
-export async function updateProfile(id: string, patch: { full_name: string; role: AppRole }) {
+/** Nom et rôles du compte ; la base garde le rôle actif s'il reste attribué (sinon la vue d'ouverture). */
+export async function updateProfile(
+  id: string,
+  patch: { full_name: string; roles: AppRole[]; home_role: AppRole | null },
+) {
   const { error } = await supabase.from('profiles').update(patch).eq('id', id);
   if (error) throw error;
 }

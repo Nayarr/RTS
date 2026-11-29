@@ -2,7 +2,7 @@ import { AuthError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { forgetPushSubscription } from '@/features/push/push';
 import { forgetOfflineCache } from '@/lib/offline-cache';
-import type { Profile } from './roles';
+import type { AppRole, Profile } from './roles';
 
 /** Message d'erreur compréhensible par l'utilisateur. */
 export function authErrorMessage(error: unknown): string {
@@ -19,8 +19,20 @@ export function authErrorMessage(error: unknown): string {
 }
 
 export async function signIn(email: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  // Compte à plusieurs rôles : la vue choisie par la direction est rétablie à chaque connexion.
+  const profile = data.user ? await fetchProfile(data.user.id).catch(() => null) : null;
+  if (profile?.home_role && profile.home_role !== profile.role) {
+    await setActiveRole(profile.home_role).catch(() => undefined);
+  }
+}
+
+/** Bascule de vue : la base vérifie que le rôle est attribué au compte. */
+export async function setActiveRole(role: AppRole): Promise<AppRole> {
+  const { data, error } = await supabase.rpc('set_active_role', { p_role: role });
+  if (error) throw error;
+  return data;
 }
 
 export async function signOut() {
