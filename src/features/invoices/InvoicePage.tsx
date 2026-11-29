@@ -54,6 +54,7 @@ import {
   type PaymentInput,
 } from './api';
 import { ClientBillingCard } from './ClientBillingCard';
+import { InvoiceClientMessagesCard } from './InvoiceClientMessagesCard';
 import { CreditNoteDialog, DueDateDialog, IssueDialog, PaymentDialog } from './dialogs';
 import {
   ACCOUNT_TYPES,
@@ -270,6 +271,7 @@ function IssuedPanel({
           )}
         </div>
       </section>
+      <InvoiceClientMessagesCard invoice={invoice} />
       <section data-slot="card" className="card" aria-label="Solde">
         <div className="card-h">
           <h2 className="h2">Encaissement</h2>
@@ -735,6 +737,7 @@ export function InvoicePage() {
           {draft ? (
             <>
               <DraftActions detail={data} onDialog={setDialog} pdf={pdf} />
+              <InvoiceClientMessagesCard invoice={invoice} />
               <InvoiceVatCard invoice={invoice} />
               <div className="alert s-blue">
                 <Info className="i" />
