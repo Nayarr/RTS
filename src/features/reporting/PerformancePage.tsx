@@ -70,7 +70,7 @@ function TechnicianCard({ tech }: { tech: TechnicianScore }) {
           value={
             tech.estimate_deviation_percent === null
               ? '-'
-              : `±${Math.round(tech.estimate_deviation_percent)} %`
+              : `${Math.round(100 - Math.min(100, tech.estimate_deviation_percent))} %`
           }
         />
         <Figure
@@ -118,8 +118,9 @@ export function PerformancePage() {
         CA MO + ventes. SAV causés : OR de reprise dont il est responsable, le temps passé par le collègue (au
         taux horaire) et le prix d’achat des pièces forment leur coût ; CA net = CA total − coût des SAV. Le
         temps passé sur un SAV ne pénalise pas celui qui le fait. Rendement = heures facturées ÷ heures
-        badgées. Occupation = heures badgées ÷ heures de présence (pointage). Précision = écart moyen entre
-        l’estimation et le temps badgé. Délai = de l’ouverture de l’OR à sa facture. Note : rendement 35 %,
+        badgées. Occupation = heures badgées ÷ heures de présence (pointage). Précision = 100 % quand le temps
+        badgé par le technicien de l’OR égale son estimation, 50 % quand l’un vaut le double de l’autre
+        (moyenne de ses OR facturés). Délai = de l’ouverture de l’OR à sa facture. Note : rendement 35 %,
         occupation 25 %, CA total 25 %, précision 15 %.
       </p>
     </>
