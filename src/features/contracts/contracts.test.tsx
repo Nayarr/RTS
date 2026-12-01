@@ -154,7 +154,7 @@ describe('contrats : écran', () => {
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'À planifier' }));
     const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
-    expect(within(dialog).getByLabelText('Motif')).toHaveValue(
+    expect(within(dialog).getByLabelText('Motifs du rendez-vous')).toHaveValue(
       'Entretien contrat : Vidange + contrôle général',
     );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
@@ -168,6 +168,7 @@ describe('contrats : écran', () => {
         end_time: '10:00',
         end_date: null,
         reason: 'Entretien contrat : Vidange + contrôle général',
+        technician_note: null,
         technician_id: null,
         maintenance_contract_id: 'k1',
       }),
