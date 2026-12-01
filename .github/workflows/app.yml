@@ -87,8 +87,8 @@ jobs:
   e2e:
     name: Types de la base à jour et tests end-to-end
     runs-on: ubuntu-latest
-    # Marge pour une suite qui grandit (environ 13 min avec 2 workers)
-    timeout-minutes: 35
+    # Marge pour une suite qui grandit (33 min au 2026-12-01 avec 2 workers, avant 9 nouvelles paires)
+    timeout-minutes: 50
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
