@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
@@ -162,6 +162,26 @@ describe('ajout d’une pièce', () => {
     // La saisie de la désignation reprend : la liste revient
     await userEvent.type(designation, 'u');
     expect(await within(dialog).findByRole('list', { name: 'Pièces de la base' })).toBeInTheDocument();
+  });
+
+  it('liste des pièces de la base gardée au simple contact, fermée quand un autre champ prend le focus', async () => {
+    vi.mocked(fetchParts).mockResolvedValue([basePart]);
+    renderButtons();
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une pièce' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ajouter une pièce' });
+    await userEvent.type(within(dialog).getByLabelText('Désignation'), 'plaq');
+    expect(await within(dialog).findByRole('list', { name: 'Pièces de la base' })).toBeInTheDocument();
+
+    // Doigt posé sur un champ : la liste reste tant que le champ touché n'est pas choisi
+    fireEvent.pointerDown(within(dialog).getByLabelText('Réf. fabricant'));
+    expect(within(dialog).getByRole('list', { name: 'Pièces de la base' })).toBeInTheDocument();
+
+    // Le champ prend le focus : la liste se ferme, la saisie va bien dans ce champ
+    act(() => within(dialog).getByLabelText('Réf. fabricant').focus());
+    expect(within(dialog).queryByRole('list', { name: 'Pièces de la base' })).toBeNull();
+    await userEvent.type(within(dialog).getByLabelText('Réf. fabricant'), 'K-1137');
+    expect(within(dialog).getByLabelText('Réf. fabricant')).toHaveValue('K-1137');
+    expect(within(dialog).getByLabelText('Réf. constructeur')).toHaveValue('');
   });
 
   it('pièce hors de la base sans prix de vente : ajoutée, le prix se complète sur la ligne', async () => {
