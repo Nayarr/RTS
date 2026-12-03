@@ -50,6 +50,22 @@ Deno.test('confirmation d’un rendez-vous demandé en ligne', () => {
   assertStringIncludes(mail!.text, '(contrôle technique)');
 });
 
+Deno.test('rappel : motifs du rendez-vous (un par ligne) sur une ligne, sans « demandé en ligne »', () => {
+  const mail = buildAutoMail(
+    {
+      key: 'k',
+      kind: 'appointment_reminder',
+      to: 'client@exemple.fr',
+      plate: 'AB-123-CD',
+      reason: 'Vidange\n\nContrôle freinage (demandé en ligne)',
+      date: '2026-10-14',
+      time: '09:30',
+    },
+    context,
+  );
+  assertStringIncludes(mail!.text, 'pour votre véhicule AB-123-CD (vidange, Contrôle freinage)');
+});
+
 Deno.test('échéance : date, lien de prise de rendez-vous ; hayon au mois', () => {
   const mail = buildAutoMail(
     {
