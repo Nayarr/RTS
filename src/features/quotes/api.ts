@@ -55,6 +55,19 @@ export async function fetchRepairOrderQuotes(repairOrderId: string): Promise<Quo
   return data as QuoteOverview[];
 }
 
+/** État d'un devis (pastille à côté du bouton « Devis D… » de la fiche OR) ; null s'il est introuvable. */
+export async function fetchQuoteState(
+  id: string,
+): Promise<Pick<QuoteOverview, 'status' | 'order_created'> | null> {
+  const { data, error } = await supabase
+    .from('v_quotes_overview')
+    .select('status, order_created')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  return data as Pick<QuoteOverview, 'status' | 'order_created'> | null;
+}
+
 /** Numéro d'un devis (bouton « Devis D… » de l'OR créé depuis ce devis) ; null s'il n'en a pas. */
 export async function fetchQuoteNumber(id: string): Promise<string | null> {
   const { data, error } = await supabase.from('quotes').select('number').eq('id', id).maybeSingle();
