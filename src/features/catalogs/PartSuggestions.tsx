@@ -7,7 +7,7 @@ import { useParts } from './hooks';
 /**
  * Pièces de la base proposées pendant la saisie de la désignation (ou de la référence) : un clic
  * remplit la fenêtre, pour repartir d'une pièce connue et ne changer que ce qu'il faut.
- * Un clic ailleurs dans la fenêtre ferme la liste, pour atteindre les autres champs ;
+ * Un autre champ ou un clic ailleurs dans la fenêtre ferme la liste, pour atteindre les autres champs ;
  * elle revient dès que la saisie change.
  */
 export function PartSuggestions({
@@ -28,13 +28,19 @@ export function PartSuggestions({
   // Saisie pour laquelle la liste a été fermée : rouverte quand la saisie change.
   const [closedFor, setClosedFor] = useState<string | null>(null);
 
+  // Fermée quand un autre champ prend le focus ou au clic, une fois la cible choisie : fermée dès le
+  // pointerdown, la liste disparaissait avant le tap et le champ du dessous recevait la saisie.
   useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
+    const close = (event: Event) => {
       if (event.target instanceof Node && listRef.current?.contains(event.target)) return;
       setClosedFor(text);
     };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('focusin', close, true);
+    document.addEventListener('click', close, true);
+    return () => {
+      document.removeEventListener('focusin', close, true);
+      document.removeEventListener('click', close, true);
+    };
   }, [text]);
 
   if (hidden || suggestions.length === 0 || closedFor === text) return null;
