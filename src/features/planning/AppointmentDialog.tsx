@@ -18,12 +18,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { fetchClientContact, updateClientContact } from '@/features/documents/client-contact';
 import { formatPlate, VEHICLE_TYPES } from '@/features/repair-orders/constants';
 import { useActiveTechnicians, useKnownVehicle } from '@/features/repair-orders/hooks';
 import { NewClientFields } from '@/features/repair-orders/NewClientFields';
 import { InspectionRequiredToggle } from '@/features/repair-orders/InspectionRequiredToggle';
+import { TaskLinesInput, type TaskLinesLabels } from '@/features/repair-orders/TaskLinesInput';
 import { useClientEntry } from '@/features/repair-orders/use-client-entry';
 import { fetchSettings } from '@/features/settings/api';
 import type { NewClientValues } from '@/features/customers/domain';
@@ -46,6 +48,15 @@ import {
 } from './schemas';
 
 const selectClass = 'inp';
+
+const MOTIF_LABELS: TaskLinesLabels = {
+  list: 'Liste des motifs',
+  item: 'motif',
+  itemWithArticle: 'le motif',
+  add: 'Ajouter un motif',
+  firstPlaceholder: 'Ex : vidange',
+  nextPlaceholder: 'Motif suivant (Entrée pour l’ajouter)',
+};
 
 interface Reminder {
   message: SendLinkMessage;
@@ -257,12 +268,47 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
             />
             <p className="hint col-span-full">Date de fin : seulement si le véhicule finit un autre jour.</p>
           </div>
-          <FormField
-            id="appointment-reason"
-            label="Motif"
-            placeholder="Ex : vidange + contrôle freinage"
-            {...register('reason')}
-          />
+          <div className="field">
+            <Label htmlFor="appointment-reason">Motifs du rendez-vous</Label>
+            <Controller
+              control={control}
+              name="reason"
+              render={({ field }) => (
+                <TaskLinesInput
+                  id="appointment-reason"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  invalid={Boolean(errors.reason)}
+                  describedBy={errors.reason ? 'appointment-reason-error' : 'appointment-reason-hint'}
+                  labels={MOTIF_LABELS}
+                />
+              )}
+            />
+            {errors.reason ? (
+              <p id="appointment-reason-error" className="err">
+                {errors.reason.message}
+              </p>
+            ) : (
+              <p id="appointment-reason-hint" className="hint">
+                Un motif par ligne. À la création de l’OR depuis ce rendez-vous, chaque motif devient une
+                tâche à faire du technicien.
+              </p>
+            )}
+          </div>
+          <div className="field">
+            <Label htmlFor="appointment-technician-note">Note pour le technicien</Label>
+            <Textarea
+              id="appointment-technician-note"
+              rows={2}
+              placeholder="Ex : clés au bureau, client qui attend sur place…"
+              aria-describedby="appointment-technician-note-hint"
+              {...register('technician_note')}
+            />
+            <p id="appointment-technician-note-hint" className="hint">
+              Pas un motif : consigne reprise en haut de la fiche OR.
+            </p>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="appointment-technician">Technicien (facultatif)</Label>
             <select id="appointment-technician" className={selectClass} {...register('technician_id')}>

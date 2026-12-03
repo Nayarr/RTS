@@ -5,6 +5,7 @@ import { PageHeader } from '@/app/PageHeader';
 import { Button } from '@/components/ui/button';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { cancelAppointment, confirmAppointmentRequest, type Appointment } from './api';
+import { AppointmentMotifs } from './AppointmentMotifs';
 import { AppointmentDialog } from './AppointmentDialog';
 import { addDays, needsReminder, shortTime } from './domain';
 import { usePlanningMutation, useUpcomingAppointments } from './hooks';
@@ -102,7 +103,10 @@ export function AppointmentsPage() {
                     <span className="plate">{appointment.plate ?? 'sans immatriculation'}</span>
                     <span className="b">{appointment.client_name}</span>
                   </span>
-                  <span className="muted text-[13px]">{appointment.reason}</span>
+                  <AppointmentMotifs
+                    reason={appointment.reason}
+                    technicianNote={appointment.technician_note}
+                  />
                 </span>
                 <span className="row gap-2">
                   <Button
@@ -162,7 +166,10 @@ export function AppointmentsPage() {
                             <span className="plate">{appointment.plate ?? 'sans immatriculation'}</span>
                             <span className="b">{appointment.client_name}</span>
                           </span>
-                          <span className="muted text-[13px]">{appointment.reason}</span>
+                          <AppointmentMotifs
+                            reason={appointment.reason}
+                            technicianNote={appointment.technician_note}
+                          />
                         </span>
                         <span className="who w-[150px]">
                           <span

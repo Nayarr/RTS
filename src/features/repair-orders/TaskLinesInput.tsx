@@ -12,7 +12,33 @@ interface TaskLinesInputProps {
   onBlur?: () => void;
   invalid?: boolean;
   describedBy?: string;
+  /** Libellés de la liste : tâches d'un OR par défaut, motifs d'un rendez-vous… */
+  labels?: Partial<TaskLinesLabels>;
 }
+
+export interface TaskLinesLabels {
+  /** Nom de la liste (lecteurs d'écran). */
+  list: string;
+  /** Nom d'un élément, en minuscules (« Tâche 2 » pour le champ de la 2e ligne). */
+  item: string;
+  /** Même nom avec son article : « Retirer la tâche 2 », « Retirer le motif 2 ». */
+  itemWithArticle: string;
+  /** Bouton d'ajout. */
+  add: string;
+  firstPlaceholder: string;
+  nextPlaceholder: string;
+}
+
+const TASK_LABELS: TaskLinesLabels = {
+  list: 'Tâches à faire',
+  item: 'tâche',
+  itemWithArticle: 'la tâche',
+  add: 'Ajouter une tâche',
+  firstPlaceholder: 'Description de l’intervention demandée',
+  nextPlaceholder: 'Tâche suivante',
+};
+
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const toRows = (value: string) => (value === '' ? [''] : value.split('\n'));
 
@@ -21,7 +47,16 @@ const toRows = (value: string) => (value === '' ? [''] : value.split('\n'));
  * ouvre la ligne suivante. Plus de retour à la ligne glissé au milieu d'une tâche.
  * Un texte collé sur plusieurs lignes donne une tâche par ligne.
  */
-export function TaskLinesInput({ id, value, onChange, onBlur, invalid, describedBy }: TaskLinesInputProps) {
+export function TaskLinesInput({
+  id,
+  value,
+  onChange,
+  onBlur,
+  invalid,
+  describedBy,
+  labels,
+}: TaskLinesInputProps) {
+  const text = { ...TASK_LABELS, ...labels };
   const rows = toRows(value);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   // Ligne à activer une fois la liste mise à jour (ajoutée, retirée, collée)
@@ -49,7 +84,7 @@ export function TaskLinesInput({ id, value, onChange, onBlur, invalid, described
 
   return (
     <div className="col gap-2">
-      <ol className="col gap-2" aria-label="Tâches à faire">
+      <ol className="col gap-2" aria-label={text.list}>
         {rows.map((row, index) => (
           <li key={index} className="row gap-2">
             <span className="muted num w-5 shrink-0 text-right text-[13px]" aria-hidden>
@@ -60,10 +95,10 @@ export function TaskLinesInput({ id, value, onChange, onBlur, invalid, described
                 inputs.current[index] = element;
               }}
               id={index === 0 ? id : `${id}-${index + 1}`}
-              aria-label={index === 0 ? undefined : `Tâche ${index + 1}`}
+              aria-label={index === 0 ? undefined : `${capitalized(text.item)} ${index + 1}`}
               aria-invalid={invalid ? true : undefined}
               aria-describedby={describedBy}
-              placeholder={index === 0 ? 'Description de l’intervention demandée' : 'Tâche suivante'}
+              placeholder={index === 0 ? text.firstPlaceholder : text.nextPlaceholder}
               value={row}
               maxLength={300}
               onBlur={onBlur}
@@ -97,7 +132,7 @@ export function TaskLinesInput({ id, value, onChange, onBlur, invalid, described
                 variant="ghost"
                 size="icon"
                 className="shrink-0"
-                aria-label={`Retirer la tâche ${index + 1}`}
+                aria-label={`Retirer ${text.itemWithArticle} ${index + 1}`}
                 onClick={() => remove(index)}
               >
                 <X />
@@ -113,7 +148,7 @@ export function TaskLinesInput({ id, value, onChange, onBlur, invalid, described
         className="self-start"
         onClick={() => insertAfter(rows.length - 1)}
       >
-        <Plus /> Ajouter une tâche
+        <Plus /> {text.add}
       </Button>
     </div>
   );

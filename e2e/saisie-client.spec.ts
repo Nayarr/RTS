@@ -33,7 +33,7 @@ test('nouveau rendez-vous : client inconnu, fiche exigée puis client créé ave
 
   // Client inconnu : l'enregistrement attend la fiche complète
   await dialog.getByLabel('Client', { exact: true }).fill(clientName);
-  await dialog.getByLabel('Motif').fill('Vidange');
+  await dialog.getByLabel('Motifs du rendez-vous').fill('Vidange');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   // Pas encore vérifié pendant la frappe : la fiche s'ouvre, rien n'est enregistré
   await expect(dialog.getByText('Nouveau client : fiche à compléter', { exact: true })).toBeVisible();

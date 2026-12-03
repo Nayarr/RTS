@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { normalizeKey } from '@/features/repair-orders/constants';
 import { checkPlannedSlot, todayIso } from '@/features/repair-orders/schemas';
 import type { Appointment, AppointmentInput } from './api';
-import { shortTime } from './domain';
+import { appointmentMotifs, shortTime } from './domain';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure invalide');
 
@@ -16,7 +16,9 @@ export const appointmentSchema = z
     start_time: time,
     end_time: z.union([z.literal(''), time]),
     end_date: z.string(),
-    reason: z.string().trim().max(500),
+    /** Motifs, un par ligne (comme les tâches d'un OR). */
+    reason: z.string().max(500, 'Motifs trop longs (500 caractères au plus)'),
+    technician_note: z.string().trim().max(2000),
     technician_id: z.string(),
   })
   .superRefine((values, ctx) => {
@@ -63,6 +65,7 @@ export const appointmentToForm = (
   end_time: appointment ? shortTime(appointment.end_time) : '10:00',
   end_date: appointment?.end_date ?? '',
   reason: appointment?.reason ?? preset.reason ?? '',
+  technician_note: appointment?.technician_note ?? '',
   technician_id: appointment?.technician_id ?? preset.technician_id ?? '',
 });
 
@@ -74,7 +77,8 @@ export const appointmentFromForm = (values: AppointmentValues): AppointmentInput
   start_time: values.start_time,
   end_time: values.end_time || null,
   end_date: values.end_date || null,
-  reason: values.reason.trim(),
+  reason: appointmentMotifs(values.reason).join('\n'),
+  technician_note: values.technician_note.trim() || null,
   technician_id: values.technician_id || null,
 });
 

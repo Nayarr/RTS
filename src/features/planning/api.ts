@@ -118,7 +118,10 @@ export interface AppointmentInput {
   end_time: string | null;
   /** Dernier jour, si le rendez-vous déborde sur un autre jour. */
   end_date?: string | null;
+  /** Motifs, un par ligne. */
   reason: string;
+  /** Note pour le technicien, reprise sur l'OR créé depuis le rendez-vous. */
+  technician_note?: string | null;
   technician_id: string | null;
   /** Entretien prévu par un contrat : l'OR créé à l'arrivée du véhicule lui sera rattaché. */
   maintenance_contract_id?: string | null;
@@ -135,6 +138,7 @@ export async function saveAppointment(id: string | null, input: AppointmentInput
     p_end_time: input.end_time ?? undefined,
     p_end_date: input.end_date ?? undefined,
     p_reason: input.reason,
+    p_technician_note: input.technician_note ?? undefined,
     p_technician_id: input.technician_id ?? undefined,
     p_maintenance_contract_id: input.maintenance_contract_id ?? undefined,
   });

@@ -85,9 +85,13 @@ const hour = (time: string) => `${Number(time.slice(0, 2))}h${time.slice(3, 5)}`
 
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
-/** Motif sans la mention « (demandé en ligne) » ajoutée au rendez-vous. */
+/** Motifs sur une ligne (un par ligne au rendez-vous), sans la mention « (demandé en ligne) ». */
 const cleanReason = (reason: string | null | undefined) =>
-  (reason ?? '').replace(/\s*\(demandé en ligne\)\s*$/, '').trim();
+  (reason ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s*\(demandé en ligne\)\s*$/, '').trim())
+    .filter(Boolean)
+    .join(', ');
 
 function signature(context: AutoMailContext) {
   return `Cordialement,\n${context.companyName}`;

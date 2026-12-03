@@ -14,6 +14,7 @@ import { AssignOrderDialog } from './AssignOrderDialog';
 import { LEAVE_LABELS } from '@/features/leave/domain';
 import {
   addDays,
+  appointmentMotifsInline,
   dayLabel,
   daySegment,
   eventSpan,
@@ -406,7 +407,7 @@ export function PlanningPage() {
                       {[
                         `${dayLabel(toAssign[0]!.scheduled_date)} ${shortTime(toAssign[0]!.start_time)}`,
                         toAssign[0]!.client_name,
-                        toAssign[0]!.reason,
+                        appointmentMotifsInline(toAssign[0]!.reason),
                       ]
                         .filter(Boolean)
                         .join(' · ')}
