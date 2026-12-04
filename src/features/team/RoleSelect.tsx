@@ -1,16 +1,7 @@
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ROLE_LABELS, type AppRole } from '@/features/auth/roles';
+import { ROLE_HINTS, ROLE_LABELS, type AppRole } from '@/features/auth/roles';
 import { ROLE_VALUES } from './schemas';
-
-const ROLE_HINTS: Record<AppRole, string> = {
-  direction: 'Accès complet, gestion de l’équipe',
-  reception: 'OR, planning, devis, factures',
-  accountant: 'Devis, factures ; stats et RH en lecture ; badgeage',
-  technician: 'Ses OR, fiche de contrôle, badgeage',
-  kiosk: 'Tablette de pointage / écran atelier',
-  kiosk_signature: 'Tablette de l’accueil : signature des devis et OR par le client',
-};
 
 interface RoleSelectProps {
   value: AppRole;

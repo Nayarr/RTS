@@ -12,6 +12,20 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   accountant: 'Comptable',
 };
 
+/** Ce que chaque rôle voit (choix du rôle, bascule de vue). */
+export const ROLE_HINTS: Record<AppRole, string> = {
+  direction: 'Accès complet, gestion de l’équipe',
+  reception: 'OR, planning, devis, factures',
+  accountant: 'Devis, factures ; stats et RH en lecture ; badgeage',
+  technician: 'Ses OR, fiche de contrôle, badgeage',
+  kiosk: 'Tablette de pointage / écran atelier',
+  kiosk_signature: 'Tablette de l’accueil : signature des devis et OR par le client',
+};
+
+/** Direction et bornes : un seul rôle par compte. */
+export const isSingleRole = (role: AppRole) =>
+  role === 'direction' || role === 'kiosk' || role === 'kiosk_signature';
+
 /** Bureau = direction + réception (accès au tableau de bord). */
 export const isOfficeRole = (role: AppRole) => role === 'direction' || role === 'reception';
 

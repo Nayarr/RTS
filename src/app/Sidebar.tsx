@@ -13,7 +13,7 @@ import {
   Tv,
 } from 'lucide-react';
 import { signOut } from '@/features/auth/api';
-import { ROLE_LABELS } from '@/features/auth/roles';
+import { RoleSwitch, viewLabel } from '@/features/auth/RoleSwitch';
 import { useProfile } from '@/features/auth/useProfile';
 import { useOfficeDashboard } from '@/features/dashboard/hooks';
 import { GlobalSearch } from '@/features/search/GlobalSearch';
@@ -246,8 +246,9 @@ export function Sidebar({ className, onNavigate }: { className?: string; onNavig
           </span>
           <div className="min-w-0 grow">
             <b className="truncate">{name}</b>
-            <small>{role ? ROLE_LABELS[role] : ''}</small>
+            <small>{profile ? viewLabel(profile) : ''}</small>
           </div>
+          {profile && <RoleSwitch profile={profile} />}
           <button
             type="button"
             className="ibtn sm ghost"

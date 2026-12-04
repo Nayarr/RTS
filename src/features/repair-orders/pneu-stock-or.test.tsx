@@ -155,6 +155,8 @@ function setup({
     email: 'reception@test.fr',
     full_name: 'Réception',
     role: 'reception',
+    roles: ['reception'],
+    home_role: null,
     is_active: true,
     created_at: '2026-09-27T00:00:00Z',
     updated_at: '2026-09-27T00:00:00Z',

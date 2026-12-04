@@ -82,7 +82,8 @@ describe('editAccountSchema', () => {
   it('valide une fiche technicien avec groupe de repos', () => {
     const result = editAccountSchema.safeParse({
       full_name: 'Bruno Petit',
-      role: 'technician',
+      roles: ['technician'],
+      home_role: 'last',
       is_technician: true,
       display_name: 'Bruno',
       color: null,

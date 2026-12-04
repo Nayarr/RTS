@@ -129,6 +129,8 @@ const setup = (
     email: 'alice@test.fr',
     full_name: 'Alice Martin',
     role: 'technician',
+    roles: ['technician'],
+    home_role: null,
     is_active: true,
     created_at: '2026-09-27T00:00:00Z',
     updated_at: '2026-09-27T00:00:00Z',
