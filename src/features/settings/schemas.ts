@@ -101,6 +101,8 @@ export const billingSchema = z.object({
   overdue_reminder_text_1: z.string().trim().min(1, 'Indique le texte').max(1500, '1 500 caractères maximum'),
   overdue_reminder_text_2: z.string().trim().min(1, 'Indique le texte').max(1500, '1 500 caractères maximum'),
   overdue_reminder_text_3: z.string().trim().min(1, 'Indique le texte').max(1500, '1 500 caractères maximum'),
+  /** Mise en service : les factures émises avant (essais), leurs avoirs et paiements sortent des stats et de l'export. */
+  go_live_on: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Date invalide'),
 });
 export type BillingValues = z.infer<typeof billingSchema>;
 
@@ -117,6 +119,7 @@ export const billingToForm = (c: CompanySettings): BillingValues => ({
   overdue_reminder_text_1: c.overdue_reminder_text_1,
   overdue_reminder_text_2: c.overdue_reminder_text_2,
   overdue_reminder_text_3: c.overdue_reminder_text_3,
+  go_live_on: c.go_live_on ?? '',
   parking_rate_pl: c.parking_rate_pl,
   parking_rate_vul: c.parking_rate_vul,
   parking_rate_remorque: c.parking_rate_remorque,
@@ -131,6 +134,7 @@ const mentionLines = (text: string) =>
 export const billingFromForm = (v: BillingValues) => ({
   ...v,
   supplies_fee_ht: v.supplies_fee_ht.trim() ? Number(v.supplies_fee_ht.trim().replace(',', '.')) : null,
+  go_live_on: v.go_live_on || null,
   invoice_legal_mentions: mentionLines(v.invoice_legal_mentions),
   quote_legal_mentions: mentionLines(v.quote_legal_mentions),
 });

@@ -1,6 +1,6 @@
 import { fetchAllRows } from '@/lib/all-rows';
 import { supabase } from '@/lib/supabase';
-import type { CreditNote, InvoiceLine, InvoiceOverview } from './api';
+import { fetchGoLiveAt, type CreditNote, type InvoiceLine, type InvoiceOverview } from './api';
 import type { DuesClient } from './dues';
 import type { StatementVehicle } from './statement';
 
@@ -98,6 +98,8 @@ export async function fetchInvoicesCreditNotes(invoiceIds: string[]): Promise<Cr
 
 /** Extrait de compte : client, factures émises, avoirs, véhicules. */
 export async function fetchClientStatement(clientId: string): Promise<ClientStatement | null> {
+  // Factures d'essai (avant la mise en service) : absentes de l'extrait, avec leurs avoirs
+  const goLiveAt = await fetchGoLiveAt();
   const [client, invoices] = await Promise.all([
     supabase
       .from('clients')
@@ -110,6 +112,7 @@ export async function fetchClientStatement(clientId: string): Promise<ClientStat
         .select('*')
         .eq('client_id', clientId)
         .eq('status', 'issued')
+        .gte('issued_at', goLiveAt ?? '1970-01-01T00:00:00Z')
         .order('issued_at')
         .order('id')
         .range(from, to),

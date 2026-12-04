@@ -89,6 +89,7 @@ describe('billingSchema', () => {
       parking_rate_pl: 30,
       parking_rate_vul: 15,
       parking_rate_remorque: 20,
+      go_live_on: '',
     };
     expect(billingSchema.safeParse(values).success).toBe(true);
     expect(billingFromForm(values).supplies_fee_ht).toBeNull();

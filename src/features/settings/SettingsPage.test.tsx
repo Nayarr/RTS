@@ -61,6 +61,7 @@ const settings: Settings = {
     parking_rate_pl: 30,
     parking_rate_vul: 15,
     parking_rate_remorque: 20,
+    go_live_on: null,
     updated_at: '2026-09-28T00:00:00Z',
   },
   laborRates: [
