@@ -18,10 +18,12 @@ import { PeriodFilter } from './PeriodFilter';
 import { ReportingHeader } from './ReportingTabs';
 import { usePeriod } from './use-period';
 
-const PERIODS: Period[] = ['semaine', 'mois', 'tout'];
+const PERIODS: Period[] = ['jour', 'semaine', 'mois', 'tout'];
 const TONE_BADGE = { good: 's-ok', warning: 's-warn', bad: 's-bad', neutral: 's-grey' } as const;
 
 const percent = (value: number | null) => (value === null ? '-' : `${Math.round(value)} %`);
+const hours = (value: number | null) =>
+  value === null ? '-' : `${value.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h`;
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
@@ -32,7 +34,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-function TechnicianCard({ tech }: { tech: TechnicianScore }) {
+function TechnicianCard({ tech, day }: { tech: TechnicianScore; day: boolean }) {
   const tone = scoreTone(tech.score);
   return (
     <article aria-label={tech.name} className="card">
@@ -81,6 +83,12 @@ function TechnicianCard({ tech }: { tech: TechnicianScore }) {
               : `${tech.average_lead_days.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} j`
           }
         />
+        {day && (
+          <>
+            <Figure label="Heures badgées" value={hours(tech.worked_hours)} />
+            <Figure label="Présence" value={hours(tech.presence_hours)} />
+          </>
+        )}
       </div>
     </article>
   );
@@ -88,8 +96,8 @@ function TechnicianCard({ tech }: { tech: TechnicianScore }) {
 
 /** Performance des techniciens : note sur 100 et indicateurs détaillés. */
 export function PerformancePage() {
-  const [period, setPeriod] = usePeriod(PERIODS, 'mois');
-  const range = periodRange(period, todayIso());
+  const [period, setPeriod, day, setDay] = usePeriod(PERIODS, 'mois');
+  const range = periodRange(period, todayIso(), day);
   const performance = useQuery({
     queryKey: ['reporting', 'performance', range],
     queryFn: () => fetchTechnicianPerformance(range),
@@ -99,7 +107,7 @@ export function PerformancePage() {
   return (
     <>
       <ReportingHeader />
-      <PeriodFilter periods={PERIODS} value={period} onChange={setPeriod} />
+      <PeriodFilter periods={PERIODS} value={period} onChange={setPeriod} day={day} onDayChange={setDay} />
 
       {performance.isPending && <p className="text-muted-foreground">Chargement…</p>}
       {performance.isError && <p className="text-destructive">Impossible de charger la performance.</p>}
@@ -108,7 +116,7 @@ export function PerformancePage() {
       <ul className="grid gap-4 lg:grid-cols-2">
         {technicians.map((tech) => (
           <li key={tech.technician_id}>
-            <TechnicianCard tech={tech} />
+            <TechnicianCard tech={tech} day={period === 'jour'} />
           </li>
         ))}
       </ul>

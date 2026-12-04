@@ -20,7 +20,7 @@ import { PeriodFilter } from './PeriodFilter';
 import { ReportingHeader } from './ReportingTabs';
 import { usePeriod } from './use-period';
 
-const PERIODS: Period[] = ['mois', 'trimestre', 'annee', 'tout'];
+const PERIODS: Period[] = ['jour', 'mois', 'trimestre', 'annee', 'tout'];
 const GAP_CLASS = { bad: 'down', good: 'up', neutral: '' } as const;
 
 const hours = (value: number) => `${value.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h`;
@@ -53,8 +53,8 @@ function FigureCells({ figures, unpaid }: { figures: ProfitabilityFigures; unpai
 
 /** Rentabilité par client, puis par véhicule : CA, marge, temps facturé face au temps passé. */
 export function ProfitabilityPage() {
-  const [period, setPeriod] = usePeriod(PERIODS, 'annee');
-  const range = periodRange(period, todayIso());
+  const [period, setPeriod, day, setDay] = usePeriod(PERIODS, 'annee');
+  const range = periodRange(period, todayIso(), day);
   const report = useQuery({
     queryKey: ['reporting', 'profitability', range],
     queryFn: () => fetchProfitability(range),
@@ -73,7 +73,7 @@ export function ProfitabilityPage() {
     <>
       <ReportingHeader />
       <div className="toolbar flex-wrap">
-        <PeriodFilter periods={PERIODS} value={period} onChange={setPeriod} />
+        <PeriodFilter periods={PERIODS} value={period} onChange={setPeriod} day={day} onDayChange={setDay} />
       </div>
 
       {report.isPending && <p className="text-muted-foreground">Chargement…</p>}
