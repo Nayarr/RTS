@@ -149,6 +149,32 @@ export function BillingForm({ company }: { company: CompanySettings }) {
           {...register('vat_exempt_mention_other')}
         />
       </div>
+      <fieldset className="col gap-2">
+        <legend className="b mb-1">Relance automatique des impayés (le lundi)</legend>
+        <p className="hint">
+          Paragraphe de chaque relance, après la liste des factures en retard. Après la 3e relance restée
+          impayée, plus d’e-mail automatique : la direction est prévenue et prépare la mise en demeure depuis
+          la facture.
+        </p>
+        {(
+          [
+            ['overdue_reminder_text_1', '1re relance : rappel courtois'],
+            ['overdue_reminder_text_2', '2e relance : relance ferme'],
+            ['overdue_reminder_text_3', '3e relance : dernière relance avant mise en demeure'],
+          ] as const
+        ).map(([field, label]) => (
+          <div key={field} className="field">
+            <Label htmlFor={field}>{label}</Label>
+            <Textarea
+              id={field}
+              rows={3}
+              aria-invalid={errors[field] ? true : undefined}
+              {...register(field)}
+            />
+            {errors[field] && <p className="err">{errors[field]?.message}</p>}
+          </div>
+        ))}
+      </fieldset>
     </SectionCard>
   );
 }

@@ -82,6 +82,10 @@ describe('billingSchema', () => {
       supplies_fee_ht: '',
       vat_exempt_mention_eu: 'Autoliquidation',
       vat_exempt_mention_other: 'Exonération de TVA',
+      overdue_reminder_text_1: 'Merci de bien vouloir procéder au règlement dans les meilleurs délais.',
+      overdue_reminder_text_2: 'Merci de procéder au paiement sous 8 jours.',
+      overdue_reminder_text_3:
+        'Sans règlement sous 8 jours, nous vous adresserons une mise en demeure de payer.',
       parking_rate_pl: 30,
       parking_rate_vul: 15,
       parking_rate_remorque: 20,
