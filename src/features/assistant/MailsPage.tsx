@@ -6,6 +6,7 @@ import { PageHeader } from '@/app/PageHeader';
 import { Button } from '@/components/ui/button';
 import { FilterChips } from '@/components/ListControls';
 import { cn } from '@/lib/utils';
+import { MailBody } from './MailBody';
 import { decideDeadlineUpdates, fetchInboxEmails, fetchInboxWebhookStatus, setMailsHandled } from './api';
 import {
   attachmentNames,
@@ -203,8 +204,7 @@ function MailRow({
           <div className="mail-body" id={bodyId}>
             <p className="hint">
               De {mail.from_name ? `${mail.from_name} <${mail.from_address}>` : mail.from_address}
-              {mail.mailbox && ` · reçu sur ${mail.mailbox}`}
-              {files.length > 0 && ` · pièces jointes : ${files.join(', ')}`}
+              {mail.mailbox && ` · reçu sur ${mail.mailbox}`} · {receivedLabel(mail.received_at)}
             </p>
             {readFiles.length > 0 && (
               <ul className="mail-files" aria-label="Pièces jointes lues">
@@ -219,7 +219,7 @@ function MailRow({
               </ul>
             )}
             <DeadlineUpdates mail={mail} />
-            <p className="mail-text">{mail.body || '(mail vide)'}</p>
+            <MailBody text={mail.body ?? ''} files={files} />
           </div>
         )}
       </div>

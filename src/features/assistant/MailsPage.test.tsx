@@ -117,9 +117,8 @@ describe('Mails reçus', () => {
     setup();
     await userEvent.click(await screen.findByRole('button', { name: /^Jean Moreau/ }));
     expect(screen.getByText(/<script>alert\(1\)<\/script>/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/reçu sur atelier@rapidtruckservice.fr · pièces jointes : photo.jpg/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/reçu sur atelier@rapidtruckservice.fr · /)).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Liens et pièces jointes' })).toHaveTextContent('photo.jpg');
   });
 
   it('mail ouvert : ce que contient chaque pièce jointe lue par le tri', async () => {
@@ -140,7 +139,12 @@ describe('Mails reçus', () => {
     const files = screen.getByRole('list', { name: 'Pièces jointes lues' });
     expect(within(files).getAllByRole('listitem')).toHaveLength(1);
     expect(files).toHaveTextContent('facture-88.pdf : Facture Eurorepar n° 88, 450 € TTC');
-    expect(screen.getByText(/pièces jointes : facture-88.pdf, logo.png/)).toBeInTheDocument();
+    const chips = screen.getByRole('list', { name: 'Liens et pièces jointes' });
+    expect(
+      within(chips)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent?.trim()),
+    ).toEqual(['facture-88.pdf', 'logo.png']);
   });
 
   it('mail marqué traité, puis remis à traiter depuis « Traités »', async () => {
