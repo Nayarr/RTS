@@ -52,6 +52,7 @@ import {
   type NewInvoiceLine,
   type Payment,
   type PaymentInput,
+  issuedBeforeGoLive,
 } from './api';
 import { ClientBillingCard } from './ClientBillingCard';
 import { InvoiceClientMessagesCard } from './InvoiceClientMessagesCard';
@@ -556,6 +557,14 @@ export function InvoicePage() {
           <>
             <span>{invoice.number ? `Facture ${invoice.number}` : 'Facture · brouillon'}</span>
             <InvoiceStatusBadge invoice={invoice} />
+            {issuedBeforeGoLive(invoice.issued_at, settings.data?.company.go_live_on) && (
+              <span
+                className="badge s-grey"
+                title="Facture d’essai : hors statistiques, pilotage et export comptable"
+              >
+                Avant mise en service
+              </span>
+            )}
           </>
         }
         actions={

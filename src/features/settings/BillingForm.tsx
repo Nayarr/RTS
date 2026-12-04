@@ -64,6 +64,15 @@ export function BillingForm({ company }: { company: CompanySettings }) {
         />
       </div>
       <FormField
+        id="go_live_on"
+        type="date"
+        label="Date de mise en service"
+        hint="Les factures émises avant cette date (essais), leurs avoirs et leurs paiements restent dans l’historique mais sortent des statistiques, du pilotage et de l’export comptable. Vide : tout compte."
+        error={errors.go_live_on?.message}
+        className="sm:max-w-[14rem]"
+        {...register('go_live_on')}
+      />
+      <FormField
         id="supplies_fee_ht"
         label="Ligne « Fournitures et recyclage » (€ HT)"
         inputMode="decimal"

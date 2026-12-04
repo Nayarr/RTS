@@ -379,3 +379,26 @@ export async function fetchBadgedSeconds(repairOrderIds: string[]): Promise<numb
   if (error) throw error;
   return (data ?? []).reduce((sum, row) => sum + (row.worked_seconds ?? 0), 0);
 }
+
+// ---------------------------------------------------------------- Mise en service
+
+/**
+ * Début de la mise en service (horodatage ISO), ou null sans date réglée. Les factures émises avant
+ * (essais), leurs avoirs et leurs paiements sortent des statistiques et des exports.
+ */
+export async function fetchGoLiveAt(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('go_live_at');
+  if (error) throw error;
+  return data && !String(data).includes('infinity') ? new Date(data).toISOString() : null;
+}
+
+/** Facture émise avant la mise en service (essai). */
+export const isBeforeGoLive = (issuedAt: string | null | undefined, goLiveAt: string | null | undefined) =>
+  Boolean(issuedAt && goLiveAt && new Date(issuedAt) < new Date(goLiveAt));
+
+/** Facture émise avant la date de mise en service des Réglages (jour de Paris). */
+export function issuedBeforeGoLive(issuedAt: string | null | undefined, goLiveOn: string | null | undefined) {
+  if (!issuedAt || !goLiveOn) return false;
+  const issuedDay = new Date(issuedAt).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  return issuedDay < goLiveOn;
+}

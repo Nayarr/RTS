@@ -1,6 +1,6 @@
 import { fetchAllRows } from '@/lib/all-rows';
 import { supabase } from '@/lib/supabase';
-import type { InvoiceOverview } from './api';
+import { fetchGoLiveAt, isBeforeGoLive, type InvoiceOverview } from './api';
 import type { AccountingCreditNote, AccountingData, AccountingPayment } from './accounting-export';
 import { fetchInvoicesLines } from './statement-api';
 
@@ -12,16 +12,23 @@ const nextDayStart = (day: string) => {
   return next.toISOString();
 };
 
-async function fetchPayments(from: string, to: string, clientId: string): Promise<AccountingPayment[]> {
+async function fetchPayments(
+  from: string,
+  to: string,
+  clientId: string,
+  goLiveAt: string | null,
+): Promise<AccountingPayment[]> {
   const rows = await fetchAllRows((start, end) => {
     let query = supabase
       .from('payments')
       .select(
-        '*, recorder:profiles!payments_recorded_by_fkey(full_name), invoice:invoices!inner(number, client_id, client_name, total_ht, total_vat, total_ttc)',
+        '*, recorder:profiles!payments_recorded_by_fkey(full_name), invoice:invoices!inner(number, client_id, client_name, total_ht, total_vat, total_ttc, issued_at)',
       );
     if (from) query = query.gte('paid_on', from);
     if (to) query = query.lte('paid_on', to);
     if (clientId) query = query.eq('invoice.client_id', clientId);
+    // Paiements des factures d'essai (avant la mise en service) : hors comptabilité
+    if (goLiveAt) query = query.gte('invoice.issued_at', goLiveAt);
     return query.order('paid_on').order('id').range(start, end);
   });
   return rows.map(({ recorder, invoice, ...payment }) => ({
@@ -41,14 +48,21 @@ async function fetchPayments(from: string, to: string, clientId: string): Promis
   }));
 }
 
-async function fetchCreditNotes(from: string, to: string, clientId: string): Promise<AccountingCreditNote[]> {
+async function fetchCreditNotes(
+  from: string,
+  to: string,
+  clientId: string,
+  goLiveAt: string | null,
+): Promise<AccountingCreditNote[]> {
   const rows = await fetchAllRows((start, end) => {
     let query = supabase
       .from('credit_notes')
-      .select('*, invoice:invoices!inner(number, client_id, client_name, vehicle_label)');
+      .select('*, invoice:invoices!inner(number, client_id, client_name, vehicle_label, issued_at)');
     if (from) query = query.gte('issued_at', dayStart(from));
     if (to) query = query.lt('issued_at', nextDayStart(to));
     if (clientId) query = query.eq('invoice.client_id', clientId);
+    // Avoirs des factures d'essai (avant la mise en service) : hors comptabilité
+    if (goLiveAt) query = query.gte('invoice.issued_at', goLiveAt);
     return query.order('issued_at').order('id').range(start, end);
   });
   return rows.map(({ invoice, ...note }) => ({
@@ -89,11 +103,14 @@ export async function fetchAccountingData({
   clientId: string;
   invoices: InvoiceOverview[];
 }): Promise<AccountingData> {
+  // Factures d'essai (avant la mise en service) : hors comptabilité, avec leurs avoirs et paiements
+  const goLiveAt = await fetchGoLiveAt();
+  const counted = invoices.filter((invoice) => !isBeforeGoLive(invoice.issued_at, goLiveAt));
   const [lines, payments, creditNotes, marginRates] = await Promise.all([
-    fetchInvoicesLines(invoices.map((invoice) => invoice.id)),
-    fetchPayments(from, to, clientId),
-    fetchCreditNotes(from, to, clientId),
-    fetchMarginRates(invoices),
+    fetchInvoicesLines(counted.map((invoice) => invoice.id)),
+    fetchPayments(from, to, clientId, goLiveAt),
+    fetchCreditNotes(from, to, clientId, goLiveAt),
+    fetchMarginRates(counted),
   ]);
-  return { from, to, invoices, lines, payments, creditNotes, marginRates };
+  return { from, to, invoices: counted, lines, payments, creditNotes, marginRates };
 }

@@ -1084,6 +1084,7 @@ export type Database = {
           city: string;
           default_vat_rate: number;
           email: string | null;
+          go_live_on: string | null;
           iban: string | null;
           id: boolean;
           invoice_legal_mentions: string[];
@@ -1117,6 +1118,7 @@ export type Database = {
           city: string;
           default_vat_rate?: number;
           email?: string | null;
+          go_live_on?: string | null;
           iban?: string | null;
           id?: boolean;
           invoice_legal_mentions?: string[];
@@ -1150,6 +1152,7 @@ export type Database = {
           city?: string;
           default_vat_rate?: number;
           email?: string | null;
+          go_live_on?: string | null;
           iban?: string | null;
           id?: boolean;
           invoice_legal_mentions?: string[];
@@ -8892,6 +8895,7 @@ export type Database = {
       generate_alerts: { Args: Record<PropertyKey, never>; Returns: number };
       generate_public_token: { Args: Record<PropertyKey, never>; Returns: string };
       global_search: { Args: { p_query: string }; Returns: Json };
+      go_live_at: { Args: Record<PropertyKey, never>; Returns: string };
       inspection_activated_fields: { Args: { p_data: Json }; Returns: string[] };
       inspection_axle_filled: { Args: { p_axle: Json }; Returns: boolean };
       inspection_legacy_trailer_filled: { Args: { p_data: Json }; Returns: boolean };
@@ -8912,6 +8916,7 @@ export type Database = {
         Args: { p_account_type: string; p_debit_day: number; p_issued: string; p_terms: number };
         Returns: string;
       };
+      invoice_in_reporting: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_is_sav: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_margin_vat: { Args: { p_purchase: number; p_rate: number; p_ttc: number }; Returns: number };
       invoiced_ro_lines: {
