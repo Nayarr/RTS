@@ -308,8 +308,28 @@ describe('type de main d’œuvre ajouté par la direction', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ajouter' }));
     await waitFor(() =>
       expect(onAdd).toHaveBeenCalledWith(
-        expect.objectContaining({ unit_price: 95, labor_category: 'pl', description: 'Recherche de panne' }),
+        expect.objectContaining({
+          unit_price: 95,
+          labor_category: 'pl',
+          labor_rate_id: 'r5',
+          description: 'Recherche de panne',
+        }),
       ),
     );
+  });
+
+  it('taux de base : pas de type gardé sur la ligne', async () => {
+    const onAdd = renderButtons();
+    await userEvent.click(screen.getByRole('button', { name: /Ajouter de la main d’œuvre/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Main d’œuvre' });
+    await userEvent.selectOptions(within(dialog).getByLabelText('Taux horaire'), 'tolerie');
+    await userEvent.type(within(dialog).getByLabelText('Prestation'), 'Redressage');
+    await userEvent.type(within(dialog).getByLabelText('Temps (heures)'), '1');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Ajouter' }));
+    await waitFor(() => expect(onAdd).toHaveBeenCalled());
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ labor_category: 'tolerie', unit_price: 80 }),
+    );
+    expect(onAdd.mock.calls[0]?.[0]).not.toHaveProperty('labor_rate_id');
   });
 });

@@ -108,4 +108,26 @@ describe('CA par catégorie de main d’œuvre', () => {
     expect(cards[0]).toHaveTextContent(/Main d’œuvre PL\s*12\s600\s€\s*140 h facturées/);
     expect(cards[2]).toHaveTextContent(/Main d’œuvre Soudure\s*700\s€\s*10 h facturées/);
   });
+
+  it('types ajoutés dans les Réglages : un CA chacun, après les catégories de base', async () => {
+    vi.mocked(fetchMonthlyStatistics).mockResolvedValue([]);
+    vi.mocked(fetchLaborRevenue).mockResolvedValue([
+      { rate_id: 'r1', category: 'pl', label: 'PL', amount_ht: 4_320, hours: 57.5 },
+      { rate_id: 'r2', category: 'vul', label: 'VUL', amount_ht: 2_000, hours: 34 },
+      { rate_id: 'r3', category: 'remorque', label: 'Soudure', amount_ht: 980, hours: 13 },
+      { rate_id: 'r4', category: 'tolerie', label: 'Tôlerie/Carrosserie', amount_ht: 680, hours: 9 },
+      { rate_id: 'r5', category: null, label: 'Electricité', amount_ht: 300, hours: 3 },
+      { rate_id: 'r6', category: null, label: 'Peinture', amount_ht: 0, hours: 0 },
+    ]);
+    renderRoutes([{ path: '/pilotage/statistiques', element: <StatisticsPage /> }], {
+      initialPath: '/pilotage/statistiques',
+    });
+    const section = await screen.findByRole('region', {
+      name: 'CA main d’œuvre par catégorie · 12 derniers mois',
+    });
+    const cards = within(section).getAllByRole('listitem');
+    expect(cards).toHaveLength(6);
+    expect(cards[4]).toHaveTextContent(/Main d’œuvre Electricité\s*300\s€\s*3 h facturées/);
+    expect(cards[5]).toHaveTextContent(/Main d’œuvre Peinture\s*0\s€\s*0 h facturées/);
+  });
 });
