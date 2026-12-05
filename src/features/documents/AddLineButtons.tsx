@@ -65,7 +65,13 @@ function LaborDialog({
 }: {
   rate: number;
   vehicleType: VehicleType;
-  onAdd: (values: { description: string; hours: number; rate: number; category: LaborCategory }) => void;
+  onAdd: (values: {
+    description: string;
+    hours: number;
+    rate: number;
+    category: LaborCategory;
+    rateId: string | null;
+  }) => void;
   onClose: () => void;
 }) {
   const rates = useLaborRates().data ?? [];
@@ -105,17 +111,18 @@ function LaborDialog({
           id="labor-form"
           noValidate
           className="space-y-4"
-          onSubmit={handleSubmit((values) =>
+          onSubmit={handleSubmit((values) => {
+            const item = rates.find((candidate) => laborRateKey(candidate) === choice);
             onAdd({
               description: values.description.trim(),
               hours: decimalValue(values.hours) ?? 0,
               rate: decimalValue(values.rate) ?? 0,
-              // Type ajouté par la direction : catégorie du véhicule, prix du type choisi
-              category:
-                rates.find((item) => laborRateKey(item) === choice)?.category ??
-                (vehicleType as LaborCategory),
-            }),
-          )}
+              // Type ajouté par la direction : catégorie du véhicule, prix du type choisi, et le type
+              // gardé sur la ligne pour son CA dans les statistiques
+              category: item?.category ?? vehicleType,
+              rateId: item && item.category === null ? item.id : null,
+            });
+          })}
         >
           <FormField
             id="labor-description"
@@ -391,7 +398,7 @@ export function AddLineButtons({
           rate={laborRate}
           vehicleType={vehicleType}
           onClose={() => setOpen(null)}
-          onAdd={({ description, hours, rate, category }) =>
+          onAdd={({ description, hours, rate, category, rateId }) =>
             add({
               line_type: 'labor',
               description,
@@ -399,6 +406,7 @@ export function AddLineButtons({
               quantity: hours,
               unit_price: rate,
               labor_category: category,
+              ...(rateId && { labor_rate_id: rateId }),
             })
           }
         />

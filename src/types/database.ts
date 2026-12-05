@@ -2604,6 +2604,7 @@ export type Database = {
           id: string;
           invoice_id: string;
           labor_category: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id: string | null;
           line_type: Database['public']['Enums']['line_type'];
           manufacturer_ref: string | null;
           net_ht: number | null;
@@ -2634,6 +2635,7 @@ export type Database = {
           id?: string;
           invoice_id: string;
           labor_category?: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id?: string | null;
           line_type?: Database['public']['Enums']['line_type'];
           manufacturer_ref?: string | null;
           net_ht?: never;
@@ -2664,6 +2666,7 @@ export type Database = {
           id?: string;
           invoice_id?: string;
           labor_category?: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id?: string | null;
           line_type?: Database['public']['Enums']['line_type'];
           manufacturer_ref?: string | null;
           net_ht?: never;
@@ -4123,6 +4126,7 @@ export type Database = {
           estimated_hours: number | null;
           id: string;
           labor_category: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id: string | null;
           line_type: Database['public']['Enums']['line_type'];
           manufacturer_ref: string | null;
           net_ht: number | null;
@@ -4152,6 +4156,7 @@ export type Database = {
           estimated_hours?: number | null;
           id?: string;
           labor_category?: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id?: string | null;
           line_type?: Database['public']['Enums']['line_type'];
           manufacturer_ref?: string | null;
           net_ht?: never;
@@ -4181,6 +4186,7 @@ export type Database = {
           estimated_hours?: number | null;
           id?: string;
           labor_category?: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id?: string | null;
           line_type?: Database['public']['Enums']['line_type'];
           manufacturer_ref?: string | null;
           net_ht?: never;
@@ -5382,6 +5388,7 @@ export type Database = {
           id: string;
           kind: Database['public']['Enums']['ro_line_kind'];
           labor_category: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id: string | null;
           line_type: Database['public']['Enums']['line_type'];
           manufacturer_ref: string | null;
           oem_ref: string | null;
@@ -5413,6 +5420,7 @@ export type Database = {
           id?: string;
           kind: Database['public']['Enums']['ro_line_kind'];
           labor_category?: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id?: string | null;
           line_type?: Database['public']['Enums']['line_type'];
           manufacturer_ref?: string | null;
           oem_ref?: string | null;
@@ -5444,6 +5452,7 @@ export type Database = {
           id?: string;
           kind?: Database['public']['Enums']['ro_line_kind'];
           labor_category?: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id?: string | null;
           line_type?: Database['public']['Enums']['line_type'];
           manufacturer_ref?: string | null;
           oem_ref?: string | null;
@@ -8969,6 +8978,7 @@ export type Database = {
           category: Database['public']['Enums']['labor_category'];
           hours: number;
           label: string;
+          rate_id: string;
         }[];
       };
       last_working_day_of_month: { Args: { p_day: string }; Returns: string };

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { LABOR_CATEGORY_COLORS } from '@/features/documents/lines';
+import { ADDED_LABOR_COLORS, LABOR_CATEGORY_COLORS } from '@/features/documents/lines';
 import { decimalText } from '@/lib/numbers';
 import { fetchLaborRevenue, fetchMonthlyStatistics } from './api';
 import { BarChart } from './BarChart';
@@ -9,6 +9,14 @@ import { ReportingHeader } from './ReportingTabs';
 
 const LABOR_FILL = 'var(--primary)';
 const PARTS_FILL = 'color-mix(in srgb, var(--primary) 40%, var(--card))';
+
+/** Pastille d'un taux : couleur de sa catégorie de base, ou d'un type ajouté (après les quatre de base). */
+const laborColor = (item: { category: keyof typeof LABOR_CATEGORY_COLORS | null }, index: number) =>
+  item.category === null
+    ? ADDED_LABOR_COLORS[
+        Math.max(index - Object.keys(LABOR_CATEGORY_COLORS).length, 0) % ADDED_LABOR_COLORS.length
+      ]
+    : LABOR_CATEGORY_COLORS[item.category];
 
 /** Statistiques mensuelles : chiffre d'affaires des 12 derniers mois. */
 export function StatisticsPage() {
@@ -58,13 +66,13 @@ export function StatisticsPage() {
                 CA main d’œuvre par catégorie · 12 derniers mois
               </h2>
               <ul className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-                {labor.data.map((item) => (
-                  <li key={item.category} className="card kpi">
+                {labor.data.map((item, index) => (
+                  <li key={item.rate_id} className="card kpi">
                     <span className="kpi-l row gap-1.5">
                       <i
                         aria-hidden
                         className="inline-block size-2.5 rounded-full bg-(--c)"
-                        style={{ '--c': LABOR_CATEGORY_COLORS[item.category] } as CSSProperties}
+                        style={{ '--c': laborColor(item, index) } as CSSProperties}
                       />
                       Main d’œuvre {item.label}
                     </span>

@@ -17,6 +17,9 @@ export const LABOR_CATEGORY_COLORS: Record<LaborCategory, string> = {
   tolerie: '#9B3D8F',
 };
 
+/** Couleurs des types de main d'œuvre ajoutés dans les Réglages, dans leur ordre. */
+export const ADDED_LABOR_COLORS = ['#C2502E', '#2C7DA0', '#6A7F2A', '#8A5A3C', '#5E4FA2', '#B23A5E'];
+
 /** Ligne de main d'œuvre sans catégorie enregistrée : mécanique poids lourds. */
 export const DEFAULT_LABOR_CATEGORY: LaborCategory = 'pl';
 
@@ -51,6 +54,8 @@ export interface NewLine {
   /** Temps de main d'œuvre saisi. */
   hours?: number | null;
   labor_category?: LaborCategory | null;
+  /** Type de main d'œuvre ajouté dans les Réglages (électricité…), compté à part dans les statistiques. */
+  labor_rate_id?: string | null;
   standard_hours?: number | null;
   package_id?: string | null;
   part_id?: string | null;
