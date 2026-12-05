@@ -92,10 +92,10 @@ describe('CA par catégorie de main d’œuvre', () => {
   it('statistiques : un CA par catégorie, avec les heures facturées', async () => {
     vi.mocked(fetchMonthlyStatistics).mockResolvedValue([]);
     vi.mocked(fetchLaborRevenue).mockResolvedValue([
-      { category: 'pl', label: 'PL', amount_ht: 12_600, hours: 140 },
-      { category: 'vul', label: 'VUL', amount_ht: 1_500, hours: 20 },
-      { category: 'remorque', label: 'Soudure', amount_ht: 700, hours: 10 },
-      { category: 'tolerie', label: 'Tôlerie/Carrosserie', amount_ht: 0, hours: 0 },
+      { rate_id: 'r1', category: 'pl', label: 'PL', amount_ht: 12_600, hours: 140 },
+      { rate_id: 'r2', category: 'vul', label: 'VUL', amount_ht: 1_500, hours: 20 },
+      { rate_id: 'r3', category: 'remorque', label: 'Soudure', amount_ht: 700, hours: 10 },
+      { rate_id: 'r4', category: 'tolerie', label: 'Tôlerie/Carrosserie', amount_ht: 0, hours: 0 },
     ]);
     renderRoutes([{ path: '/pilotage/statistiques', element: <StatisticsPage /> }], {
       initialPath: '/pilotage/statistiques',

@@ -10,9 +10,14 @@ export async function fetchMonthlyStatistics(): Promise<MonthlyStatistics[]> {
   return data;
 }
 
-export type LaborRevenue = Database['public']['Functions']['labor_revenue_by_category']['Returns'][number];
+type LaborRevenueRow = Database['public']['Functions']['labor_revenue_by_category']['Returns'][number];
 
-/** CA HT de la main d'œuvre par catégorie (PL, VUL…) sur les 12 derniers mois. */
+/** CA d'un taux horaire : catégorie de base, ou vide pour un type ajouté dans les Réglages. */
+export type LaborRevenue = Omit<LaborRevenueRow, 'category'> & {
+  category: LaborRevenueRow['category'] | null;
+};
+
+/** CA HT de la main d'œuvre par taux horaire (PL, VUL… puis types ajoutés) sur les 12 derniers mois. */
 export async function fetchLaborRevenue(): Promise<LaborRevenue[]> {
   const { data, error } = await supabase.rpc('labor_revenue_by_category');
   if (error) throw error;
