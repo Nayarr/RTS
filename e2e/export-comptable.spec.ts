@@ -76,7 +76,7 @@ async function accountingCase(id: string) {
   return { clientName, invoiceNumber: issued.data, saleNumber: soldIssued.data };
 }
 
-test('export comptable : classeur Excel de 7 onglets, puis les mêmes tableaux en CSV', async ({
+test('export comptable : classeur Excel de 7 onglets, puis les mêmes tableaux en CSV, puis les écritures en TXT (FEC)', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name.includes('mobile'), 'Écran de bureau');
@@ -134,4 +134,20 @@ test('export comptable : classeur Excel de 7 onglets, puis les mêmes tableaux e
   expect(entries).toContain('775000');
   expect(entries).toContain('445710');
   expect(strFromU8(files['paiements.csv']!)).toContain('Espèces');
+
+  // TXT : écritures au format FEC, en ISO 8859-15
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  await dialog.getByLabel('Client').selectOption({ label: clientName });
+  await dialog.getByRole('radio', { name: /^TXT comptable/ }).check();
+  const txt = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Exporter' }).click();
+  const txtFile = await txt;
+  expect(txtFile.suggestedFilename()).toMatch(/^ecritures-fec-.*\.txt$/);
+  const fec = new TextDecoder('latin1').decode(readFileSync(await txtFile.path()));
+  const fecLines = fec.split('\r\n');
+  expect(fecLines[0]).toMatch(/^JournalCode\tJournalLib\tEcritureNum\tEcritureDate/);
+  expect(fecLines[1]!.split('\t')).toHaveLength(18);
+  expect(fec).toContain('\t775000\t');
+  expect(fec).toContain('\t445710\t');
+  expect(fec).toContain(invoiceNumber);
 });
