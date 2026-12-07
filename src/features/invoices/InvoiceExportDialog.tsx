@@ -21,8 +21,9 @@ import type { InvoiceOverview } from './api';
 import { invoicesCsvRows } from './domain';
 import { SETTLEMENTS, statementInvoices, type Settlement } from './statement';
 
-type Format = 'xlsx' | 'accounting-csv' | 'csv' | 'pdf' | 'zip';
-const isAccounting = (format: Format) => format === 'xlsx' || format === 'accounting-csv';
+type Format = 'xlsx' | 'accounting-csv' | 'accounting-txt' | 'csv' | 'pdf' | 'zip';
+const isAccounting = (format: Format) =>
+  format === 'xlsx' || format === 'accounting-csv' || format === 'accounting-txt';
 
 const FORMATS: { value: Format; label: string; hint: string }[] = [
   {
@@ -34,6 +35,11 @@ const FORMATS: { value: Format; label: string; hint: string }[] = [
     value: 'accounting-csv',
     label: 'CSV comptable',
     hint: 'les mêmes tableaux, un fichier CSV chacun (ZIP)',
+  },
+  {
+    value: 'accounting-txt',
+    label: 'TXT comptable',
+    hint: 'écritures au format FEC (tabulations), pour le logiciel du cabinet',
   },
   { value: 'csv', label: 'CSV simple', hint: 'une ligne par facture' },
   { value: 'pdf', label: 'PDF', hint: 'toutes les factures à la suite, en un seul fichier' },
@@ -98,9 +104,16 @@ export function InvoiceExportDialog({
           import('./accounting-api'),
           import('./accounting-export'),
         ]);
-        const sheets = accounting.accountingSheets(
-          await fetchAccountingData({ from, to, clientId, invoices: selected }),
-        );
+        const data = await fetchAccountingData({ from, to, clientId, invoices: selected });
+        if (format === 'accounting-txt') {
+          const text = accounting.fecText(accounting.entriesSheet(data));
+          downloadFile(
+            new Blob([accounting.latin9Bytes(text)], { type: 'text/plain;charset=iso-8859-15' }),
+            `ecritures-fec-${period}.txt`,
+          );
+          return;
+        }
+        const sheets = accounting.accountingSheets(data);
         if (format === 'xlsx') {
           downloadFile(await accounting.buildAccountingWorkbook(sheets), `comptabilite-${period}.xlsx`);
           return;

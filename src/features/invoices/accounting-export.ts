@@ -696,6 +696,50 @@ export function csvCells(sheet: AccountingSheet): { headers: string[]; rows: Csv
   };
 }
 
+const fecCell = (value: SheetCell) => {
+  if (value === null) return '';
+  if (typeof value === 'number') return value.toFixed(2).replace('.', ',');
+  // Ni tabulation ni retour à la ligne dans une zone
+  return value.replace(/[\t\r\n]+/g, ' ').trim();
+};
+
+/**
+ * Écritures en texte au format du fichier des écritures comptables (FEC, article A47 A-1 du LPF) :
+ * zones séparées par une tabulation, première ligne des noms de zones, dates AAAAMMJJ, montants à
+ * virgule sans séparateur de milliers.
+ */
+export const fecText = (sheet: AccountingSheet) =>
+  `${[sheet.columns.map((column) => column.header), ...sheet.rows]
+    .map((row) => row.map(fecCell).join('\t'))
+    .join('\r\n')}\r\n`;
+
+const LATIN9: Record<string, number> = {
+  '€': 0xa4,
+  Š: 0xa6,
+  š: 0xa8,
+  Ž: 0xb4,
+  ž: 0xb8,
+  Œ: 0xbc,
+  œ: 0xbd,
+  Ÿ: 0xbe,
+};
+const PLAIN: Record<string, string> = { '‘': "'", '’': "'", '“': '"', '”': '"', '…': '...', '–': '-' };
+const NOT_LATIN9 = new Set([0xa4, 0xa6, 0xa8, 0xb4, 0xb8, 0xbc, 0xbd, 0xbe]);
+
+/** Texte en ISO 8859-15, codage admis pour le FEC ; un caractère hors de ce jeu devient « ? ». */
+export function latin9Bytes(text: string): Uint8Array<ArrayBuffer> {
+  const plain = text.replace(/[‘’“”…–]/g, (char) => PLAIN[char]!);
+  const bytes: number[] = [];
+  for (const char of plain) {
+    const code = char.codePointAt(0)!;
+    const latin9 = LATIN9[char];
+    if (latin9 !== undefined) bytes.push(latin9);
+    else if (code <= 0xff && !NOT_LATIN9.has(code)) bytes.push(code);
+    else bytes.push(0x3f);
+  }
+  return new Uint8Array(bytes);
+}
+
 /** Nom de fichier d'un onglet : sans accents. */
 export const sheetFileName = (sheet: AccountingSheet) =>
   `${sheet.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()}.csv`;
