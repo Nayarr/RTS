@@ -4,6 +4,8 @@ import {
   accountingSheets,
   csvCells,
   entriesSheet,
+  fecText,
+  latin9Bytes,
   parisDay,
   sheetFileName,
   type AccountingData,
@@ -365,5 +367,39 @@ describe('export comptable : fichiers', () => {
     expect(parisDay('2026-10-31T23:30:00Z')).toBe('2026-11-01');
     expect(parisDay('2026-10-31')).toBe('2026-10-31');
     expect(parisDay(null)).toBeNull();
+  });
+
+  it('TXT au format FEC : tabulations, dates AAAAMMJJ, montants à virgule, CRLF', () => {
+    const text = fecText(entriesSheet(base));
+    const lines = text.split('\r\n');
+    expect(text.endsWith('\r\n')).toBe(true);
+    expect(lines[0]!.split('\t')).toHaveLength(18);
+    expect(lines[0]).toMatch(/^JournalCode\tJournalLib\tEcritureNum\tEcritureDate\tCompteNum/);
+    const first = lines[1]!.split('\t');
+    expect(first).toHaveLength(18);
+    expect(first[0]).toBe('VT');
+    expect(first[3]).toBe('20261015');
+    expect(first[4]).toBe('411000');
+    expect(first[11]).toBe('468,00');
+    expect(first[12]).toBe('0,00');
+    expect(first[16]).toBe('');
+  });
+
+  it('TXT : ni tabulation ni retour à la ligne dans une zone', () => {
+    const sheet: AccountingSheet = {
+      name: 'Écritures',
+      columns: [
+        { header: 'A', kind: 'text', width: 5 },
+        { header: 'B', kind: 'money', width: 5 },
+      ],
+      rows: [['Ligne\tun\nligne deux', 1234.5]],
+    };
+    expect(fecText(sheet)).toBe('A\tB\r\nLigne un ligne deux\t1234,50\r\n');
+  });
+
+  it('TXT : codage ISO 8859-15', () => {
+    expect([...latin9Bytes('é€œ')]).toEqual([0xe9, 0xa4, 0xbd]);
+    expect(new TextDecoder('latin1').decode(latin9Bytes('cessions d’éléments'))).toBe("cessions d'éléments");
+    expect([...latin9Bytes('¤✓')]).toEqual([0x3f, 0x3f]);
   });
 });
