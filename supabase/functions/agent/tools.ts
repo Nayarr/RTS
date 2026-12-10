@@ -194,7 +194,7 @@ export const TOOLS: AgentTool[] = [
   tool({
     name: 'factures',
     description:
-      'Factures émises sur une période (366 jours au plus), avec les totaux : numéro, client, véhicule, date, échéance, HT, TTC, payé, reste dû, état du paiement, OR liés. Filtres possibles : client, état (payees, impayees, en_retard).',
+      'Factures émises sur une période (366 jours au plus), avec les totaux : numéro, client, véhicule, date, échéance, HT, TTC, payé, reste dû, état du paiement, OR liés. stats_excluded : facture sortie des statistiques par la direction, à ne pas compter dans le CA (ca_ht). Filtres possibles : client, état (payees, impayees, en_retard).',
     input_schema: schema(
       {
         ...PERIOD_PROPERTIES,
@@ -213,7 +213,7 @@ export const TOOLS: AgentTool[] = [
       let query = db
         .from('v_invoices_overview')
         .select(
-          'number, client_name, vehicle_label, issued_at, due_date, total_ht, total_ttc, paid_ttc, credited_ttc, balance_due, payment_status, repair_order_numbers',
+          'number, client_name, vehicle_label, issued_at, due_date, total_ht, total_ttc, paid_ttc, credited_ttc, balance_due, payment_status, repair_order_numbers, stats_excluded',
         )
         .eq('status', 'issued')
         .gte('issued_at', `${du}T00:00:00`)
@@ -224,12 +224,15 @@ export const TOOLS: AgentTool[] = [
       if (etat === 'payees') query = query.lte('balance_due', 0);
       if (etat === 'impayees') query = query.gt('balance_due', 0);
       if (etat === 'en_retard') query = query.gt('balance_due', 0).lt('due_date', todayIso());
-      const list = await read<{ total_ht: number; total_ttc: number; balance_due: number }[]>(query);
-      const sum = (key: 'total_ht' | 'total_ttc' | 'balance_due') =>
-        Math.round(list.reduce((total, row) => total + (Number(row[key]) || 0), 0) * 100) / 100;
+      const list = await read<
+        { total_ht: number; total_ttc: number; balance_due: number; stats_excluded: boolean }[]
+      >(query);
+      const sum = (key: 'total_ht' | 'total_ttc' | 'balance_due', rows = list) =>
+        Math.round(rows.reduce((total, row) => total + (Number(row[key]) || 0), 0) * 100) / 100;
       return {
         nombre: list.length,
         total_ht: sum('total_ht'),
+        ca_ht: sum('total_ht', list.filter((row) => !row.stats_excluded)),
         total_ttc: sum('total_ttc'),
         reste_du_ttc: sum('balance_due'),
         factures: compact(list.slice(0, 60)),

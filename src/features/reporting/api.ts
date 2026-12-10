@@ -65,9 +65,12 @@ export type ProfitabilityRow = Nullable<
 
 /** Présence, précision et délai absents sans pointage ni OR facturé sur la période. */
 export type TechnicianPerformanceRow = Nullable<
-  Database['public']['Functions']['technician_performance']['Returns'][number],
+  Omit<Database['public']['Functions']['technician_performance']['Returns'][number], 'excluded_hours'>,
   'color' | 'presence_hours' | 'estimate_deviation_percent' | 'average_lead_days'
->;
+> & {
+  /** Heures badgées sur des OR dont la facture est hors statistiques (pas dans worked_hours). */
+  excluded_hours?: number;
+};
 
 export interface DateRange {
   from: string | null;

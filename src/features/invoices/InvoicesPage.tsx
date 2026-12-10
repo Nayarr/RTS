@@ -18,9 +18,10 @@ import { GroupedInvoiceDialog } from './GroupedInvoiceDialog';
 import { InvoiceExportDialog } from './InvoiceExportDialog';
 import { OverdueRemindersDialog } from './OverdueRemindersDialog';
 import { useCreditNotes, useInvoices } from './hooks';
-import { InvoiceStatusBadge } from './PaymentStatusBadge';
+import { InvoiceStatusBadge, OutOfStatsBadge } from './PaymentStatusBadge';
 
-type Filter = 'to_collect' | 'sent' | 'partial' | 'overdue' | 'paid' | 'draft' | 'no_order' | 'all';
+type Filter =
+  'to_collect' | 'sent' | 'partial' | 'overdue' | 'paid' | 'draft' | 'no_order' | 'out_of_stats' | 'all';
 type Sort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
 
 const FILTERS: { value: Filter; label: string; color?: string }[] = [
@@ -32,6 +33,7 @@ const FILTERS: { value: Filter; label: string; color?: string }[] = [
   { value: 'overdue', label: 'En retard', color: '#B5453A' },
   { value: 'paid', label: 'Payées', color: '#2A6B52' },
   { value: 'no_order', label: 'Sans OR' },
+  { value: 'out_of_stats', label: 'Hors stats' },
 ];
 
 const PAGE_SIZE = 20;
@@ -39,6 +41,7 @@ const PAGE_SIZE = 20;
 function matchesFilter(invoice: InvoiceOverview, filter: Filter) {
   if (filter === 'all') return true;
   if (filter === 'no_order') return invoice.repair_order_ids.length === 0;
+  if (filter === 'out_of_stats') return invoice.stats_excluded === true;
   if (filter === 'draft') return invoice.status === 'draft';
   if (invoice.status === 'draft') return false;
   if (filter === 'sent') return invoice.sent_at !== null;
@@ -275,7 +278,10 @@ function InvoiceList() {
                         {invoice.status === 'issued' ? formatEuro(invoice.balance_due) : '-'}
                       </td>
                       <td>
-                        <InvoiceStatusBadge invoice={invoice} />
+                        <span className="row gap-1.5">
+                          <InvoiceStatusBadge invoice={invoice} />
+                          <OutOfStatsBadge invoice={invoice} />
+                        </span>
                       </td>
                       <td>
                         <Link
@@ -313,7 +319,10 @@ function InvoiceList() {
                             {invoice.client_name ?? '-'} · {invoice.vehicle_label ?? '-'}
                           </span>
                         </div>
-                        <InvoiceStatusBadge invoice={invoice} />
+                        <span className="col shrink-0 items-end gap-1">
+                          <InvoiceStatusBadge invoice={invoice} />
+                          <OutOfStatsBadge invoice={invoice} />
+                        </span>
                       </div>
                       <div className="row between text-[13px]">
                         <span className="muted">{formatDate(invoiceDate(invoice))}</span>

@@ -164,10 +164,9 @@ export function scoreTechnicians(rows: TechnicianPerformanceRow[]): TechnicianSc
   return rows
     .map((row) => {
       const efficiency = row.worked_hours > 0 ? (row.billed_hours / row.worked_hours) * 100 : null;
-      const occupancy =
-        row.presence_hours !== null && row.presence_hours > 0
-          ? (row.worked_hours / row.presence_hours) * 100
-          : null;
+      // Présence sans le temps passé sur des OR hors statistiques : il n'est pas dans worked_hours
+      const presence = row.presence_hours === null ? 0 : row.presence_hours - (row.excluded_hours ?? 0);
+      const occupancy = presence > 0 ? (row.worked_hours / presence) * 100 : null;
       const parts = [
         { value: efficiency === null ? null : clamp(efficiency), weight: 0.35 },
         { value: occupancy === null ? null : clamp(occupancy), weight: 0.25 },

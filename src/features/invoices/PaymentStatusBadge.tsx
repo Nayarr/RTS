@@ -3,6 +3,16 @@ import { cn } from '@/lib/utils';
 import type { InvoiceOverview } from './api';
 import { PAYMENT_STATUS_META } from './domain';
 
+/** Facture sortie de tous les indicateurs par la direction (jamais montré au client). */
+export function OutOfStatsBadge({ invoice }: { invoice: Pick<InvoiceOverview, 'stats_excluded'> }) {
+  if (!invoice.stats_excluded) return null;
+  return (
+    <span className="badge s-grey whitespace-nowrap" title="Ne compte pas dans les statistiques">
+      Hors stats
+    </span>
+  );
+}
+
 /** Brouillon, ou état d'encaissement d'une facture émise. */
 export function InvoiceStatusBadge({
   invoice,
