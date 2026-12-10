@@ -6,7 +6,10 @@ import { fetchTechnicianPerformance } from './api';
 import { scoreTechnicians } from './analysis';
 import { PerformancePage } from './PerformancePage';
 
-vi.mock('./api', () => ({ fetchTechnicianPerformance: vi.fn() }));
+vi.mock('./api', () => ({
+  fetchTechnicianPerformance: vi.fn(),
+  fetchTechnicianSalaries: vi.fn().mockResolvedValue([]),
+}));
 
 const tech = (overrides: Partial<TechnicianPerformanceRow> = {}): TechnicianPerformanceRow => ({
   technician_id: 't1',

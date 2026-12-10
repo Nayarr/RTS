@@ -53,7 +53,9 @@ describe('la réception badge', () => {
 
   it('nouveau compte réception : case verrouillée, badge expliqué, compte créé avec sa fiche', async () => {
     vi.mocked(fetchProfile).mockResolvedValue(direction);
-    vi.mocked(fetchTeam).mockResolvedValue([{ ...direction, technician: null, pinSetAt: null }]);
+    vi.mocked(fetchTeam).mockResolvedValue([
+      { ...direction, technician: null, pinSetAt: null, salaries: [] },
+    ]);
     vi.mocked(fetchRestReferenceMonday).mockResolvedValue(null);
     vi.mocked(createAccount).mockResolvedValue({ user_id: 'new', invited: true });
     renderRoutes(

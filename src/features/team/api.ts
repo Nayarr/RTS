@@ -7,19 +7,31 @@ import type { CreateAccountInput, ScheduleException, TeamMember, TechnicianSetti
 const invokeAdminUsers = <T>(body: Record<string, unknown>) => invokeFunction<T>('admin-users', body);
 
 export async function fetchTeam(): Promise<TeamMember[]> {
-  const [profiles, technicians, pins] = await Promise.all([
+  const [profiles, technicians, pins, salaries] = await Promise.all([
     supabase.from('profiles').select('*').order('full_name'),
     supabase.from('technicians').select('*'),
     supabase.rpc('technician_pin_status'),
+    supabase
+      .from('employee_salaries')
+      .select('id, profile_id, monthly_cost, starts_on')
+      .order('starts_on', { ascending: false }),
   ]);
   if (profiles.error) throw profiles.error;
   if (technicians.error) throw technicians.error;
   if (pins.error) throw pins.error;
+  if (salaries.error) throw salaries.error;
 
   return profiles.data.map((profile) => {
     const technician = technicians.data.find((t) => t.profile_id === profile.id) ?? null;
     const pin = technician ? pins.data.find((p) => p.technician_id === technician.id) : undefined;
-    return { ...profile, technician, pinSetAt: pin?.set_at ?? null };
+    return {
+      ...profile,
+      technician,
+      pinSetAt: pin?.set_at ?? null,
+      salaries: salaries.data
+        .filter((salary) => salary.profile_id === profile.id)
+        .map(({ id, monthly_cost, starts_on }) => ({ id, monthly_cost, starts_on })),
+    };
   });
 }
 
@@ -45,6 +57,22 @@ export async function updateProfile(
   patch: { full_name: string; roles: AppRole[]; home_role: AppRole | null },
 ) {
   const { error } = await supabase.from('profiles').update(patch).eq('id', id);
+  if (error) throw error;
+}
+
+/** Salaire à partir d'une date : remplace celui déjà saisi à cette date. */
+export async function saveSalary(profileId: string, monthlyCost: number, startsOn: string) {
+  const { error } = await supabase
+    .from('employee_salaries')
+    .upsert(
+      { profile_id: profileId, monthly_cost: monthlyCost, starts_on: startsOn },
+      { onConflict: 'profile_id,starts_on' },
+    );
+  if (error) throw error;
+}
+
+export async function deleteSalary(id: string) {
+  const { error } = await supabase.from('employee_salaries').delete().eq('id', id);
   if (error) throw error;
 }
 

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { isSingleRole } from '@/features/auth/roles';
+import { decimalField } from '@/lib/numbers';
 import { PASSWORD_MIN_LENGTH } from '@/features/auth/schemas';
-import type { CreateAccountInput } from './types';
+import type { CreateAccountInput, Salary } from './types';
 
 export const ROLE_VALUES = [
   'direction',
@@ -77,6 +78,9 @@ export const editAccountSchema = z
     work_days: z.array(z.number().int().min(1).max(6)).min(1, 'Coche au moins un jour travaillé'),
     alternance: z.enum(['none', 'A', 'B']),
     clock_required: z.boolean(),
+    /** Coût mensuel complet (vide : pas de salaire saisi) et sa date d'effet. */
+    salary: decimalField(),
+    salary_from: z.string(),
   })
   .superRefine((values, ctx) => {
     requireDisplayName(values, ctx);
@@ -86,6 +90,8 @@ export const editAccountSchema = z
         path: ['roles'],
         message: 'La direction et les bornes ont un seul rôle',
       });
+    if (values.salary.trim() !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(values.salary_from))
+      ctx.addIssue({ code: 'custom', path: ['salary_from'], message: 'Indique la date d’effet' });
   });
 export type EditAccountValues = z.infer<typeof editAccountSchema>;
 
@@ -140,6 +146,10 @@ export const WORK_DAYS = [
   [5, 'Ven'],
   [6, 'Sam'],
 ] as const;
+
+/** Salaire en vigueur à une date (salaires du plus récent au plus ancien). */
+export const salaryOn = (salaries: readonly Salary[], date: string) =>
+  salaries.find((salary) => salary.starts_on <= date);
 
 /** Valeurs du formulaire -> données envoyées à l'Edge Function. */
 export function toCreateAccountInput(values: CreateAccountValues): CreateAccountInput {

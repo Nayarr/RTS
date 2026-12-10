@@ -92,6 +92,8 @@ describe('editAccountSchema', () => {
       work_days: [1, 2, 3, 4, 5],
       alternance: 'A',
       clock_required: true,
+      salary: '',
+      salary_from: '2026-12-01',
     });
     expect(result.success).toBe(true);
   });

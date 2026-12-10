@@ -35,7 +35,7 @@ const direction: Profile = {
 
 async function openNewAccount() {
   vi.mocked(fetchProfile).mockResolvedValue(direction);
-  vi.mocked(fetchTeam).mockResolvedValue([{ ...direction, technician: null, pinSetAt: null }]);
+  vi.mocked(fetchTeam).mockResolvedValue([{ ...direction, technician: null, pinSetAt: null, salaries: [] }]);
   vi.mocked(fetchRestReferenceMonday).mockResolvedValue(null);
   renderRoutes(
     [

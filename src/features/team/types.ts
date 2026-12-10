@@ -2,12 +2,19 @@ import type { AppRole, Profile } from '@/features/auth/roles';
 import type { Database } from '@/types/database';
 
 export type Technician = Database['public']['Tables']['technicians']['Row'];
+/** Coût mensuel complet de l'employé, à partir d'une date (direction seulement). */
+export type Salary = Pick<
+  Database['public']['Tables']['employee_salaries']['Row'],
+  'id' | 'monthly_cost' | 'starts_on'
+>;
 export type RestGroup = Database['public']['Enums']['rest_group'];
 
 /** Un membre de l'équipe : son compte, sa fiche technicien éventuelle et l'état de son PIN. */
 export interface TeamMember extends Profile {
   technician: Technician | null;
   pinSetAt: string | null;
+  /** Salaires du compte, du plus récent au plus ancien. */
+  salaries: Salary[];
 }
 
 export interface CreateAccountInput {

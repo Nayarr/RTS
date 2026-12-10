@@ -15,12 +15,15 @@ import {
 import { requestPasswordReset } from '@/features/auth/api';
 import { ROLE_LABELS } from '@/features/auth/roles';
 import { useProfile } from '@/features/auth/useProfile';
+import { todayIso } from '@/features/repair-orders/schemas';
+import { formatEuro } from '@/lib/numbers';
 import { setAccountActive } from './api';
 import { CreateAccountDialog } from './CreateAccountDialog';
 import { EditAccountDialog } from './EditAccountDialog';
 import { useTeam, useTeamMutation } from './hooks';
 import { PinDialog } from './PinDialog';
 import { RestRotationCard } from './RestRotationCard';
+import { isKioskRole, salaryOn } from './schemas';
 import type { TeamMember } from './types';
 
 const activeTechnician = (member: TeamMember) => (member.technician?.is_active ? member.technician : null);
@@ -85,6 +88,17 @@ function PinCell({ member }: { member: TeamMember }) {
     <span className="badge s-ok dot">PIN défini</span>
   ) : (
     <span className="badge s-warn">Sans PIN</span>
+  );
+}
+
+function SalaryCell({ member }: { member: TeamMember }) {
+  const salary = salaryOn(member.salaries, todayIso());
+  if (salary) return <b className="num whitespace-nowrap">{formatEuro(salary.monthly_cost)}</b>;
+  // À saisir seulement pour qui a une marge : une fiche technicien active
+  return activeTechnician(member) && !isKioskRole(member.role) ? (
+    <span className="down whitespace-nowrap">À saisir</span>
+  ) : (
+    <span className="muted">-</span>
   );
 }
 
@@ -194,6 +208,7 @@ export function TeamPage() {
                     <th>Rôle et état</th>
                     <th>Planning</th>
                     <th>Pointage</th>
+                    <th className="r">Salaire</th>
                     <th className="w-14">
                       <span className="sr-only">Actions</span>
                     </th>
@@ -236,6 +251,9 @@ export function TeamPage() {
                         </td>
                         <td>
                           <PinCell member={member} />
+                        </td>
+                        <td className="r">
+                          <SalaryCell member={member} />
                         </td>
                         <td>{actionsFor(member)}</td>
                       </tr>

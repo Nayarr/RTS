@@ -22,7 +22,11 @@ import {
 import { PerformancePage } from './PerformancePage';
 import { ProfitabilityPage } from './ProfitabilityPage';
 
-vi.mock('./api', () => ({ fetchProfitability: vi.fn(), fetchTechnicianPerformance: vi.fn() }));
+vi.mock('./api', () => ({
+  fetchProfitability: vi.fn(),
+  fetchTechnicianPerformance: vi.fn(),
+  fetchTechnicianSalaries: vi.fn().mockResolvedValue([]),
+}));
 
 const row = (overrides: Partial<ProfitabilityRow> = {}): ProfitabilityRow => ({
   client_id: 'c1',

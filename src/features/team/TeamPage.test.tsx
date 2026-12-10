@@ -54,6 +54,7 @@ const alice: TeamMember = {
     updated_at: '2026-09-27T00:00:00Z',
   },
   pinSetAt: null,
+  salaries: [],
 };
 
 const routes = [
@@ -62,7 +63,10 @@ const routes = [
 
 const renderTeam = (role: Profile['role'] = 'direction') => {
   vi.mocked(fetchProfile).mockResolvedValue(profile({ role }));
-  vi.mocked(fetchTeam).mockResolvedValue([{ ...profile(), technician: null, pinSetAt: null }, alice]);
+  vi.mocked(fetchTeam).mockResolvedValue([
+    { ...profile(), technician: null, pinSetAt: null, salaries: [] },
+    alice,
+  ]);
   vi.mocked(fetchRestReferenceMonday).mockResolvedValue(null);
   return renderRoutes(routes, { initialPath: '/equipe', auth: { session: fakeSession() } });
 };
