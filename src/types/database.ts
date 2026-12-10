@@ -2963,6 +2963,69 @@ export type Database = {
           },
         ];
       };
+      invoice_stats_changes: {
+        Row: {
+          changed_at: string;
+          changed_by: string | null;
+          excluded: boolean;
+          id: string;
+          invoice_id: string;
+          reason: string | null;
+        };
+        Insert: {
+          changed_at?: string;
+          changed_by?: string | null;
+          excluded: boolean;
+          id?: string;
+          invoice_id: string;
+          reason?: string | null;
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string | null;
+          excluded?: boolean;
+          id?: string;
+          invoice_id?: string;
+          reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'invoice_stats_changes_changed_by_fkey';
+            columns: ['changed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invoice_stats_changes_invoice_id_fkey';
+            columns: ['invoice_id'];
+            isOneToOne: false;
+            referencedRelation: 'invoices';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invoice_stats_changes_invoice_id_fkey';
+            columns: ['invoice_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_invoice_balances';
+            referencedColumns: ['invoice_id'];
+          },
+          {
+            foreignKeyName: 'invoice_stats_changes_invoice_id_fkey';
+            columns: ['invoice_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_invoice_totals';
+            referencedColumns: ['invoice_id'];
+          },
+          {
+            foreignKeyName: 'invoice_stats_changes_invoice_id_fkey';
+            columns: ['invoice_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_invoices_overview';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       invoices: {
         Row: {
           client_address: string | null;
@@ -2992,6 +3055,7 @@ export type Database = {
           rental_id: string | null;
           sent_at: string | null;
           service_date: string | null;
+          stats_excluded: boolean;
           status: Database['public']['Enums']['invoice_status'];
           total_ht: number | null;
           total_ttc: number | null;
@@ -3030,6 +3094,7 @@ export type Database = {
           rental_id?: string | null;
           sent_at?: string | null;
           service_date?: string | null;
+          stats_excluded?: boolean;
           status?: Database['public']['Enums']['invoice_status'];
           total_ht?: number | null;
           total_ttc?: number | null;
@@ -3068,6 +3133,7 @@ export type Database = {
           rental_id?: string | null;
           sent_at?: string | null;
           service_date?: string | null;
+          stats_excluded?: boolean;
           status?: Database['public']['Enums']['invoice_status'];
           total_ht?: number | null;
           total_ttc?: number | null;
@@ -7350,6 +7416,7 @@ export type Database = {
           repair_order_numbers: string[] | null;
           sent_at: string | null;
           service_date: string | null;
+          stats_excluded: boolean | null;
           status: Database['public']['Enums']['invoice_status'] | null;
           total_ht: number | null;
           total_ttc: number | null;
@@ -8968,6 +9035,7 @@ export type Database = {
         Returns: string;
       };
       invoice_in_reporting: { Args: { p_invoice_id: string }; Returns: boolean };
+      invoice_in_stats: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_is_sav: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_margin_vat: { Args: { p_purchase: number; p_rate: number; p_ttc: number }; Returns: number };
       invoiced_ro_lines: {
@@ -9171,6 +9239,7 @@ export type Database = {
       normalize_key: { Args: { p_value: string }; Returns: string };
       normalize_match_text: { Args: { p_text: string }; Returns: string };
       office_dashboard: { Args: Record<PropertyKey, never>; Returns: Json };
+      orders_out_of_stats: { Args: Record<PropertyKey, never>; Returns: string[] };
       overdue_reminder_candidates: {
         Args: { p_today: string };
         Returns: {
@@ -9292,6 +9361,10 @@ export type Database = {
       queue_work_push: { Args: { p_event: string; p_repair_order_id: string }; Returns: undefined };
       quote_roadside_summary: { Args: { p_quote_id: string }; Returns: Json };
       quote_signature_request: { Args: { p_quote_id: string }; Returns: Json };
+      rebuild_invoice_draft: {
+        Args: { p_invoice_id: string; p_repair_order_ids: string[] };
+        Returns: string;
+      };
       receive_tires: {
         Args: {
           p_purchase_price?: number;
@@ -9603,6 +9676,10 @@ export type Database = {
         Args: { p_line_id: string; p_profile_id?: string; p_technician_id?: string };
         Returns: undefined;
       };
+      set_invoice_stats_excluded: {
+        Args: { p_excluded: boolean; p_invoice_id: string; p_reason?: string };
+        Returns: undefined;
+      };
       set_invoice_vat_exempt: { Args: { p_exempt: boolean; p_invoice_id: string }; Returns: undefined };
       set_kiosk_exit_code: { Args: { p_code: string }; Returns: undefined };
       set_quote_response: {
@@ -9759,6 +9836,7 @@ export type Database = {
           billed_hours: number;
           color: string;
           estimate_deviation_percent: number;
+          excluded_hours: number;
           labor_ht: number;
           name: string;
           presence_hours: number;

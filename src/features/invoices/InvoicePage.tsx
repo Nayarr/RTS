@@ -71,9 +71,10 @@ import {
 } from './domain';
 import { useBadgedSeconds, useInvoice, useInvoiceMutation, useInvoicePdf } from './hooks';
 import { unbilledTimeWarning } from './unbilled-time';
-import { InvoiceStatusBadge } from './PaymentStatusBadge';
+import { InvoiceStatusBadge, OutOfStatsBadge } from './PaymentStatusBadge';
 import { ShareInvoiceButtons } from './ShareInvoiceButtons';
 import { InvoiceEmployeesCard } from './InvoiceEmployeesCard';
+import { InvoiceStatsCard } from './InvoiceStatsCard';
 import { InvoiceVatCard } from './InvoiceVatCard';
 import { InvoiceRemindersCard } from './InvoiceRemindersCard';
 import { OfficeLink } from '@/features/auth/OfficeLink';
@@ -215,12 +216,15 @@ function IssuedPanel({
   onDialog,
   pdf,
   canCancelPayments,
+  canExcludeFromStats,
 }: {
   detail: InvoiceDetail;
   onDialog: (d: Dialog) => void;
   pdf: ReturnType<typeof useInvoicePdf>;
   /** Annuler un paiement : réservé à la direction (règle de la base). */
   canCancelPayments: boolean;
+  /** Sortir la facture des statistiques : réservé à la direction. */
+  canExcludeFromStats: boolean;
 }) {
   // Paiements, avoirs et relances : le comptable les consulte, le bureau les saisit.
   const { data: profile } = useProfile();
@@ -284,6 +288,7 @@ function IssuedPanel({
           )}
         </div>
       </section>
+      {canExcludeFromStats && <InvoiceStatsCard invoice={invoice} />}
       <InvoiceClientMessagesCard invoice={invoice} />
       <section data-slot="card" className="card" aria-label="Solde">
         <div className="card-h">
@@ -568,6 +573,7 @@ export function InvoicePage() {
           <>
             <span>{invoice.number ? `Facture ${invoice.number}` : 'Facture · brouillon'}</span>
             <InvoiceStatusBadge invoice={invoice} />
+            <OutOfStatsBadge invoice={invoice} />
             {issuedBeforeGoLive(invoice.issued_at, settings.data?.company.go_live_on) && (
               <span
                 className="badge s-grey"
@@ -767,6 +773,7 @@ export function InvoicePage() {
           {draft ? (
             <>
               <DraftActions detail={data} onDialog={setDialog} pdf={pdf} />
+              {isDirection && <InvoiceStatsCard invoice={invoice} />}
               <InvoiceClientMessagesCard invoice={invoice} />
               <InvoiceVatCard invoice={invoice} />
               <div className="alert s-blue">
@@ -779,7 +786,13 @@ export function InvoicePage() {
             </>
           ) : (
             <>
-              <IssuedPanel detail={data} onDialog={setDialog} pdf={pdf} canCancelPayments={isDirection} />
+              <IssuedPanel
+                detail={data}
+                onDialog={setDialog}
+                pdf={pdf}
+                canCancelPayments={isDirection}
+                canExcludeFromStats={isDirection}
+              />
               <InvoiceVatCard invoice={invoice} />
             </>
           )}

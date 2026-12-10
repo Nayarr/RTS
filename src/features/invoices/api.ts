@@ -230,8 +230,35 @@ export async function deleteInvoiceDraft(id: string) {
 
 /** Repart des OR : le brouillon est remplacé par un nouveau, construit avec leurs données actuelles. */
 export async function rebuildInvoiceDraft(id: string, repairOrderIds: string[]): Promise<string> {
-  await deleteInvoiceDraft(id);
-  return buildInvoiceDraft(repairOrderIds);
+  const { data, error } = await supabase.rpc('rebuild_invoice_draft', {
+    p_invoice_id: id,
+    p_repair_order_ids: repairOrderIds,
+  });
+  if (error) throw error;
+  return data;
+}
+
+/** Direction : sort la facture de tous les indicateurs, ou l'y remet. */
+export async function setInvoiceStatsExcluded(id: string, excluded: boolean, reason: string | null) {
+  const { error } = await supabase.rpc('set_invoice_stats_excluded', {
+    p_invoice_id: id,
+    p_excluded: excluded,
+    p_reason: reason ?? undefined,
+  });
+  if (error) throw error;
+}
+
+/** Dernière fois que la facture est sortie des statistiques ou y a été remise. */
+export async function fetchStatsChange(id: string) {
+  const { data, error } = await supabase
+    .from('invoice_stats_changes')
+    .select('reason, changed_at, changer:profiles!invoice_stats_changes_changed_by_fkey(full_name)')
+    .eq('invoice_id', id)
+    .order('changed_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
 }
 
 export async function updateInvoiceDraft(id: string, patch: TablesUpdate<'invoices'>) {
