@@ -18,6 +18,7 @@ vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof TeamApi>()),
   fetchTeam: vi.fn(),
   fetchRestReferenceMonday: vi.fn(),
+  fetchScheduleExceptions: vi.fn().mockResolvedValue([]),
   saveTechnician: vi.fn().mockResolvedValue(undefined),
   updateProfile: vi.fn().mockResolvedValue(undefined),
   saveSalary: vi.fn().mockResolvedValue(undefined),
