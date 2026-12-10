@@ -14,7 +14,9 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { saveTechnician, setTechnicianActive, updateProfile } from './api';
+import { decimalText, decimalValue } from '@/lib/numbers';
+import { todayIso } from '@/features/repair-orders/schemas';
+import { saveSalary, saveTechnician, setTechnicianActive, updateProfile } from './api';
 import { useTeamMutation } from './hooks';
 import { HomeRoleField, RolesField } from './RolesField';
 import {
@@ -22,10 +24,12 @@ import {
   isKioskRole,
   rolesBadgeOnly,
   rolesNeedTechnician,
+  salaryOn,
   TECHNICIAN_COLORS,
   WORK_DAYS,
   type EditAccountValues,
 } from './schemas';
+import { SalaryFields } from './SalaryFields';
 import { ScheduleExceptionsField } from './ScheduleExceptionsField';
 import { TechnicianFields } from './TechnicianFields';
 import type { TeamMember } from './types';
@@ -45,6 +49,9 @@ function toFormValues(member: TeamMember): EditAccountValues {
     alternance:
       technician?.alternance === 'A' || technician?.alternance === 'B' ? technician.alternance : 'none',
     clock_required: technician?.clock_required ?? true,
+    salary: decimalText((salaryOn(member.salaries, todayIso()) ?? member.salaries[0])?.monthly_cost),
+    // Par défaut au 1er du mois : une augmentation ne change pas les marges des mois passés
+    salary_from: `${todayIso().slice(0, 7)}-01`,
   };
 }
 
@@ -72,6 +79,11 @@ async function saveMember({ member, values }: { member: TeamMember; values: Edit
     // La fiche est conservée (historique des OR et des pointages) mais sort du planning.
     await setTechnicianActive(member.technician.id, false);
   }
+  const salary = decimalValue(values.salary);
+  const initial = toFormValues(member);
+  const touched = values.salary !== initial.salary || values.salary_from !== initial.salary_from;
+  if (salary !== null && touched && salaryOn(member.salaries, values.salary_from)?.monthly_cost !== salary)
+    await saveSalary(member.id, salary, values.salary_from);
 }
 
 interface EditAccountDialogProps {
@@ -162,6 +174,8 @@ export function EditAccountDialog({ member, onOpenChange }: EditAccountDialogPro
               }
             />
           )}
+
+          {!kioskOnly && <SalaryFields member={member} register={register} errors={errors} />}
 
           {isTechnician && (
             <fieldset className="space-y-4 rounded-lg border p-4">

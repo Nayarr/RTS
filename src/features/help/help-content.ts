@@ -173,6 +173,7 @@ export const DIRECTION_TOPICS: HelpTopic[] = [
     items: [
       '« Équipe » : ajoute les techniciens et les comptes, définis le code PIN de pointage, exclus un technicien du planning si besoin.',
       '« Pointages » : présences du jour avec photos, corrections, validation des congés, relevé d’heures mensuel pour la paie. La direction est prévenue de chaque badgeage, des retards, de qui n’est pas encore arrivé (toutes les fiches actives, même sans code PIN), des pauses dépassées et de qui n’a pas badgé son départ 15 minutes après la fermeture (avec le chrono d’OR resté en cours).',
+      'Salaire d’un employé : « Équipe », menu du compte, « Modifier », bloc « Salaire » (coût par mois charges comprises, et sa date d’effet). Sa marge (CA net − salaire) s’affiche dans « Pilotage », onglet « Performance ». La direction seule voit les salaires.',
       '« Pilotage », onglet « Performance » : note sur 100 par technicien (rendement, occupation, CA, précision des estimations).',
     ],
   },

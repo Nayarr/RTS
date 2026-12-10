@@ -1678,6 +1678,48 @@ export type Database = {
           },
         ];
       };
+      employee_salaries: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          monthly_cost: number;
+          profile_id: string;
+          starts_on: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          monthly_cost: number;
+          profile_id: string;
+          starts_on: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          monthly_cost?: number;
+          profile_id?: string;
+          starts_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'employee_salaries_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_salaries_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       files: {
         Row: {
           bucket: string;
@@ -9733,6 +9775,15 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           set_at: string;
+          technician_id: string;
+        }[];
+      };
+      technician_salaries: {
+        Args: { p_from?: string; p_to?: string };
+        Returns: {
+          complete: boolean;
+          counted_from: string;
+          salary_cost: number;
           technician_id: string;
         }[];
       };

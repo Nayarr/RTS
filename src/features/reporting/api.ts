@@ -97,6 +97,21 @@ export async function fetchTechnicianPerformance({
   return data;
 }
 
+/** Salaire d'un technicien sur la période (absent s'il n'a pas de salaire saisi). */
+export type TechnicianSalary = Nullable<
+  Database['public']['Functions']['technician_salaries']['Returns'][number],
+  'counted_from'
+>;
+
+export async function fetchTechnicianSalaries({ from, to }: DateRange): Promise<TechnicianSalary[]> {
+  const { data, error } = await supabase.rpc('technician_salaries', {
+    p_from: from ?? undefined,
+    p_to: to ?? undefined,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export interface MonthlyReportFigures {
   revenue_ht: number;
   labor_ht: number;

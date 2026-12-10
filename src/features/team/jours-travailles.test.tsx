@@ -66,12 +66,16 @@ const nicolas: TeamMember = {
     updated_at: '2026-09-27T00:00:00Z',
   },
   pinSetAt: '2026-10-01T00:00:00Z',
+  salaries: [],
 };
 
 describe('compte : jours travaillés et badgeage', () => {
   it('samedi décoché et badgeage coupé : enregistrés sur la fiche', async () => {
     vi.mocked(fetchProfile).mockResolvedValue(direction);
-    vi.mocked(fetchTeam).mockResolvedValue([{ ...direction, technician: null, pinSetAt: null }, nicolas]);
+    vi.mocked(fetchTeam).mockResolvedValue([
+      { ...direction, technician: null, pinSetAt: null, salaries: [] },
+      nicolas,
+    ]);
     vi.mocked(fetchRestReferenceMonday).mockResolvedValue('2026-11-02');
     vi.mocked(fetchScheduleExceptions).mockResolvedValue([
       {

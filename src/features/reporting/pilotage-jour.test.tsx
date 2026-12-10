@@ -10,7 +10,11 @@ import { PerformancePage } from './PerformancePage';
 import { ProfitabilityPage } from './ProfitabilityPage';
 import { isIsoDay } from './use-period';
 
-vi.mock('./api', () => ({ fetchProfitability: vi.fn(), fetchTechnicianPerformance: vi.fn() }));
+vi.mock('./api', () => ({
+  fetchProfitability: vi.fn(),
+  fetchTechnicianPerformance: vi.fn(),
+  fetchTechnicianSalaries: vi.fn().mockResolvedValue([]),
+}));
 
 const tech: TechnicianPerformanceRow = {
   technician_id: 't1',
