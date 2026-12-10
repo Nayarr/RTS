@@ -5,7 +5,7 @@ import { fetchLaborRevenue, fetchMonthlyStatistics } from '@/features/reporting/
 import { StatisticsPage } from '@/features/reporting/StatisticsPage';
 import { renderRoutes } from '@/test/render';
 import type { LaborRate } from './hooks';
-import type { EditableLine } from './lines';
+import { ADDED_LABOR_COLORS, type EditableLine } from './lines';
 import { LineRow } from './LineRow';
 
 const rates = vi.hoisted(() => ({ list: [] as unknown[] }));
@@ -82,6 +82,46 @@ describe('catégorie de main d’œuvre sur les lignes', () => {
     await userEvent.click(screen.getByRole('button', { name: /Changer la catégorie/ }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: /Catégorie de main/ }), 'tolerie');
     expect(onSave).toHaveBeenCalledWith({ labor_category: 'tolerie', labor_rate_id: null });
+  });
+
+  it('type ajouté : choisi au stylo, avec son taux et la catégorie du véhicule', async () => {
+    const onSave = renderLine(labor({ labor_category: 'tolerie', unit_price: 80 }));
+    await userEvent.click(await screen.findByRole('button', { name: /Changer la catégorie/ }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Catégorie de main/ }), 'Électricité');
+    expect(onSave).toHaveBeenCalledWith({
+      labor_category: 'pl',
+      labor_rate_id: 'r-Électricité',
+      unit_price: 85,
+    });
+  });
+
+  it('ligne d’un type ajouté : son libellé et sa couleur ; retour à un taux de base, type effacé', async () => {
+    const onSave = renderLine(
+      labor({ labor_category: 'pl', labor_rate_id: 'r-Électricité', unit_price: 85 }),
+    );
+    const pill = await screen.findByText('MO Électricité · 6 h');
+    expect(pill.getAttribute('style')).toContain(ADDED_LABOR_COLORS[0]);
+    await userEvent.click(screen.getByRole('button', { name: /Changer la catégorie/ }));
+    const select = screen.getByRole('combobox', { name: /Catégorie de main/ });
+    expect(within(select).getByRole('option', { name: 'Électricité', selected: true })).toBeInTheDocument();
+    // Même catégorie (celle du véhicule) : le type s'efface quand même
+    await userEvent.selectOptions(select, 'PL');
+    expect(onSave).toHaveBeenCalledWith({ labor_category: 'pl', labor_rate_id: null, unit_price: 90 });
+  });
+
+  it('d’un type ajouté à un autre : prix négocié gardé', async () => {
+    rates.list.push(rate(null, 'Peinture', 95, 101));
+    const onSave = renderLine(
+      labor({ labor_category: 'pl', labor_rate_id: 'r-Électricité', unit_price: 60 }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /Changer la catégorie/ }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Catégorie de main/ }), 'Peinture');
+    expect(onSave).toHaveBeenCalledWith({ labor_category: 'pl', labor_rate_id: 'r-Peinture' });
+  });
+
+  it('type supprimé des réglages : la ligne retombe dans sa catégorie', async () => {
+    renderLine(labor({ labor_category: 'vul', labor_rate_id: 'r-supprimé' }));
+    expect(await screen.findByText('MO VUL · 6 h')).toBeInTheDocument();
   });
 
   it('document figé : pas de stylo', async () => {

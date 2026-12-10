@@ -3,7 +3,7 @@
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 \ir helpers/fixtures.psql
 
@@ -68,6 +68,15 @@ select is((select labor_rate_id from public.invoice_lines where id = '74500000-0
 update public.invoice_lines set labor_category = 'tolerie' where id = '74500000-0000-0000-0000-000000000003';
 select is((select labor_rate_id from public.invoice_lines where id = '74500000-0000-0000-0000-000000000003'), null,
           'Catégorie changée : la ligne revient à un taux de base');
+update public.invoice_lines set labor_category = 'pl', labor_rate_id = 'a7400000-0000-0000-0000-000000000002'
+ where id = '74500000-0000-0000-0000-000000000003';
+select is((select labor_rate_id from public.invoice_lines where id = '74500000-0000-0000-0000-000000000003'),
+          'a7400000-0000-0000-0000-000000000002'::uuid, 'Pastille : type ajouté choisi, catégorie changée avec lui');
+-- Type ajouté → taux de base de la même catégorie → type ajouté
+update public.invoice_lines set labor_category = 'pl', labor_rate_id = null
+ where id = '74500000-0000-0000-0000-000000000003';
+select is((select labor_rate_id from public.invoice_lines where id = '74500000-0000-0000-0000-000000000003'), null,
+          'Pastille : retour au taux de base de la même catégorie');
 update public.invoice_lines set labor_category = 'pl', labor_rate_id = 'a7400000-0000-0000-0000-000000000002'
  where id = '74500000-0000-0000-0000-000000000003';
 update public.invoice_lines set labor_rate_id = 'a7400000-0000-0000-0000-000000000002'
