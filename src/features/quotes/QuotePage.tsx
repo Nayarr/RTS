@@ -24,7 +24,7 @@ import {
   type QuoteLine,
 } from './api';
 import { PreQuoteWorkCard } from '@/features/repair-orders/PreQuoteWorkCard';
-import { offeredTotal } from '@/features/documents/lines';
+import { offeredTotal, type VehicleType } from '@/features/documents/lines';
 import { computeTotals, isQuoteLocked, nextPosition } from './domain';
 import { QuoteActions, QuoteDocumentActions } from './editor/QuoteActions';
 import { QuoteRoadsideSection } from './editor/QuoteRoadsideSection';
@@ -32,7 +32,17 @@ import { useQuote, useQuoteMutation } from './hooks';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
 
 /** Ligne du devis : enregistrement et suppression immédiats. */
-function QuoteLineItem({ line, locked, drag }: { line: QuoteLine; locked: boolean; drag?: LineDrag }) {
+function QuoteLineItem({
+  line,
+  vehicleType,
+  locked,
+  drag,
+}: {
+  line: QuoteLine;
+  vehicleType: VehicleType;
+  locked: boolean;
+  drag?: LineDrag;
+}) {
   const update = useQuoteMutation((patch: LinePatch) => updateQuoteLine(line.id, patch), null);
   const remove = useQuoteMutation(() => deleteQuoteLine(line.id), 'Ligne supprimée');
   const savePart = useQuoteMutation((patch: PartLinePatch) => updateQuoteLine(line.id, patch), null);
@@ -50,6 +60,7 @@ function QuoteLineItem({ line, locked, drag }: { line: QuoteLine; locked: boolea
         onEditPart={() => setFiche(true)}
         // Heures facturées (heure entamée) ; le temps estimé du technicien reste pour la performance
         line={{ ...line, hours: line.quantity }}
+        vehicleType={vehicleType}
         locked={locked}
         onSave={(patch) => update.mutate(patch)}
         onDelete={() => remove.mutate(undefined)}
@@ -62,6 +73,7 @@ function QuoteLineItem({ line, locked, drag }: { line: QuoteLine; locked: boolea
 
 function LinesSection({
   quoteId,
+  vehicleType,
   title,
   lines,
   locked,
@@ -69,6 +81,7 @@ function LinesSection({
   first,
 }: {
   quoteId: string;
+  vehicleType: VehicleType;
   title: string;
   lines: QuoteLine[];
   locked: boolean;
@@ -87,13 +100,15 @@ function LinesSection({
       ) : locked ? (
         <ul>
           {lines.map((line) => (
-            <QuoteLineItem key={line.id} line={line} locked />
+            <QuoteLineItem key={line.id} line={line} vehicleType={vehicleType} locked />
           ))}
         </ul>
       ) : (
         // Devis modifiable : lignes déplaçables dans leur section
         <SortableLines lines={lines} onReorder={(ids) => reorder.mutate(ids)}>
-          {(line, drag) => <QuoteLineItem key={line.id} line={line} locked={false} drag={drag} />}
+          {(line, drag) => (
+            <QuoteLineItem key={line.id} line={line} vehicleType={vehicleType} locked={false} drag={drag} />
+          )}
         </SortableLines>
       )}
     </section>
@@ -225,6 +240,7 @@ export function QuotePage() {
           {done.length > 0 && (
             <LinesSection
               quoteId={quote.id}
+              vehicleType={quote.vehicle_type}
               title="Travaux déjà effectués"
               lines={done}
               locked={locked}
@@ -234,6 +250,7 @@ export function QuotePage() {
           )}
           <LinesSection
             quoteId={quote.id}
+            vehicleType={quote.vehicle_type}
             title="Travaux à prévoir"
             lines={planned}
             locked={locked}

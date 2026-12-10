@@ -45,7 +45,10 @@ const labor = (overrides: Partial<EditableLine> = {}): EditableLine => ({
 const renderLine = (line: EditableLine, locked = false) => {
   const onSave = vi.fn();
   renderRoutes([
-    { path: '/', element: <LineRow line={line} locked={locked} onSave={onSave} onDelete={vi.fn()} /> },
+    {
+      path: '/',
+      element: <LineRow line={line} vehicleType="pl" locked={locked} onSave={onSave} onDelete={vi.fn()} />,
+    },
   ]);
   return onSave;
 };
@@ -62,14 +65,14 @@ describe('catégorie de main d’œuvre sur les lignes', () => {
     const select = screen.getByRole('combobox', {
       name: 'Catégorie de main d’œuvre de Remplacement turbocompresseur',
     });
-    // Seulement les quatre catégories de base
+    // Tous les taux des réglages : les quatre de base, puis les types ajoutés
     expect(
       within(select)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['PL', 'VUL', 'Soudure', 'Tôlerie/Carrosserie']);
+    ).toEqual(['PL', 'VUL', 'Soudure', 'Tôlerie/Carrosserie', 'Électricité']);
     await userEvent.selectOptions(select, 'remorque');
-    expect(onSave).toHaveBeenCalledWith({ labor_category: 'remorque', unit_price: 70 });
+    expect(onSave).toHaveBeenCalledWith({ labor_category: 'remorque', labor_rate_id: null, unit_price: 70 });
   });
 
   it('prix négocié gardé ; chaque catégorie a sa couleur', async () => {
@@ -78,7 +81,7 @@ describe('catégorie de main d’œuvre sur les lignes', () => {
     expect(pill.getAttribute('style')).toContain('#2A6B52');
     await userEvent.click(screen.getByRole('button', { name: /Changer la catégorie/ }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: /Catégorie de main/ }), 'tolerie');
-    expect(onSave).toHaveBeenCalledWith({ labor_category: 'tolerie' });
+    expect(onSave).toHaveBeenCalledWith({ labor_category: 'tolerie', labor_rate_id: null });
   });
 
   it('document figé : pas de stylo', async () => {

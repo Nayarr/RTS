@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { decimalText, formatEuro, parseDecimal } from '@/lib/numbers';
 import { cn } from '@/lib/utils';
 import { LaborCategoryPill } from './LaborCategoryPill';
-import { isOfferedLine, lineNet, type EditableLine, type LineType } from './lines';
+import { isOfferedLine, lineNet, type EditableLine, type LineType, type VehicleType } from './lines';
 import type { LineDrag } from './SortableLines';
 
 const TYPE_LABELS: Partial<Record<LineType, string>> = {
@@ -24,7 +24,9 @@ const INLINE_INPUT =
   'h-[34px] rounded-lg border-transparent bg-transparent px-2 hover:border-input focus-visible:border-ring disabled:opacity-100';
 
 type NumericField = 'unit_price' | 'quantity' | 'discount_percent';
-export type LinePatch = Partial<Pick<EditableLine, 'description' | 'labor_category' | NumericField>>;
+export type LinePatch = Partial<
+  Pick<EditableLine, 'description' | 'labor_category' | 'labor_rate_id' | NumericField>
+>;
 
 /** Valeur saisie → valeur enregistrable (undefined = saisie refusée, on garde l'ancienne). */
 function parseField(field: NumericField, text: string): number | null | undefined {
@@ -101,6 +103,7 @@ function StackedCell({ title, children }: { title: string; children: ReactNode }
 /** Ligne d'un devis ou d'une facture : enregistrée à la sortie de chaque champ (comme l'ancienne appli). */
 export function LineRow({
   line,
+  vehicleType,
   locked,
   onSave,
   onDelete,
@@ -109,6 +112,8 @@ export function LineRow({
   onEditPart,
 }: {
   line: EditableLine;
+  /** Type du véhicule : catégorie d'une ligne passée à un type de main d'œuvre ajouté. */
+  vehicleType: VehicleType;
   locked: boolean;
   onSave: (patch: LinePatch) => void;
   onDelete: () => void;
@@ -148,6 +153,8 @@ export function LineRow({
             {line.line_type === 'labor' && line.labor_category !== undefined ? (
               <LaborCategoryPill
                 category={line.labor_category}
+                rateId={line.labor_rate_id}
+                vehicleType={vehicleType}
                 hours={line.hours}
                 unitPrice={line.unit_price}
                 description={line.description}

@@ -43,6 +43,8 @@ export interface EditableLine extends PricedLine {
   hours?: number | null;
   /** Main d'œuvre : catégorie (mécanique PL, VUL, soudure…), pastille de couleur sur la ligne. */
   labor_category?: LaborCategory | null;
+  /** Main d'œuvre : type ajouté dans les Réglages (électricité, peinture…), vide pour un taux de base. */
+  labor_rate_id?: string | null;
 }
 
 /** Nouvelle ligne proposée par les boutons d'ajout (le document y ajoute section, position…). */

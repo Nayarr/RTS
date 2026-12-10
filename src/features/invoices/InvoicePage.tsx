@@ -28,7 +28,7 @@ import { LineColumns, LineRow, TotalsList, type LinePatch } from '@/features/doc
 import type { PartLinePatch } from '@/features/catalogs/schemas';
 import { PartFicheDialog } from '@/features/documents/PartFicheDialog';
 import { SortableLines, type LineDrag } from '@/features/documents/SortableLines';
-import { computeTotals, nextPositionOf, offeredTotal } from '@/features/documents/lines';
+import { computeTotals, nextPositionOf, offeredTotal, type VehicleType } from '@/features/documents/lines';
 import { formatDate } from '@/features/repair-orders/constants';
 import { useSettings } from '@/features/settings/hooks';
 import { formatEuro } from '@/lib/numbers';
@@ -91,7 +91,17 @@ const PAYMENT_EVENTS = {
   deleted: { title: 'Règlement supprimé', stamp: deletedLabel },
 };
 
-function InvoiceLineItem({ line, locked, drag }: { line: InvoiceLine; locked: boolean; drag?: LineDrag }) {
+function InvoiceLineItem({
+  line,
+  vehicleType,
+  locked,
+  drag,
+}: {
+  line: InvoiceLine;
+  vehicleType: VehicleType;
+  locked: boolean;
+  drag?: LineDrag;
+}) {
   const update = useInvoiceMutation((patch: LinePatch) => updateInvoiceLine(line.id, patch), null);
   const remove = useInvoiceMutation(() => deleteInvoiceLine(line.id), 'Ligne supprimée');
   const savePart = useInvoiceMutation((patch: PartLinePatch) => updateInvoiceLine(line.id, patch), null);
@@ -109,6 +119,7 @@ function InvoiceLineItem({ line, locked, drag }: { line: InvoiceLine; locked: bo
         onEditPart={() => setFiche(true)}
         // Heures facturées (heure entamée), comme la quantité de la ligne
         line={{ ...line, hours: line.quantity }}
+        vehicleType={vehicleType}
         locked={locked}
         onSave={(patch) => update.mutate(patch)}
         onDelete={() => remove.mutate(undefined)}
@@ -673,12 +684,20 @@ export function InvoicePage() {
               ) : draft ? (
                 // Brouillon : lignes déplaçables ; facture émise : ordre figé
                 <SortableLines lines={lines} onReorder={(ids) => reorder.mutate(ids)}>
-                  {(line, drag) => <InvoiceLineItem key={line.id} line={line} locked={false} drag={drag} />}
+                  {(line, drag) => (
+                    <InvoiceLineItem
+                      key={line.id}
+                      line={line}
+                      vehicleType={data.vehicleType}
+                      locked={false}
+                      drag={drag}
+                    />
+                  )}
                 </SortableLines>
               ) : (
                 <ul>
                   {lines.map((line) => (
-                    <InvoiceLineItem key={line.id} line={line} locked />
+                    <InvoiceLineItem key={line.id} line={line} vehicleType={data.vehicleType} locked />
                   ))}
                 </ul>
               )}

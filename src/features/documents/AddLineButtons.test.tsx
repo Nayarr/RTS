@@ -234,7 +234,10 @@ describe('geste commercial', () => {
   it('« Offrir » passe la ligne à 100 % de remise ; la ligne offerte est signalée', async () => {
     const onSave = vi.fn();
     renderRoutes([
-      { path: '/', element: <LineRow line={line} locked={false} onSave={onSave} onDelete={vi.fn()} /> },
+      {
+        path: '/',
+        element: <LineRow line={line} vehicleType="pl" locked={false} onSave={onSave} onDelete={vi.fn()} />,
+      },
     ]);
     await userEvent.click(screen.getByRole('button', { name: 'Offrir Contrôle hayon' }));
     expect(onSave).toHaveBeenCalledWith({ discount_percent: 100 });
