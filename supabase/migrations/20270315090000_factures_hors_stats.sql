@@ -153,7 +153,7 @@ grant execute on function public.orders_out_of_stats() to authenticated, service
 -- ---------------------------------------------------------------------------
 -- Calculs : remplacements vérifiés dans la définition en base
 -- ---------------------------------------------------------------------------
-create function pg_temp.swap(p_def text, p_old text, p_new text)
+create function pg_temp.hors_stats_swap(p_def text, p_old text, p_new text)
 returns text
 language plpgsql
 as $$
@@ -165,46 +165,46 @@ begin
 end;
 $$;
 
-create function pg_temp.patch_function(p_signature text, p_old text, p_new text)
+create function pg_temp.hors_stats_patch_function(p_signature text, p_old text, p_new text)
 returns void
 language plpgsql
 as $$
 begin
-  execute pg_temp.swap(pg_get_functiondef(p_signature::regprocedure), p_old, p_new);
+  execute pg_temp.hors_stats_swap(pg_get_functiondef(p_signature::regprocedure), p_old, p_new);
 end;
 $$;
 
-create function pg_temp.patch_view(p_view text, p_old text, p_new text)
+create function pg_temp.hors_stats_patch_view(p_view text, p_old text, p_new text)
 returns void
 language plpgsql
 as $$
 begin
   execute format('create or replace view public.%I with (security_invoker = on) as %s', p_view,
-                 pg_temp.swap(pg_get_viewdef(('public.' || p_view)::regclass), p_old, p_new));
+                 pg_temp.hors_stats_swap(pg_get_viewdef(('public.' || p_view)::regclass), p_old, p_new));
 end;
 $$;
 
 -- Facture émise : seule cette colonne s'ajoute à ce qui change encore (garde ci-dessus)
-select pg_temp.patch_function('public.invoices_guard()', '''no_auto_reminders''', '''no_auto_reminders'', ''stats_excluded''');
+select pg_temp.hors_stats_patch_function('public.invoices_guard()', '''no_auto_reminders''', '''no_auto_reminders'', ''stats_excluded''');
 
-select pg_temp.patch_view('v_invoices_overview', E'i.client_foreign_id\n', E'i.client_foreign_id,\n    i.stats_excluded\n');
+select pg_temp.hors_stats_patch_view('v_invoices_overview', E'i.client_foreign_id\n', E'i.client_foreign_id,\n    i.stats_excluded\n');
 -- CA mensuel, rapport mensuel, rentabilité par client et véhicule
-select pg_temp.patch_view('v_invoice_line_economics', '(i.issued_at >= go_live_at())',
+select pg_temp.hors_stats_patch_view('v_invoice_line_economics', '(i.issued_at >= go_live_at())',
                           '(i.issued_at >= go_live_at()) AND (NOT i.stats_excluded)');
 -- Ventes par pièce
-select pg_temp.patch_view('v_part_stats', '(i.issued_at >= go_live_at())',
+select pg_temp.hors_stats_patch_view('v_part_stats', '(i.issued_at >= go_live_at())',
                           '(i.issued_at >= go_live_at()) AND (NOT i.stats_excluded)');
 -- CA de la fiche client : sans ces factures ; le reste dû les garde
-select pg_temp.patch_view('v_clients_overview', 'sum(t.total_ht) AS revenue_ht',
+select pg_temp.hors_stats_patch_view('v_clients_overview', 'sum(t.total_ht) AS revenue_ht',
                           'sum(t.total_ht) FILTER (WHERE (NOT inv.stats_excluded)) AS revenue_ht');
 
 -- Avoirs d'une facture hors statistiques : pas déduits du CA. Les encaissements restent comptés.
-select pg_temp.patch_function('public.monthly_statistics(integer)',
+select pg_temp.hors_stats_patch_function('public.monthly_statistics(integer)',
   'public.invoice_in_reporting(cn.invoice_id)', 'public.invoice_in_stats(cn.invoice_id)');
-select pg_temp.patch_function('public.monthly_report(date)',
+select pg_temp.hors_stats_patch_function('public.monthly_report(date)',
   'public.invoice_in_reporting(cn.invoice_id)', 'public.invoice_in_stats(cn.invoice_id)');
 
-select pg_temp.patch_function('public.labor_revenue_by_category(integer)',
+select pg_temp.hors_stats_patch_function('public.labor_revenue_by_category(integer)',
   'and i.issued_at >= public.go_live_at()', 'and i.issued_at >= public.go_live_at() and not i.stats_excluded');
 
 -- Performance : sans le CA de ces factures, ni les heures badgées ni les SAV de leurs OR. Ces heures sont
@@ -213,13 +213,13 @@ do $$
 declare
   v_def text := pg_get_functiondef('public.technician_performance(date, date)'::regprocedure);
 begin
-  v_def := pg_temp.swap(v_def, 'sav_cost_ht numeric)', 'sav_cost_ht numeric, excluded_hours numeric)');
-  v_def := pg_temp.swap(v_def, 'and i.issued_at >= public.go_live_at()',
+  v_def := pg_temp.hors_stats_swap(v_def, 'sav_cost_ht numeric)', 'sav_cost_ht numeric, excluded_hours numeric)');
+  v_def := pg_temp.hors_stats_swap(v_def, 'and i.issued_at >= public.go_live_at()',
                         'and i.issued_at >= public.go_live_at() and not i.stats_excluded');
-  v_def := pg_temp.swap(v_def, 'r.sav_of_repair_order_id is not null as is_sav',
+  v_def := pg_temp.hors_stats_swap(v_def, 'r.sav_of_repair_order_id is not null as is_sav',
     'r.sav_of_repair_order_id is not null as is_sav,
            coalesce(r.id in (select public.orders_out_of_stats()), false) as is_excluded');
-  v_def := pg_temp.swap(v_def, 'where e.technician_id is not null and not e.is_sav
+  v_def := pg_temp.hors_stats_swap(v_def, 'where e.technician_id is not null and not e.is_sav
     group by e.technician_id
   ),', 'where e.technician_id is not null and not e.is_sav and not e.is_excluded
     group by e.technician_id
@@ -231,16 +231,16 @@ begin
     where e.technician_id is not null and e.is_excluded
     group by e.technician_id
   ),');
-  v_def := pg_temp.swap(v_def, 'where e.is_sav and e.sav_responsible_technician_id is not null',
+  v_def := pg_temp.hors_stats_swap(v_def, 'where e.is_sav and e.sav_responsible_technician_id is not null',
                         'where e.is_sav and not e.is_excluded and e.sav_responsible_technician_id is not null');
-  v_def := pg_temp.swap(v_def,
+  v_def := pg_temp.hors_stats_swap(v_def,
     'where r.sav_of_repair_order_id is not null and r.sav_responsible_technician_id is not null',
     'where r.sav_of_repair_order_id is not null and r.sav_responsible_technician_id is not null
       and r.id not in (select public.orders_out_of_stats())');
-  v_def := pg_temp.swap(v_def, 'round(coalesce(st.cost, 0) + coalesce(so.parts_cost, 0), 2)',
+  v_def := pg_temp.hors_stats_swap(v_def, 'round(coalesce(st.cost, 0) + coalesce(so.parts_cost, 0), 2)',
     'round(coalesce(st.cost, 0) + coalesce(so.parts_cost, 0), 2),
     round(coalesce(ex.hours, 0), 2)');
-  v_def := pg_temp.swap(v_def, 'left join presence pr on pr.technician_id = tech.id',
+  v_def := pg_temp.hors_stats_swap(v_def, 'left join presence pr on pr.technician_id = tech.id',
     'left join presence pr on pr.technician_id = tech.id
   left join excluded ex on ex.technician_id = tech.id');
   -- Une colonne de plus dans le résultat : la fonction est recréée
@@ -250,3 +250,8 @@ end;
 $$;
 revoke execute on function public.technician_performance(date, date) from public, anon;
 grant execute on function public.technician_performance(date, date) to authenticated, service_role;
+
+-- Fonctions de la migration retirées : la session peut en appliquer d'autres ensuite
+drop function pg_temp.hors_stats_patch_function(text, text, text);
+drop function pg_temp.hors_stats_patch_view(text, text, text);
+drop function pg_temp.hors_stats_swap(text, text, text);
