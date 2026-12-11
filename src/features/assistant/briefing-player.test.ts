@@ -5,6 +5,7 @@ import {
   briefingSteps,
   localDay,
   nextMail,
+  phraseParts,
   readListened,
   replyLines,
   saveListened,
@@ -102,5 +103,31 @@ describe('lecture du point du jour', () => {
     saveListened(at);
     expect(readListened()).toEqual({ day: '2026-10-09', at: at.toISOString() });
     expect(localDay(at)).toBe('2026-10-09');
+  });
+});
+
+describe('chiffres importants en gras', () => {
+  const strong = (text: string) =>
+    phraseParts(text)
+      .filter((part) => part.strong)
+      .map((part) => part.text);
+
+  it('montants et comptes, y compris écrits en lettres en tête de phrase', () => {
+    expect(strong('35 factures sont en retard, pour 27 120 euros, dont 5\u202f163,50 €.')).toEqual([
+      '35 factures',
+      '27 120 euros',
+      '5\u202f163,50 €',
+    ]);
+    expect(strong('Trois pièces sont à commander pour l’OR16317.')).toEqual(['Trois pièces']);
+  });
+
+  it('ni plaques, ni numéros d’OR, ni dates ; le texte reste entier', () => {
+    const text = 'Le EW-513-WV de l’OR16317 est attendu le 12 septembre à 9 heures.';
+    expect(strong(text)).toEqual([]);
+    expect(
+      phraseParts('Il doit 4 380 euros.')
+        .map((part) => part.text)
+        .join(''),
+    ).toBe('Il doit 4 380 euros.');
   });
 });
