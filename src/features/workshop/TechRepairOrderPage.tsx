@@ -22,6 +22,7 @@ import {
   type RenewalKind,
 } from './domain';
 import { seenKey } from './hooks';
+import { ConsumablesSection } from './order/ConsumablesSection';
 import { DeadlinesSection } from './order/DeadlinesSection';
 import { TechnicalInspectionDialog } from './order/TechnicalInspectionDialog';
 import { FinishSection } from './order/FinishSection';
@@ -178,6 +179,7 @@ export function TechRepairOrderPage() {
         tailgateScan={tailgateScan}
         onTailgateScanDone={() => setTailgateScan(null)}
       />
+      <ConsumablesSection repairOrderId={order.id} locked={locked} />
       <DeadlinesSection
         repairOrderId={order.id}
         vehicleId={order.vehicle_id}

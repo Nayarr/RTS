@@ -154,6 +154,7 @@ export function RepairOrderPage() {
               <ConsumablesCard
                 repairOrderId={order.id}
                 consumables={supplies.data.consumables}
+                freeConsumables={supplies.data.freeConsumables}
                 editable={editable}
               />
             </>

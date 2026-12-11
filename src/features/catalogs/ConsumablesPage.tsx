@@ -41,7 +41,9 @@ function ConsumableRow({
             <b className="num">
               {formatQuantity(consumable.stock_qty)} {consumable.unit}
             </b>
-            {low ? (
+            {consumable.stock_qty < 0 ? (
+              <span className="down b text-xs">Stock négatif, à mettre à jour</span>
+            ) : low ? (
               <span className="down b text-xs">Stock bas (seuil {formatQuantity(threshold)})</span>
             ) : threshold > 0 ? (
               <span className="hint">seuil {formatQuantity(threshold)}</span>

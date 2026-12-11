@@ -1,10 +1,20 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Archive, Building2, FileText, Landmark, Timer, Wrench, type LucideIcon } from 'lucide-react';
+import {
+  Archive,
+  Building2,
+  Droplets,
+  FileText,
+  Landmark,
+  Timer,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 import { PageHeader } from '@/app/PageHeader';
 import { cn } from '@/lib/utils';
 import { BillingForm } from './BillingForm';
 import { CompanyForm } from './CompanyForm';
+import { ConsumablesPanel } from './ConsumablesPanel';
 import { useSettings } from './hooks';
 import { LaborRatesForm } from './LaborRatesForm';
 import { LogoCard } from './LogoCard';
@@ -12,13 +22,14 @@ import { ArchivesPanel } from './ArchivesPanel';
 import { FiscalPanel } from './FiscalPanel';
 import { WorkshopForm } from './WorkshopForm';
 
-type Section = 'entreprise' | 'facturation' | 'taux' | 'atelier' | 'archives' | 'conformite';
+type Section = 'entreprise' | 'facturation' | 'taux' | 'atelier' | 'consommables' | 'archives' | 'conformite';
 
 const SECTIONS: { value: Section; label: string; icon: LucideIcon }[] = [
   { value: 'entreprise', label: 'Entreprise', icon: Building2 },
   { value: 'facturation', label: 'Devis et factures', icon: FileText },
   { value: 'taux', label: 'Taux horaires', icon: Timer },
   { value: 'atelier', label: 'Atelier', icon: Wrench },
+  { value: 'consommables', label: 'Consommables', icon: Droplets },
   { value: 'archives', label: 'Archives', icon: Archive },
   { value: 'conformite', label: 'Conformité fiscale', icon: Landmark },
 ];
@@ -103,6 +114,7 @@ function SettingsSections({
             {section === 'facturation' && <BillingForm company={settings.data.company} />}
             {section === 'taux' && <LaborRatesForm rates={settings.data.laborRates} />}
             {section === 'atelier' && <WorkshopForm app={settings.data.app} />}
+            {section === 'consommables' && <ConsumablesPanel />}
             {section === 'archives' && <ArchivesPanel />}
             {section === 'conformite' && <FiscalPanel />}
           </div>

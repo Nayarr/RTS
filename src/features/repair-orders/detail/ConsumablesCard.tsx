@@ -18,7 +18,13 @@ import { consumablesKey, useConsumables } from '@/features/catalogs/hooks';
 import { decimalValue, formatEuro, formatQuantity } from '@/lib/numbers';
 import { useRepairOrderMutation } from '../hooks';
 import { consumableUseSchema, type ConsumableUseValues } from '../supplies';
-import { addRoConsumable, deleteRoConsumable, type RoConsumable } from '../supplies-api';
+import {
+  addRoConsumable,
+  deleteFreeConsumable,
+  deleteRoConsumable,
+  type FreeConsumable,
+  type RoConsumable,
+} from '../supplies-api';
 
 /** Le stock change avec l'OR : la liste des consommables est rechargée. */
 function useStockRefresh() {
@@ -145,14 +151,41 @@ function ConsumableRow({ item, editable }: { item: RoConsumable; editable: boole
   );
 }
 
+/** Produit absent du catalogue, écrit par le mécano : à facturer à la main si besoin. */
+function FreeConsumableRow({ item, editable }: { item: FreeConsumable; editable: boolean }) {
+  const remove = useRepairOrderMutation(() => deleteFreeConsumable(item.id), `${item.label} retiré`);
+  return (
+    <li className="li">
+      <span className="grow">
+        {item.label} · <b className="num">{formatQuantity(item.quantity)}</b>{' '}
+        <span className="badge s-warn ml-1">Hors catalogue</span>
+      </span>
+      <span className="hint">Noté par le mécano : ni stock ni facturation</span>
+      {editable && (
+        <button
+          type="button"
+          className="ibtn sm ghost text-destructive"
+          aria-label={`Retirer ${item.label}`}
+          disabled={remove.isPending}
+          onClick={() => remove.mutate(undefined)}
+        >
+          <Trash2 className="i s" />
+        </button>
+      )}
+    </li>
+  );
+}
+
 /** Huile, liquide, AdBlue… utilisés sur l'OR (déduits du stock). */
 export function ConsumablesCard({
   repairOrderId,
   consumables,
+  freeConsumables,
   editable,
 }: {
   repairOrderId: string;
   consumables: RoConsumable[];
+  freeConsumables: FreeConsumable[];
   editable: boolean;
 }) {
   const [adding, setAdding] = useState(false);
@@ -171,12 +204,15 @@ export function ConsumablesCard({
           </Button>
         )}
       </div>
-      {consumables.length === 0 ? (
+      {consumables.length + freeConsumables.length === 0 ? (
         <p className="card-b hint">Aucun consommable noté.</p>
       ) : (
         <ul>
           {consumables.map((item) => (
             <ConsumableRow key={item.id} item={item} editable={editable} />
+          ))}
+          {freeConsumables.map((item) => (
+            <FreeConsumableRow key={item.id} item={item} editable={editable} />
           ))}
         </ul>
       )}
