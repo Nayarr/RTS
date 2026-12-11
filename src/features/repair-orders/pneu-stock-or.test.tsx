@@ -173,6 +173,7 @@ function setup({
   vi.mocked(fetchSupplies).mockResolvedValue({
     subcontracts: [],
     consumables: [],
+    freeConsumables: [],
     partSuppliers: { l1: 'PL Pièces 95' },
     ...supplies,
   });

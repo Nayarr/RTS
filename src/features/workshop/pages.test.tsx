@@ -60,6 +60,8 @@ vi.mock('./api', async (importOriginal) => ({
   fetchRenewals: vi.fn().mockResolvedValue([]),
   recordRenewal: vi.fn(),
   fetchLabelScanEnabled: vi.fn().mockResolvedValue(false),
+  // Consommables notés : aucun
+  fetchOrderConsumables: vi.fn().mockResolvedValue([]),
 }));
 // Congés du technicien (section de l'accueil) : aucun.
 vi.mock('@/features/leave/api', async (importOriginal) => ({

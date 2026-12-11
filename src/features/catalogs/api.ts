@@ -14,12 +14,31 @@ export async function fetchConsumables(): Promise<Consumable[]> {
   return data;
 }
 
+export type ConsumableCategory = 'fluid' | 'other';
+
 export interface ConsumableInput {
   name: string;
   unit: string;
   sale_price: number;
   purchase_price: number;
   alert_threshold: number | null;
+  category: ConsumableCategory;
+}
+
+/** Groupes proposés au mécano sur son OR. */
+export const CONSUMABLE_CATEGORIES: Record<ConsumableCategory, string> = {
+  fluid: 'Fluides',
+  other: 'Ampoules et divers',
+};
+
+/** Modification rapide depuis les Réglages (nom, unité, prix, groupe, proposé ou non au mécano). */
+export async function updateConsumable(
+  id: string,
+  patch: Partial<Pick<Consumable, 'name' | 'unit' | 'sale_price' | 'category' | 'workshop_visible'>>,
+) {
+  const { data, error } = await supabase.from('consumables').update(patch).eq('id', id).select('id');
+  if (error) throw error;
+  if (!data.length) throw new Error('Modification réservée à la direction');
 }
 
 /** Création (avec stock de départ, tracé comme un inventaire) ou modification. */

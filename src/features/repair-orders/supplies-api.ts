@@ -8,16 +8,20 @@ export type SubcontractStatus = Enums<'subcontract_status'>;
 export type Subcontract = Tables<'subcontracts'> & { supplier_name: string };
 export type RoConsumable = Tables<'ro_consumables'> & { name: string };
 
+export type FreeConsumable = Tables<'ro_free_consumables'>;
+
 export interface RepairOrderSupplies {
   subcontracts: Subcontract[];
   consumables: RoConsumable[];
+  /** Produits hors catalogue notés par le mécano (ni stock ni facturation). */
+  freeConsumables: FreeConsumable[];
   /** Fournisseur de chaque pièce de l'OR (id de ligne → nom). */
   partSuppliers: Record<string, string>;
 }
 
 /** Sous-traitance et consommables de l'OR (bureau uniquement : coûts et marges). */
 export async function fetchSupplies(repairOrderId: string): Promise<RepairOrderSupplies> {
-  const [subcontracts, consumables, parts] = await Promise.all([
+  const [subcontracts, consumables, parts, free] = await Promise.all([
     supabase
       .from('subcontracts')
       .select('*, supplier:suppliers(name)')
@@ -34,13 +38,16 @@ export async function fetchSupplies(repairOrderId: string): Promise<RepairOrderS
       .select('id, supplier:suppliers(name)')
       .eq('repair_order_id', repairOrderId)
       .eq('line_type', 'part'),
+    supabase.from('ro_free_consumables').select('*').eq('repair_order_id', repairOrderId).order('created_at'),
   ]);
   if (subcontracts.error) throw subcontracts.error;
   if (consumables.error) throw consumables.error;
   if (parts.error) throw parts.error;
+  if (free.error) throw free.error;
   return {
     subcontracts: subcontracts.data.map(({ supplier, ...row }) => ({ ...row, supplier_name: supplier.name })),
     consumables: consumables.data.map(({ consumable, ...row }) => ({ ...row, name: consumable.name })),
+    freeConsumables: free.data,
     partSuppliers: Object.fromEntries(
       parts.data.flatMap(({ id, supplier }) => (supplier ? [[id, supplier.name]] : [])),
     ),
@@ -181,6 +188,13 @@ export async function addRoConsumable(repairOrderId: string, consumable: Consuma
 /** Retrait : la quantité revient en stock. */
 export async function deleteRoConsumable(id: string) {
   const { data, error } = await supabase.from('ro_consumables').delete().eq('id', id).select('id');
+  if (error) throw error;
+  assertChanged(data);
+}
+
+/** Produit hors catalogue noté par le mécano : retiré de l'OR par le bureau. */
+export async function deleteFreeConsumable(id: string) {
+  const { data, error } = await supabase.from('ro_free_consumables').delete().eq('id', id).select('id');
   if (error) throw error;
   assertChanged(data);
 }

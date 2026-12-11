@@ -47,7 +47,9 @@ vi.mock('@/features/customers/api', async (importOriginal) => ({
   createClient: vi.fn(),
 }));
 vi.mock('./supplies-api', () => ({
-  fetchSupplies: vi.fn().mockResolvedValue({ subcontracts: [], consumables: [], partSuppliers: {} }),
+  fetchSupplies: vi
+    .fn()
+    .mockResolvedValue({ subcontracts: [], consumables: [], freeConsumables: [], partSuppliers: {} }),
 }));
 vi.mock('@/features/files/hooks', () => ({
   useFileUrl: () => ({ url: undefined, isPending: false, isError: false }),

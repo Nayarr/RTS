@@ -39,6 +39,8 @@ const consumable = (overrides: Partial<Consumable> = {}): Consumable => ({
   stock_qty: 60,
   alert_threshold: 100,
   is_active: true,
+  category: 'fluid',
+  workshop_visible: true,
   legacy_id: null,
   created_at: '2026-09-27T08:00:00Z',
   updated_at: '2026-09-27T08:00:00Z',
@@ -103,7 +105,14 @@ describe('consommables', () => {
     await waitFor(() =>
       expect(saveConsumable).toHaveBeenCalledWith(
         null,
-        { name: 'Huile 10W40', unit: 'L', sale_price: 6.5, purchase_price: 3.2, alert_threshold: null },
+        {
+          name: 'Huile 10W40',
+          unit: 'L',
+          sale_price: 6.5,
+          purchase_price: 3.2,
+          alert_threshold: null,
+          category: 'fluid',
+        },
         208,
       ),
     );

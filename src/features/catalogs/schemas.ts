@@ -15,6 +15,7 @@ export const consumableSchema = z.object({
   purchase_price: decimalField({ required: true }),
   alert_threshold: decimalField(),
   initial_stock: decimalField(),
+  category: z.enum(['fluid', 'other']),
 });
 export type ConsumableValues = z.infer<typeof consumableSchema>;
 
@@ -25,6 +26,7 @@ export const consumableToForm = (c: Consumable | null): ConsumableValues => ({
   purchase_price: decimalText(c?.purchase_price),
   alert_threshold: decimalText(c?.alert_threshold),
   initial_stock: '',
+  category: c?.category === 'other' ? 'other' : 'fluid',
 });
 
 export const consumableFromForm = (v: ConsumableValues): ConsumableInput => ({
@@ -33,6 +35,7 @@ export const consumableFromForm = (v: ConsumableValues): ConsumableInput => ({
   sale_price: decimalValue(v.sale_price) ?? 0,
   purchase_price: decimalValue(v.purchase_price) ?? 0,
   alert_threshold: decimalValue(v.alert_threshold),
+  category: v.category,
 });
 
 /** Réapprovisionnement (quantité reçue) ou inventaire (stock compté). */
@@ -40,7 +43,9 @@ export const stockSchema = (positive: boolean) =>
   z.object({ quantity: decimalField({ required: true, positive }), note: optionalText });
 export type StockValues = z.infer<ReturnType<typeof stockSchema>>;
 
-export const isLowStock = (c: Consumable) => c.alert_threshold !== null && c.stock_qty <= c.alert_threshold;
+/** Stock sous le seuil, ou négatif (consommé sans réapprovisionnement saisi). */
+export const isLowStock = (c: Consumable) =>
+  c.stock_qty < 0 || (c.alert_threshold !== null && c.stock_qty <= c.alert_threshold);
 
 // ---------------------------------------------------------------- Pièces
 

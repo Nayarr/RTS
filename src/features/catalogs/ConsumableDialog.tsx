@@ -10,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { saveConsumable, type Consumable } from './api';
+import { Label } from '@/components/ui/label';
+import { CONSUMABLE_CATEGORIES, saveConsumable, type Consumable } from './api';
 import { consumablesKey, useCatalogMutation } from './hooks';
 import { consumableFromForm, consumableSchema, consumableToForm, type ConsumableValues } from './schemas';
 import { decimalValue } from '@/lib/numbers';
@@ -60,6 +61,16 @@ export function ConsumableDialog({ consumable, onClose }: ConsumableDialogProps)
             error={errors.name?.message}
             {...register('name')}
           />
+          <div className="space-y-2">
+            <Label htmlFor="consumable-category">Groupe (choix du mécano)</Label>
+            <select id="consumable-category" className="inp" {...register('category')}>
+              {Object.entries(CONSUMABLE_CATEGORIES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="grid grid-cols-3 gap-3">
             <FormField
               id="consumable-unit"

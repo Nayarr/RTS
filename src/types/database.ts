@@ -1272,6 +1272,7 @@ export type Database = {
       consumables: {
         Row: {
           alert_threshold: number | null;
+          category: string;
           created_at: string;
           id: string;
           is_active: boolean;
@@ -1282,9 +1283,11 @@ export type Database = {
           stock_qty: number;
           unit: string;
           updated_at: string;
+          workshop_visible: boolean;
         };
         Insert: {
           alert_threshold?: number | null;
+          category?: string;
           created_at?: string;
           id?: string;
           is_active?: boolean;
@@ -1295,9 +1298,11 @@ export type Database = {
           stock_qty?: number;
           unit?: string;
           updated_at?: string;
+          workshop_visible?: boolean;
         };
         Update: {
           alert_threshold?: number | null;
+          category?: string;
           created_at?: string;
           id?: string;
           is_active?: boolean;
@@ -1308,6 +1313,7 @@ export type Database = {
           stock_qty?: number;
           unit?: string;
           updated_at?: string;
+          workshop_visible?: boolean;
         };
         Relationships: [];
       };
@@ -5476,6 +5482,62 @@ export type Database = {
           },
           {
             foreignKeyName: 'ro_events_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_repair_orders_overview';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      ro_free_consumables: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          label: string;
+          quantity: number;
+          repair_order_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label: string;
+          quantity: number;
+          repair_order_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label?: string;
+          quantity?: number;
+          repair_order_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ro_free_consumables_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ro_free_consumables_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'repair_orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ro_free_consumables_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_repair_order_time';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'ro_free_consumables_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
             referencedRelation: 'v_repair_orders_overview';
@@ -9797,6 +9859,21 @@ export type Database = {
         Args: { p_axles: Json; p_old_axles: Json; p_repair_order_id: string };
         Returns: undefined;
       };
+      tech_add_consumable: {
+        Args: { p_consumable_id?: string; p_label?: string; p_quantity: number; p_repair_order_id: string };
+        Returns: undefined;
+      };
+      tech_order_consumables: {
+        Args: { p_repair_order_id: string };
+        Returns: {
+          id: string;
+          is_mine: boolean;
+          name: string;
+          quantity: number;
+          unit: string;
+        }[];
+      };
+      tech_remove_consumable: { Args: { p_id: string; p_repair_order_id: string }; Returns: undefined };
       tech_update_repair_order: {
         Args: { p_patch: Json; p_repair_order_id: string };
         Returns: {
@@ -9982,6 +10059,15 @@ export type Database = {
       verify_kiosk_exit_code: { Args: { p_code: string }; Returns: boolean };
       vin_brand: { Args: { p_vin: string }; Returns: string };
       workshop_board: { Args: Record<PropertyKey, never>; Returns: Json };
+      workshop_consumables: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          category: string;
+          id: string;
+          name: string;
+          unit: string;
+        }[];
+      };
       workshop_workload: { Args: { p_from: string; p_to: string }; Returns: Json };
       workshop_workload_detail: {
         Args: { p_from: string; p_technician_id: string; p_to: string };

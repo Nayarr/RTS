@@ -223,3 +223,54 @@ export async function recordRenewal(input: {
   });
   if (error) throw error;
 }
+
+// ---------------------------------------------------------------- Consommables
+
+/** Produit proposé au mécano (liste réglée par la direction, sans prix ni stock). */
+export interface WorkshopConsumable {
+  id: string;
+  name: string;
+  unit: string;
+  category: string;
+}
+
+export async function fetchWorkshopConsumables(): Promise<WorkshopConsumable[]> {
+  const { data, error } = await supabase.rpc('workshop_consumables');
+  if (error) throw error;
+  return data;
+}
+
+/** Consommable noté sur l'OR ; `unit` absente pour un produit écrit à la main. */
+export interface OrderConsumable {
+  id: string;
+  name: string;
+  quantity: number;
+  unit: string | null;
+  is_mine: boolean;
+}
+
+export async function fetchOrderConsumables(repairOrderId: string): Promise<OrderConsumable[]> {
+  const { data, error } = await supabase.rpc('tech_order_consumables', { p_repair_order_id: repairOrderId });
+  if (error) throw error;
+  return data;
+}
+
+/** Produit de la liste, ou produit écrit à la main (`label`). */
+export type ConsumableUse = { quantity: number } & ({ consumableId: string } | { label: string });
+
+export async function addConsumable(repairOrderId: string, use: ConsumableUse) {
+  const { error } = await supabase.rpc('tech_add_consumable', {
+    p_repair_order_id: repairOrderId,
+    p_quantity: use.quantity,
+    ...('consumableId' in use ? { p_consumable_id: use.consumableId } : { p_label: use.label }),
+  });
+  if (error) throw error;
+}
+
+export async function removeConsumable(repairOrderId: string, id: string) {
+  const { error } = await supabase.rpc('tech_remove_consumable', {
+    p_repair_order_id: repairOrderId,
+    p_id: id,
+  });
+  if (error) throw error;
+}
