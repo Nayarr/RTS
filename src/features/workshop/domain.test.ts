@@ -67,6 +67,8 @@ describe('temps estimés', () => {
     expect(timeOptionsFor('', true).slice(0, 2)).toEqual(['0.3h', '0.5h']);
     expect(timeOptionsFor('0.3h', true).slice(0, 2)).toEqual(['0.3h', '0.5h']);
     expect(isExtinguisherLine('Contrôle Extincteur')).toBe(true);
+    expect(isExtinguisherLine('Remplacement Étiquettes angles morts')).toBe(true);
+    expect(isExtinguisherLine('Remplacement Étiquette contrôle hayon')).toBe(false);
   });
 });
 
