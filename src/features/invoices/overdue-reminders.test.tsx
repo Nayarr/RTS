@@ -6,7 +6,13 @@ import type * as SettingsApi from '@/features/settings/api';
 import { fetchMailSettings, sendMail, type MailSettings } from '@/lib/mail';
 import type * as MailLib from '@/lib/mail';
 import { renderRoutes } from '@/test/render';
-import { fetchClientEmails, recordInvoiceReminder, shareInvoice, type InvoiceOverview } from './api';
+import {
+  fetchClientBillingCopies,
+  fetchClientEmails,
+  recordInvoiceReminder,
+  shareInvoice,
+  type InvoiceOverview,
+} from './api';
 import type * as InvoicesApi from './api';
 import { overdueByClient, overdueReminderMessage } from './domain';
 import { OverdueRemindersDialog } from './OverdueRemindersDialog';
@@ -23,6 +29,7 @@ vi.mock('@/lib/mail', async (importOriginal) => ({
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof InvoicesApi>()),
   fetchClientEmails: vi.fn(),
+  fetchClientBillingCopies: vi.fn(),
   shareInvoice: vi.fn(),
   recordInvoiceReminder: vi.fn(),
 }));
@@ -99,6 +106,7 @@ describe('relance des retards', () => {
         c2: 'dupont@exemple.fr',
         c3: null,
       });
+      vi.mocked(fetchClientBillingCopies).mockResolvedValue({ c1: ['factures@martin.fr'], c2: [] });
       vi.mocked(shareInvoice).mockImplementation((id) => Promise.resolve(`jeton-${id}`));
       vi.mocked(recordInvoiceReminder).mockResolvedValue();
       vi.mocked(sendMail).mockResolvedValue({ id: 'm1' });
@@ -123,6 +131,8 @@ describe('relance des retards', () => {
         expect.objectContaining({
           category: 'billing',
           to: 'compta@martin.fr',
+          // Contact « en copie des factures et relances » de la fiche client
+          cc: ['factures@martin.fr'],
           subject: 'Relance · Factures en attente de règlement · RAPID TRUCK SERVICE',
         }),
       );

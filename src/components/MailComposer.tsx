@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { MailRecipients } from '@/components/MailRecipients';
 import type { PdfFile } from '@/components/PdfPreviewDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -24,6 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { sendMail, type MailCategory, type MailSettings } from '@/lib/mail';
 import { bodyWithoutLink, splitSignature } from '@/lib/mail-text';
+import { useMailRecipients } from '@/lib/use-mail-recipients';
 import { sendLinks, type ContactValues, type SendLinkMessage } from '@/lib/send-links';
 import { cn } from '@/lib/utils';
 
@@ -45,10 +47,10 @@ export interface MailComposerProps {
   attachments?: { label: string; load: () => Promise<PdfFile[]> } | undefined;
   /** Réponse à un mail reçu (Agent Direction) : envoyée dans le fil du client. */
   inboxEmailId?: string | undefined;
+  /** Facture ou relance : les contacts « en copie des factures et relances » sont cochés d'office. */
+  billingCopy?: boolean | undefined;
   onClose: () => void;
 }
-
-const VALID_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const initials = (name: string) =>
   name
@@ -77,6 +79,7 @@ export function MailComposer({
   onSend,
   attachments,
   inboxEmailId,
+  billingCopy = false,
   onClose,
 }: MailComposerProps) {
   const original = useMemo(
@@ -92,8 +95,10 @@ export function MailComposer({
   const idempotency = useRef<{ payload: string; key: string } | null>(null);
 
   const edited = subject !== original.subject || text !== original.text;
-  const to = contact.email.trim();
-  const validEmail = VALID_EMAIL.test(to);
+  const recipients = useMailRecipients(contact, billingCopy);
+  // Le premier destinataire reçoit le mail, les autres sont en copie
+  const [to = '', ...cc] = recipients.recipients;
+  const validEmail = recipients.valid;
   const replyTo = senderAddress ?? settings.companyEmail;
   // Envoi par la messagerie : texte relu, avec le lien en clair
   const fallbackBody = link
@@ -102,7 +107,12 @@ export function MailComposer({
         return [body, `${linkLabel} : ${link}`, signature].filter(Boolean).join('\n\n');
       })()
     : text;
-  const links = sendLinks({ subject, body: fallbackBody, sms: message.sms }, contact, senderAddress);
+  const links = sendLinks(
+    { subject, body: fallbackBody, sms: message.sms },
+    { ...contact, email: to },
+    senderAddress,
+    cc,
+  );
 
   const save = () => {
     if (contact.email.trim() !== initial.email.trim() || contact.phone.trim() !== initial.phone.trim()) {
@@ -113,7 +123,7 @@ export function MailComposer({
   const sendNow = useMutation({
     mutationFn: async () => {
       const withFiles = Boolean(attachments) && attach;
-      const payload = JSON.stringify([to, subject, text, withFiles]);
+      const payload = JSON.stringify([recipients.recipients, subject, text, withFiles]);
       if (idempotency.current?.payload !== payload) {
         idempotency.current = { payload, key: crypto.randomUUID() };
       }
@@ -122,6 +132,7 @@ export function MailComposer({
       return sendMail({
         category: mailCategory,
         to,
+        cc,
         subject,
         text,
         link: link ? { label: linkLabel, url: link } : undefined,
@@ -131,7 +142,7 @@ export function MailComposer({
       });
     },
     onSuccess: ({ id }) => {
-      toast.success(`E-mail envoyé à ${to}`);
+      toast.success(`E-mail envoyé à ${recipients.recipients.join(', ')}`);
       save();
       onSend?.('email', contact, id);
       onClose();
@@ -221,13 +232,19 @@ export function MailComposer({
               </div>
               <div className="field">
                 <Label htmlFor="mail-to">À</Label>
-                <Input
-                  id="mail-to"
-                  type="email"
-                  placeholder="contact@client.fr"
-                  value={contact.email}
-                  onChange={(event) => setContact({ ...contact, email: event.target.value })}
-                  onBlur={save}
+                <MailRecipients
+                  state={recipients}
+                  billingCopy={billingCopy}
+                  mainInput={
+                    <Input
+                      id="mail-to"
+                      type="email"
+                      placeholder="contact@client.fr"
+                      value={contact.email}
+                      onChange={(event) => setContact({ ...contact, email: event.target.value })}
+                      onBlur={save}
+                    />
+                  }
                 />
               </div>
               <div className="field">
@@ -312,7 +329,10 @@ export function MailComposer({
                         <span className="text-muted-foreground"> &lt;{senderAddress}&gt;</span>
                       )}
                     </span>
-                    <span className="truncate text-[12.5px] text-muted-foreground">À {to || '…'}</span>
+                    <span className="truncate text-[12.5px] text-muted-foreground">
+                      À {to || '…'}
+                      {cc.length > 0 && ` · Cc ${cc.join(', ')}`}
+                    </span>
                   </span>
                 </div>
                 <hr />
@@ -397,7 +417,13 @@ export function MailComposer({
               </Button>
             )}
             <span className="flex-1" />
-            {!validEmail && <span className="hint">Renseigne l’e-mail du client pour l’envoyer.</span>}
+            {!validEmail && (
+              <span className="hint">
+                {recipients.withList && recipients.recipients.length
+                  ? 'Une adresse n’est pas valide : corrige-la ou retire-la.'
+                  : 'Renseigne l’e-mail du client pour l’envoyer.'}
+              </span>
+            )}
             <Button variant="outline" onClick={onClose}>
               Annuler
             </Button>
@@ -406,7 +432,11 @@ export function MailComposer({
               onClick={() => sendNow.mutate()}
             >
               {sendNow.isPending ? <Loader2 className="animate-spin" /> : failure ? <RotateCcw /> : <Send />}{' '}
-              {failure ? 'Réessayer' : 'Envoyer l’e-mail'}
+              {failure
+                ? 'Réessayer'
+                : recipients.recipients.length > 1
+                  ? `Envoyer à ${recipients.recipients.length} destinataires`
+                  : 'Envoyer l’e-mail'}
             </Button>
           </div>
         </div>

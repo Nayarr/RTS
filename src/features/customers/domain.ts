@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { formatPlate, normalizeKey } from '@/features/repair-orders/constants';
+import { emailContacts } from '@/features/documents/client-contact';
+import type { EmailContact } from '@/lib/send-links';
 import { decimalField, decimalText, decimalValue } from '@/lib/numbers';
 import type { TablesInsert, TablesUpdate } from '@/types/database';
 import type { ClientOverview, VehicleOverview } from './api';
@@ -98,6 +100,14 @@ export function otherPhones(value: unknown): ClientPhone[] {
 
 export const MAX_OTHER_PHONES = 10;
 
+/** Autre e-mail de contact : libellé, adresse, en copie des factures et relances. */
+export type ClientEmail = EmailContact;
+
+/** Autres e-mails de contact (colonne JSON) : seulement les entrées complètes. */
+export const otherEmails = emailContacts;
+
+export const MAX_OTHER_EMAILS = 5;
+
 const identityFields = {
   kind: z.enum(['pro', 'individual']),
   civility: z.enum(['', 'M.', 'Mme']),
@@ -176,6 +186,15 @@ export const clientSchema = z
         }),
       )
       .max(MAX_OTHER_PHONES),
+    other_emails: z
+      .array(
+        z.object({
+          label: z.string().trim().min(1, 'Indique à qui est cette adresse').max(60),
+          email: z.string().trim().email('E-mail invalide').max(254),
+          billing_copy: z.boolean(),
+        }),
+      )
+      .max(MAX_OTHER_EMAILS),
     billing_address: z.string().trim().max(300),
     account_type: z.enum(ACCOUNT_CHOICE_VALUES),
     no_auto_reminders: z.boolean(),
@@ -200,6 +219,7 @@ export const clientToForm = (client: ClientOverview): ClientValues => ({
   contact_name: client.contact_name ?? '',
   phone: client.phone ?? '',
   other_phones: otherPhones(client.other_phones),
+  other_emails: otherEmails(client.other_emails),
   billing_address: client.billing_address ?? '',
   account_type: accountChoice(client),
   no_auto_reminders: client.no_auto_reminders ?? false,
@@ -223,6 +243,11 @@ export function clientFromForm(values: ClientValues, withPricing: boolean): Tabl
     other_phones: values.other_phones.map(({ label, phone }) => ({
       label: label.trim(),
       phone: phone.trim(),
+    })),
+    other_emails: values.other_emails.map(({ label, email, billing_copy }) => ({
+      label: label.trim(),
+      email: email.trim(),
+      billing_copy,
     })),
     billing_address: text(values.billing_address),
     ...accountFromChoice(values.account_type),

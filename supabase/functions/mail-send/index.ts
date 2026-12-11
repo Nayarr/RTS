@@ -30,6 +30,7 @@ import {
   DAILY_LIMIT,
   mailingMessages,
   MAX_ATTACHMENTS_BYTES,
+  recipientsLabel,
   replySender,
   requestSchema,
   resendFailure,
@@ -273,7 +274,7 @@ export default {
 
     const { error } = await admin.from('email_deliveries').insert({
       provider_message_id: result.id,
-      recipient: request.to,
+      recipient: recipientsLabel(request),
       subject: request.subject,
       attachments: request.attachments.map((file) => file.filename),
       sender: sender.address,

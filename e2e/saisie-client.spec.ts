@@ -50,7 +50,7 @@ test('nouveau rendez-vous : client inconnu, fiche exigée puis client créé ave
     .getByRole('link', { name: `Ouvrir la fiche de ${clientName}` })
     .first()
     .click();
-  await expect(page.getByRole('textbox', { name: 'E-mail', exact: true })).toHaveValue(
+  await expect(page.getByRole('textbox', { name: 'E-mail principal', exact: true })).toHaveValue(
     `rdv-${id.toLowerCase()}@client-e2e.fr`,
   );
 });

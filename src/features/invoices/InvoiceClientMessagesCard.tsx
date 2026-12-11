@@ -78,7 +78,7 @@ export function InvoiceClientMessagesCard({ invoice }: { invoice: InvoiceOvervie
         message,
         link,
         senderEmail: settings.company.email,
-        contact: { email: contact.email ?? '', phone: contact.phone ?? '' },
+        contact: { email: contact.email ?? '', phone: contact.phone ?? '', others: contact.others },
       });
     },
     onError: () => toast.error('Message impossible à préparer'),
@@ -170,6 +170,7 @@ export function InvoiceClientMessagesCard({ invoice }: { invoice: InvoiceOvervie
           senderEmail={prepared.senderEmail}
           mailCategory={prepared.type === 'invoice_link' ? 'billing' : 'workshop'}
           contact={prepared.contact}
+          billingCopy={prepared.type === 'invoice_link'}
           onContactSave={saveContact}
           attachments={
             prepared.type === 'invoice_link'
