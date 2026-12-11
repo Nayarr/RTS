@@ -196,8 +196,8 @@ export function ConsumablesPanel() {
               {CONSUMABLE_CATEGORIES[category]}
             </h2>
             <span className="hint">
-              {HINTS[category]} Les produits cochés sont proposés aux mécanos sur leurs OR et facturés au prix
-              de vente.
+              {HINTS[category]} Les produits cochés sont proposés aux mécanos sur leurs OR. Ils baissent le
+              stock et ne sont jamais facturés.
             </span>
           </div>
           <div className="overflow-x-auto">

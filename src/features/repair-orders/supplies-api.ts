@@ -13,7 +13,7 @@ export type FreeConsumable = Tables<'ro_free_consumables'>;
 export interface RepairOrderSupplies {
   subcontracts: Subcontract[];
   consumables: RoConsumable[];
-  /** Produits hors catalogue notés par le mécano (ni stock ni facturation). */
+  /** Produits hors catalogue notés par le mécano (pas suivis en stock). */
   freeConsumables: FreeConsumable[];
   /** Fournisseur de chaque pièce de l'OR (id de ligne → nom). */
   partSuppliers: Record<string, string>;
