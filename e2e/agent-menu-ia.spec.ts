@@ -30,7 +30,6 @@ test('menu : « Mails reçus » sous Agent Direction ; pendant la réponse, troi
   await expect(page).toHaveURL(/\/agent-direction\/mails$/);
 
   await page.goto('/agent-direction');
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   await page.getByLabel('Question à l’agent').fill('Combien de factures en retard ?');
   await page.getByRole('button', { name: 'Envoyer la question' }).click();
   const waiting = page.getByRole('status').filter({ hasText: 'L’agent réfléchit' });

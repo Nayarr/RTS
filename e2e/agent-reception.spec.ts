@@ -64,7 +64,6 @@ test('réception : Agent Direction en lecture seule, mails relus un par un puis 
   await expect(page.getByRole('heading', { name: 'Agent Direction' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Combien on a facturé ce mois-ci ?' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   await page.getByLabel('Question à l’agent').fill('Écris aux clients dont le contrôle technique approche');
   await page.getByRole('button', { name: 'Envoyer la question' }).click();
 

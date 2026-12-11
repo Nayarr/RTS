@@ -197,7 +197,7 @@ export async function fetchConversations(): Promise<AgentConversation[]> {
     .from('agent_conversations')
     .select('id, title, updated_at')
     .order('updated_at', { ascending: false })
-    .limit(30);
+    .limit(200);
   if (error) throw error;
   return data;
 }

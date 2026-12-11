@@ -61,7 +61,6 @@ test('réponse lue à voix haute : montants, numéros, dates et plaques écrits 
 
   await loginAs(page, 'direction@rts.local');
   await page.goto('/agent-direction');
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   await page.getByLabel('Question à l’agent').fill('Qu’est-ce qui reste dû ?');
   await page.getByRole('button', { name: 'Envoyer la question' }).click();
   await expect(page.getByText(answer)).toBeVisible();

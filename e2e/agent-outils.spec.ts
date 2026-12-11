@@ -76,7 +76,6 @@ test('agent : liste des contrôles en tableau, un mail par client relu un par un
 
   await loginAs(page, 'direction@rts.local');
   await page.goto('/agent-direction');
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   await page.getByLabel('Question à l’agent').fill('Contrôles techniques à venir');
   await page.getByRole('button', { name: 'Envoyer la question' }).click();
 

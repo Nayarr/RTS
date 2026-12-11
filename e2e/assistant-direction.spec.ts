@@ -172,6 +172,7 @@ test('onglet du menu, question proposée : réponse affichée avec ses sources e
 
   await expect(page.getByRole('region', { name: 'Point du jour' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Assistant prêt' })).toBeVisible();
+  await page.getByRole('button', { name: 'Nouvelle conversation' }).click();
   await page.getByRole('button', { name: 'Combien on a facturé ce mois-ci ?' }).click();
 
   await expect(page.getByText(ANSWER)).toBeVisible();
@@ -181,10 +182,13 @@ test('onglet du menu, question proposée : réponse affichée avec ses sources e
     .poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken))
     .toEqual([ANSWER]);
 
-  await page.getByRole('button', { name: 'Historique', exact: true }).click();
+  // Discussion ajoutée au bandeau (dans un tiroir sur téléphone)
+  if (testInfo.project.name.includes('mobile'))
+    await page.getByRole('button', { name: 'Discussions' }).click();
   await expect(
     page
-      .getByRole('complementary', { name: 'Conversations' })
+      .getByRole('complementary', { name: 'Discussions' })
+      .getByRole('region', { name: 'Aujourd’hui' })
       .getByRole('button', { name: /^Combien on a facturé/ }),
   ).toHaveAttribute('aria-current', 'true');
 });
@@ -213,6 +217,7 @@ test('point du jour à l’ouverture : affiché, écouté, refait, masqué penda
   await expect(card.getByText('Rien d’urgent ce matin.')).toBeVisible();
   expect(briefings).toEqual([{ briefing: true }, { briefing: true, refresh: true }]);
 
+  await page.getByRole('button', { name: 'Nouvelle conversation' }).click();
   await page.getByRole('button', { name: 'Combien on a facturé ce mois-ci ?' }).click();
   await expect(page.getByText(ANSWER)).toBeVisible();
   await expect(card).toBeHidden();
@@ -221,7 +226,7 @@ test('point du jour à l’ouverture : affiché, écouté, refait, masqué penda
   await expect(page.getByText(ANSWER)).toBeHidden();
   await expect(card).toBeHidden();
   await expect(page.getByRole('list', { name: 'Exemples de questions' })).toBeVisible();
-  await page.getByRole('button', { name: 'Point du jour' }).click();
+  await page.getByRole('button', { name: 'Point du jour', exact: true }).click();
   await expect(card.getByText('Rien d’urgent ce matin.')).toBeVisible();
 });
 
@@ -241,7 +246,6 @@ test('question à la voix : orbe à l’écoute, question envoyée comme posée 
 test('agent sans clé configurée : message clair, question gardée pour la renvoyer', async ({ page }) => {
   await loginAs(page, 'direction@rts.local');
   await page.goto('/agent-direction');
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   const question = page.getByRole('textbox', { name: 'Question à l’agent' });
   await question.fill('Combien de rendez-vous demain ?');
   await question.press('Enter');
