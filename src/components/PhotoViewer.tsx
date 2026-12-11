@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Download, ImageOff, Loader2 } from 'lucide-r
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { fetchFileUrls } from '@/features/files/api';
 import { cn } from '@/lib/utils';
 import { photoFileName, wrapIndex, type ViewerPhoto } from './photo-viewer';
 
@@ -18,18 +19,44 @@ const dateTime = (iso: string) =>
     .format(new Date(iso))
     .replace(' ', ' à ');
 
-/** Téléchargement sous un nom lisible (le lien signé du stockage a un nom de fichier technique). */
-async function download(url: string, fileName: string) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Photo indisponible');
-  const objectUrl = URL.createObjectURL(await response.blob());
-  const anchor = document.createElement('a');
-  anchor.href = objectUrl;
-  anchor.download = fileName;
+function clickLink(href: string, attributes: { download?: string; target?: string }) {
+  const anchor = Object.assign(document.createElement('a'), { href, rel: 'noopener', ...attributes });
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+}
+
+/**
+ * Photo lue hors du cache du navigateur : sur PC, la copie gardée pour l'affichage n'a pas les
+ * en-têtes CORS et Chrome la refuse au téléchargement.
+ */
+async function readPhoto(url: string) {
+  const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error('Photo indisponible');
+  return response.blob();
+}
+
+/** Téléchargement sous un nom lisible (le lien signé du stockage a un nom de fichier technique). */
+async function download(url: string, fileId: string | undefined, fileName: string) {
+  let blob: Blob;
+  try {
+    blob = await readPhoto(url);
+  } catch (error) {
+    if (!fileId) throw error;
+    // Lien expiré (page restée ouverte) ou lecture refusée : lien neuf, puis téléchargement direct
+    const fresh = (await fetchFileUrls([fileId], 'attachment'))[fileId];
+    if (!fresh) throw error;
+    try {
+      blob = await readPhoto(fresh);
+    } catch {
+      clickLink(fresh, { target: '_blank' });
+      return;
+    }
+  }
+  const objectUrl = URL.createObjectURL(blob);
+  clickLink(objectUrl, { download: fileName });
+  // Laisse le temps au navigateur (« Où enregistrer ? ») avant de libérer la photo
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
 }
 
 /**
@@ -80,7 +107,7 @@ export function PhotoViewer({
     if (!photo.url) return;
     setDownloading(true);
     try {
-      await download(photo.url, fileName);
+      await download(photo.url, photo.fileId, fileName);
     } catch {
       toast.error('Téléchargement impossible : réessaie dans un instant');
     } finally {

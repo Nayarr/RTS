@@ -96,6 +96,7 @@ export function PhotosCard({
         <PhotoViewer
           photos={images.map((photo) => ({
             id: photo.id,
+            fileId: photo.file_id,
             url: urls.data?.[photo.file_id] ?? null,
             label: photo.label,
             takenAt: photo.taken_at,
