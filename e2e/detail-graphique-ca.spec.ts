@@ -18,11 +18,11 @@ test('graphique de CA : le survol (ou l’appui) d’une colonne affiche le dét
   page,
 }, testInfo) => {
   await loginAs(page, 'direction@rts.local');
-  await page.goto('/pilotage/statistiques');
-  const chart = page.getByRole('figure', { name: 'Chiffre d’affaires HT par mois' });
+  await page.goto('/pilotage/statistiques?vue=annee');
+  const chart = page.getByRole('figure', { name: /^Chiffre d’affaires HT par mois · / });
   await expect(chart).toBeVisible();
 
-  // Colonne du mois en cours (la dernière)
+  // Colonne du mois en cours (vue par année)
   const month = `${parisDay().slice(0, 7)}-01`;
   const column = chart.locator(`[data-bar="${month}"] rect`).first();
   const title = MONTH_TITLE.format(new Date(`${month}T00:00:00Z`));
