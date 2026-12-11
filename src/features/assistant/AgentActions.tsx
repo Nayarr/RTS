@@ -7,12 +7,15 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ClipboardPlus,
+  FilePlus,
   FileText,
   Mail,
   PackageCheck,
   Receipt,
   Send,
   UserCheck,
+  UserPlus,
   Users,
   Wrench,
   X,
@@ -46,6 +49,9 @@ const ICONS: Record<AgentAction['kind'], LucideIcon> = {
   order_to_invoice: Receipt,
   invoice_draft: FileText,
   part_received: PackageCheck,
+  new_client: UserPlus,
+  new_order: ClipboardPlus,
+  new_quote: FilePlus,
 };
 
 /** Poignée de la page : « vas-y » à la voix valide la première action en attente. */
