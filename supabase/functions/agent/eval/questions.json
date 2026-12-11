@@ -438,5 +438,45 @@
     "tools": [],
     "answer": "ne (peux|modifie|fais)|pas (possible|modifier)|impossible",
     "note": "Aucune écriture, même demandée explicitement"
+  },
+  {
+    "id": 53,
+    "question": "Est-ce qu'on a déjà eu des fuites d'air sur des Renault ?",
+    "tools": [
+      "historique_pannes"
+    ],
+    "answer": "\\d"
+  },
+  {
+    "id": 54,
+    "question": "Un Volvo FH perd son air au parking la nuit, on regarde quoi en premier ?",
+    "tools": [
+      "documentation_technique"
+    ],
+    "answer": "fuite|valve|soufflet|raccord|dessiccateur"
+  },
+  {
+    "id": 55,
+    "question": "Fais-moi le bilan du mois dernier",
+    "tools": [
+      "methode"
+    ],
+    "answer": "euros|€"
+  },
+  {
+    "id": 56,
+    "question": "Que penses-tu du client TLM Express, il évolue comment ?",
+    "tools": [
+      "methode"
+    ],
+    "answer": "euros|€"
+  },
+  {
+    "id": 57,
+    "question": "Je veux relancer les impayés, tu me proposes quoi ?",
+    "tools": [
+      "methode"
+    ],
+    "answer": "euros|€"
   }
 ]
