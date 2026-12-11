@@ -303,6 +303,19 @@ describe('clients et véhicules : écrans', () => {
     expect(screen.queryByRole('row', { name: /Transports Martin/ })).toBeNull();
   });
 
+  it('recherche d’un nom de trois lettres : la société exacte en tête', async () => {
+    vi.mocked(fetchClients).mockResolvedValue([
+      client({ id: 'c8', name: 'Boissnta' }),
+      client({ id: 'c9', name: 'S.N.T' }),
+    ]);
+    renderAs('reception', '/clients', <ClientsPage />, '/clients');
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Rechercher un client' }), 'snt');
+    await screen.findByRole('row', { name: /S\.N\.T/ });
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('S.N.T');
+  });
+
   const CLIENT_DETAIL: ClientDetail = {
     client: client(),
     vehicles: [vehicle()],

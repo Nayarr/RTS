@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OPEN_CATEGORIES, orderCategory } from './constants';
+import { nameRank, OPEN_CATEGORIES, orderCategory } from './constants';
 
 describe('catégorie d’un OR', () => {
   it('devis parti au client : « Devis envoyé » ; facturé reste « Facturé »', () => {
@@ -19,5 +19,15 @@ describe('catégorie d’un OR', () => {
   it('OR à traiter : pas les facturés', () => {
     expect(OPEN_CATEGORIES).toContain('quote_sent');
     expect(OPEN_CATEGORIES).not.toContain('invoiced');
+  });
+});
+
+describe('rang d’un nom dans une recherche', () => {
+  it('nom exact, commence par, mot qui commence par, puis le reste', () => {
+    expect(nameRank('SNT', 'snt')).toBe(0);
+    expect(nameRank('S.N.T', ' snt ')).toBe(0);
+    expect(nameRank('SNT Levage', 'snt')).toBe(1);
+    expect(nameRank('Garage SNT', 'snt')).toBe(2);
+    expect(nameRank('Boissnta', 'snt')).toBe(3);
   });
 });
