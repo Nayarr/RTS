@@ -1,6 +1,8 @@
 /** Photo affichée dans la visionneuse. */
 export interface ViewerPhoto {
   id: string;
+  /** Fichier enregistré : sert à redemander un lien si celui de l'affichage ne passe pas. */
+  fileId?: string | undefined;
   url: string | null;
   label: string;
   takenAt?: string | null | undefined;

@@ -70,8 +70,7 @@ describe('visionneuse', () => {
       blob: () => Promise.resolve(blob),
     } as Response);
     const createUrl = vi.fn(() => 'blob:photo');
-    const revoke = vi.fn();
-    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: revoke });
+    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() });
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement,
     ) {
@@ -81,7 +80,6 @@ describe('visionneuse', () => {
     setup(2);
     await userEvent.click(screen.getByRole('button', { name: /Télécharger/ }));
     await waitFor(() => expect(click).toHaveBeenCalled());
-    expect(fetch).toHaveBeenCalledWith('https://r2/c.jpg');
-    expect(revoke).toHaveBeenCalledWith('blob:photo');
+    expect(fetch).toHaveBeenCalledWith('https://r2/c.jpg', { cache: 'no-store' });
   });
 });

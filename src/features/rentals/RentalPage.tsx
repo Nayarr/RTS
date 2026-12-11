@@ -350,6 +350,7 @@ function RentalView({ detail }: { detail: RentalDetail }) {
                                     ? [
                                         {
                                           id: item.photo.id,
+                                          fileId: item.photo.file_id,
                                           url: urls.data?.[item.photo.file_id] ?? null,
                                           label: item.label,
                                           takenAt: item.photo.created_at,
