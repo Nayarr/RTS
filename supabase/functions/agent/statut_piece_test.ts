@@ -33,7 +33,9 @@ function fakeDb(data: Record<string, unknown[]>) {
         },
       },
     );
-  return { db: { from: query } as unknown as SupabaseClient, inserts };
+  // Statut d'une pièce : fait tout de suite par la base
+  const rpc = () => Promise.resolve({ data: { status: 'done' }, error: null });
+  return { db: { from: query, rpc } as unknown as SupabaseClient, inserts };
 }
 
 const ORDER = { id: 'ro1', number: 'OR00488', plate: 'AB-123-CD', status: 'in_progress' };
@@ -52,7 +54,7 @@ Deno.test('« j’ai commandé le disque de frein de l’OR 488 » : passage en 
   const { db, inserts } = fakeDb({ v_repair_orders_overview: [ORDER], ro_lines: PARTS });
   const result = await runAction(
     db,
-    'preparer_statut_piece',
+    'changer_statut_piece',
     { numero_or: '488', piece: 'disque de frein', statut: 'commandee' },
     null,
   );
@@ -73,7 +75,7 @@ Deno.test('pièce repassée « À commander » ; statut déjà en place : rien d
   const { db, inserts } = fakeDb({ v_repair_orders_overview: [ORDER], ro_lines: PARTS });
   const back = await runAction(
     db,
-    'preparer_statut_piece',
+    'changer_statut_piece',
     { numero_or: '488', piece: 'filtre', statut: 'a_commander' },
     null,
   );
@@ -82,7 +84,7 @@ Deno.test('pièce repassée « À commander » ; statut déjà en place : rien d
 
   const same = await runAction(
     db,
-    'preparer_statut_piece',
+    'changer_statut_piece',
     { numero_or: '488', piece: 'filtre', statut: 'commandee' },
     null,
   );
@@ -94,7 +96,7 @@ Deno.test('statut inconnu : refusé', async () => {
   const { db, inserts } = fakeDb({ v_repair_orders_overview: [ORDER], ro_lines: PARTS });
   const result = await runAction(
     db,
-    'preparer_statut_piece',
+    'changer_statut_piece',
     { numero_or: '488', piece: 'filtre', statut: 'perdue' },
     null,
   );

@@ -8592,6 +8592,7 @@ export type Database = {
         };
         Returns: string;
       };
+      agent_create_record: { Args: { p_kind: string; p_payload: Json }; Returns: Json };
       agent_sql: { Args: { p_sql: string }; Returns: Json };
       apply_package_keywords: { Args: { p_repair_order_id: string }; Returns: string[] };
       apply_quote_kiosk_signature: {

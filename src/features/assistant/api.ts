@@ -29,7 +29,8 @@ export interface AgentAnswer {
 
 /**
  * Action préparée par l'agent : rendez-vous (pris, déplacé, annulé), travail, technicien ou date
- * d'un OR, OR à facturer, brouillon de facture, échéance d'un véhicule, mail, mail groupé.
+ * d'un OR, OR à facturer, brouillon de facture, échéance d'un véhicule, mail, mail groupé,
+ * client, OR ou devis à créer.
  */
 export type AgentAction = Pick<
   Tables['agent_actions']['Row'],
@@ -46,7 +47,10 @@ export type AgentAction = Pick<
     | 'appointment_change'
     | 'order_to_invoice'
     | 'invoice_draft'
-    | 'part_received';
+    | 'part_received'
+    | 'new_client'
+    | 'new_order'
+    | 'new_quote';
   result: { link?: string } | null;
   /** Mail préparé : destinataire, objet et texte relus par la direction avant l'envoi. */
   payload: {

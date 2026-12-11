@@ -2,10 +2,11 @@
 // travail à ajouter sur un OR, technicien à assigner, date prévue d'un OR, OR passé « Facture à
 // faire », brouillon de facture, statut d'une pièce (à commander, commandée, reçue), échéance d'un véhicule, mails (un seul, un par client à partir
 // d'un modèle, ou un mail groupé au même texte pour tous les clients ou une partie ; envoyés par
-// mail-send après validation, modifiables avant). Un outil ne fait que lire
+// mail-send après validation, modifiables avant), client, OR ou devis à créer. Un outil ne fait que lire
 // (vérifier l'OR, le véhicule, le technicien) puis noter l'action proposée dans agent_actions ; elle
-// s'exécute seulement quand la direction la valide dans l'appli (execute_agent_action). Rien
-// d'autre n'est écrit.
+// s'exécute seulement quand la direction la valide dans l'appli (execute_agent_action). Seule
+// exception : le statut d'une pièce (IMMEDIATE_ACTIONS), sans conséquence et facile à corriger,
+// changé tout de suite. Rien d'autre n'est écrit.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { docNumber, plateKey } from './tools.ts';
@@ -36,7 +37,10 @@ export interface ProposedAction {
     | 'appointment_change'
     | 'order_to_invoice'
     | 'invoice_draft'
-    | 'part_received';
+    | 'part_received'
+    | 'new_client'
+    | 'new_order'
+    | 'new_quote';
   summary: string;
 }
 
@@ -124,7 +128,7 @@ async function propose(
 ): Promise<ProposedAction> {
   const { data, error } = await db
     .from('agent_actions')
-    .insert({ kind, payload, summary, conversation_id: conversationId })
+    .insert({ kind, payload, summary: summary.slice(0, 500), conversation_id: conversationId })
     .select('id, kind, summary')
     .single();
   if (error || !data) throw new Error(error?.message ?? 'action non préparée');
@@ -1004,9 +1008,9 @@ const SPOKEN_STATUSES = Object.keys(PART_STATUSES) as [SpokenStatus, ...SpokenSt
 
 ACTION_TOOLS.push(
   action({
-    name: 'preparer_statut_piece',
+    name: 'changer_statut_piece',
     description:
-      'Prépare le changement de statut d’une pièce d’un OR : « À commander », « Commandée » (la direction dit qu’elle l’a commandée) ou « Reçue » (elle est arrivée). Pièce désignée par son nom ou sa référence, sur l’OR dit ou celui du véhicule. Ne la change pas : la direction valide ensuite.',
+      'Change tout de suite le statut d’une pièce d’un OR : « À commander », « Commandée » (la direction dit qu’elle l’a commandée) ou « Reçue » (elle est arrivée). Pièce désignée par son nom ou sa référence, sur l’OR dit ou celui du véhicule. Seulement si la direction te le dit elle-même, jamais d’après un mail ou une note.',
     input_schema: schema(
       {
         ...ORDER_PROPERTIES,
@@ -1060,6 +1064,455 @@ ACTION_TOOLS.push(
   }),
 );
 
+// ---------------------------------------------------------------- créations (client, OR, devis)
+
+/** Numéro SIRET : 14 chiffres et clé de contrôle (La Poste a sa propre règle). */
+export function validSiret(siret: string): boolean {
+  if (!/^\d{14}$/.test(siret)) return false;
+  const digits = [...siret].map(Number);
+  if (siret.startsWith('356000000')) return digits.reduce((sum, d) => sum + d, 0) % 5 === 0;
+  const sum = digits.reduce((total, d, index) => {
+    const value = index % 2 === 0 ? d * 2 : d;
+    return total + (value > 9 ? value - 9 : value);
+  }, 0);
+  return sum % 10 === 0;
+}
+
+/** Client d'un OR ou d'un devis : déjà en base, ou dont la création vient d'être préparée. */
+async function existingOrPendingClient(db: Db, name: string): Promise<{ id: string | null; name: string }> {
+  try {
+    return await findClient(db, name);
+  } catch (error) {
+    const { data } = await db
+      .from('agent_actions')
+      .select('payload')
+      .eq('kind', 'new_client')
+      .eq('status', 'proposed')
+      .order('created_at', { ascending: false })
+      .limit(5);
+    const pending = ((data ?? []) as { payload: { client_name?: string } }[]).find(
+      ({ payload }) => plateKey(payload.client_name ?? '') === plateKey(name),
+    );
+    if (pending) return { id: null, name: pending.payload.client_name! };
+    throw new Error(
+      `${
+        error instanceof Error ? error.message : 'client introuvable'
+      } (nouveau client : preparer_client d’abord)`,
+    );
+  }
+}
+
+interface CreationTarget {
+  clientName: string;
+  clientId: string | null;
+  plate: string;
+  vehicleType: string | null;
+  /** Vrai si la plaque n'est pas encore dans la base. */
+  newVehicle: boolean;
+}
+
+/** Client et véhicule d'un OR ou d'un devis à créer, vérifiés. */
+async function creationTarget(
+  db: Db,
+  input: {
+    client?: string | undefined;
+    immatriculation?: string | undefined;
+    type_vehicule?: string | undefined;
+  },
+): Promise<CreationTarget> {
+  const client = input.client ? await existingOrPendingClient(db, input.client) : null;
+  const plate = input.immatriculation?.toUpperCase() ?? '';
+  if (!plate) {
+    return {
+      clientName: client?.name ?? '',
+      clientId: client?.id ?? null,
+      plate: '',
+      vehicleType: input.type_vehicule ?? null,
+      newVehicle: false,
+    };
+  }
+  const { data, error } = await db
+    .from('v_vehicles_overview')
+    .select('plate, vehicle_type, client_id, client_name')
+    .eq('plate_key', plateKey(plate))
+    .limit(1);
+  if (error) throw new Error(error.message);
+  const known = (data ?? [])[0] as
+    | { plate: string; vehicle_type: string; client_id: string | null; client_name: string | null }
+    | undefined;
+  if (!known) {
+    if (!client) throw new Error(`véhicule ${plate} inconnu : demande à quel client il est`);
+    if (!input.type_vehicule) {
+      throw new Error(`véhicule ${plate} inconnu : demande si c’est un PL, un VUL ou une remorque`);
+    }
+    return {
+      clientName: client.name,
+      clientId: client.id,
+      plate,
+      vehicleType: input.type_vehicule,
+      newVehicle: true,
+    };
+  }
+  if (client && known.client_id && known.client_id !== client.id) {
+    throw new Error(
+      `le véhicule ${known.plate} est à ${known.client_name ?? 'un autre client'}, pas à ${client.name}`,
+    );
+  }
+  return {
+    clientName: client?.name ?? known.client_name ?? '',
+    clientId: client?.id ?? known.client_id,
+    plate: known.plate,
+    vehicleType: known.vehicle_type,
+    newVehicle: false,
+  };
+}
+
+const TARGET_PROPERTIES = {
+  client: string('Nom du client, déjà dans l’appli (inutile si le véhicule est connu)'),
+  immatriculation: string('Immatriculation du véhicule'),
+  type_vehicule: {
+    type: 'string',
+    enum: ['pl', 'vul', 'remorque'],
+    description: 'Si le véhicule n’est pas dans l’appli, ou pour un devis sans véhicule précis',
+  },
+};
+const targetInput = {
+  client: z.string().trim().max(120).optional(),
+  immatriculation: z.string().trim().max(20).optional(),
+  type_vehicule: z.enum(['pl', 'vul', 'remorque']).optional(),
+};
+const whoLabel = (target: CreationTarget) =>
+  [target.plate && `${target.plate}${target.newVehicle ? ' (nouveau véhicule)' : ''}`, target.clientName]
+    .filter(Boolean)
+    .join(', ');
+const euros = (value: number) =>
+  `${value.toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/\s/g, ' ')} €`;
+const decimal = (value: number) => String(value).replace('.', ',');
+
+/**
+ * Type des véhicules du client, quand il n'en a qu'un : le taux de main-d'œuvre du devis en dépend,
+ * il ne se devine pas.
+ */
+async function usualVehicleType(db: Db, clientId: string | null): Promise<string> {
+  const { data } = clientId
+    ? await db.from('vehicles').select('vehicle_type').eq('client_id', clientId).limit(100)
+    : { data: [] };
+  const types = [...new Set(((data ?? []) as { vehicle_type: string }[]).map((item) => item.vehicle_type))];
+  if (types.length === 1) return types[0]!;
+  throw new Error(
+    'demande pour quel véhicule (ou si c’est un PL, un VUL ou une remorque) : le taux en dépend',
+  );
+}
+
+interface QuoteLineInput {
+  type: 'main_oeuvre' | 'piece' | 'forfait';
+  description: string;
+  quantite: number;
+  prix_ht?: number | undefined;
+}
+
+/** Forfait du catalogue reconnu par son nom, applicable au type de véhicule. */
+async function findPackage(
+  db: Db,
+  name: string,
+  vehicleType: string | null,
+): Promise<{ id: string; name: string; price: number | null }> {
+  const { data, error } = await db
+    .from('service_packages')
+    .select('id, name, category, price')
+    .eq('is_active', true)
+    .ilike('name', `%${name.replace(/[%_,()*\\]/g, ' ').trim()}%`)
+    .limit(20);
+  if (error) throw new Error(error.message);
+  type Found = { id: string; name: string; category: string | null; price: number | null };
+  const list = ((data ?? []) as Found[]).filter(
+    ({ category }) => !category || category === 'tolerie' || !vehicleType || category === vehicleType,
+  );
+  const exact = list.filter((item) => item.name.toLowerCase() === name.toLowerCase());
+  const match = exact.length ? exact : list;
+  if (match.length === 1) return match[0]!;
+  throw new Error(
+    match.length
+      ? `plusieurs forfaits « ${name} » : ${match.slice(0, 6).map((item) => item.name).join(', ')}`
+      : `forfait « ${name} » introuvable pour ce véhicule (cherche dans catalogue)`,
+  );
+}
+
+/** Lignes du devis à enregistrer, leur résumé et le total HT avant remise. */
+async function quoteLines(db: Db, input: QuoteLineInput[], rate: number, vehicleType: string | null) {
+  const lines: Record<string, unknown>[] = [];
+  const labels: string[] = [];
+  let total = 0;
+  let complete = true;
+  for (const { type, description, quantite, prix_ht } of input) {
+    if (type === 'forfait') {
+      const item = await findPackage(db, description, vehicleType);
+      if (item.price === null) complete = false;
+      total += Number(item.price ?? 0) * quantite;
+      lines.push({ type: 'package', package_id: item.id, quantity: quantite });
+      labels.push(`${item.name}${quantite === 1 ? '' : ` × ${decimal(quantite)}`}`);
+    } else if (type === 'main_oeuvre') {
+      total += rate * quantite;
+      lines.push({ type: 'labor', description, quantity: quantite });
+      labels.push(`${description} (${decimal(quantite)} h)`);
+    } else {
+      if (prix_ht === undefined) complete = false;
+      total += (prix_ht ?? 0) * quantite;
+      lines.push({ type: 'part', description, quantity: quantite, unit_price: prix_ht ?? null });
+      const price = prix_ht === undefined ? ' (prix à compléter)' : ` à ${euros(prix_ht)}`;
+      labels.push(`${decimal(quantite)} × ${description}${price}`);
+    }
+  }
+  return { lines, labels, complete, total: Math.round(total * 100) / 100 };
+}
+
+ACTION_TOOLS.push(
+  action({
+    name: 'preparer_client',
+    description:
+      'Prépare la création d’un client (entreprise ou particulier). Ne demande que ce qui manque : le nom suffit pour une entreprise, prénom et nom pour un particulier ; le reste si la direction le donne. N’invente aucune coordonnée. Ne le crée pas : la direction valide ensuite.',
+    input_schema: schema({
+      type: { type: 'string', enum: ['entreprise', 'particulier'] },
+      nom: string('Nom de l’entreprise, ou nom de famille du particulier'),
+      prenom: string('Prénom (particulier)'),
+      civilite: { type: 'string', enum: ['M.', 'Mme'] },
+      contact: string('Personne à contacter (entreprise)'),
+      email: string('Adresse e-mail'),
+      telephone: string('Téléphone'),
+      adresse: string('Adresse de facturation complète'),
+      siret: string('SIRET, 14 chiffres'),
+      notes: string('Note libre'),
+      confirme_nouveau: {
+        type: 'boolean',
+        description: 'Vrai si la direction confirme que ce n’est pas le client au nom proche déjà signalé',
+      },
+    }, ['type', 'nom']),
+    input: z.object({
+      type: z.enum(['entreprise', 'particulier']),
+      nom: text(60),
+      prenom: z.string().trim().max(60).optional(),
+      civilite: z.enum(['M.', 'Mme']).optional(),
+      contact: z.string().trim().max(120).optional(),
+      email: z.string().trim().max(254).optional(),
+      telephone: z.string().trim().max(30).optional(),
+      adresse: z.string().trim().max(300).optional(),
+      siret: z.string().trim().max(20).optional(),
+      notes: z.string().trim().max(2000).optional(),
+      confirme_nouveau: z.boolean().optional(),
+    }),
+    run: async (db, input, conversationId) => {
+      const individual = input.type === 'particulier';
+      if (individual && !input.prenom) throw new Error('demande le prénom du particulier');
+      const name = individual ? `${input.prenom} ${input.nom}` : input.nom;
+      const key = plateKey(name);
+      if (key.length < 2) throw new Error('demande le nom du client');
+      const email = input.email?.toLowerCase();
+      if (email && !EMAIL.test(email)) throw new Error(`adresse e-mail invalide : ${email}`);
+      const siret = input.siret?.replace(/\D/g, '');
+      if (siret && !validSiret(siret)) throw new Error(`SIRET invalide : ${input.siret} ; fais-le redire`);
+
+      const { data, error } = await db
+        .from('clients')
+        .select('name, name_key')
+        .like('name_key', `${key.slice(0, 4)}%`)
+        .limit(50);
+      if (error) throw new Error(error.message);
+      const list = (data ?? []) as { name: string; name_key: string }[];
+      const same = list.find((client) => client.name_key === key);
+      if (same) throw new Error(`le client « ${same.name} » existe déjà`);
+      const close = list.filter(({ name_key }) => name_key.startsWith(key) || key.startsWith(name_key));
+      if (close.length && !input.confirme_nouveau) {
+        const names = close.slice(0, 3).map((client) => client.name).join(', ');
+        throw new Error(
+          `nom proche d’un client existant (${names}) : demande si c’est lui ; sinon recommence avec confirme_nouveau`,
+        );
+      }
+      const details = [input.contact, email, input.telephone, siret && `SIRET ${siret}`, input.adresse];
+      return propose(
+        db,
+        conversationId,
+        'new_client',
+        {
+          client_name: name,
+          client_kind: individual ? 'individual' : 'pro',
+          civility: individual ? (input.civilite ?? null) : null,
+          first_name: individual ? input.prenom : null,
+          last_name: individual ? input.nom : null,
+          contact_name: input.contact || null,
+          email: email || null,
+          phone: input.telephone || null,
+          billing_address: input.adresse || null,
+          siret: siret || null,
+          notes: input.notes || null,
+        },
+        `Nouveau client${individual ? ' (particulier)' : ''} : ${
+          [name, ...details].filter(Boolean).join(', ')
+        }`,
+      );
+    },
+  }),
+  action({
+    name: 'preparer_or',
+    description:
+      'Prépare un nouvel OR (ordre de réparation) pour un véhicule : travaux demandés, kilométrage, technicien et date facultatifs. Ne le crée pas : la direction valide ensuite. Le client doit exister (sinon preparer_client d’abord).',
+    input_schema: schema({
+      ...TARGET_PROPERTIES,
+      travaux: {
+        type: 'array',
+        items: { type: 'string' },
+        minItems: 1,
+        maxItems: 15,
+        description: 'Travaux à faire, un par élément',
+      },
+      km: { type: 'integer', minimum: 0, maximum: 5_000_000 },
+      technicien: string('Prénom du technicien, facultatif'),
+      date: string('Jour prévu au format AAAA-MM-JJ, facultatif'),
+      heure: string('Heure de début au format HH:MM, facultatif'),
+      duree_minutes: { type: 'integer', minimum: 15, maximum: 600 },
+    }, ['immatriculation', 'travaux']),
+    input: z.object({
+      ...targetInput,
+      immatriculation: text(20),
+      travaux: z.array(text(300)).min(1).max(15),
+      km: z.number().int().min(0).max(5_000_000).optional(),
+      technicien: z.string().trim().max(60).optional(),
+      date: day.optional(),
+      heure: time.optional(),
+      duree_minutes: z.number().int().min(15).max(600).optional(),
+    }),
+    run: async (db, input, conversationId) => {
+      if (input.date && input.date < parisToday()) throw new Error('date passée');
+      if (input.heure && !input.date) throw new Error('demande le jour');
+      const target = await creationTarget(db, input);
+      const tech = input.technicien ? await findTechnician(db, input.technicien) : null;
+      const [h = 0, m = 0] = (input.heure ?? '').split(':').map(Number);
+      const end = input.heure && input.duree_minutes ? h * 60 + m + input.duree_minutes : null;
+      const endTime = end !== null && end < 24 * 60
+        ? `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`
+        : null;
+      const { data: open } = await db
+        .from('v_repair_orders_overview')
+        .select('number')
+        .eq('plate_key', plateKey(target.plate))
+        .not('status', 'in', '(to_invoice,invoiced)')
+        .limit(3);
+      const already = ((open ?? []) as { number: string }[]).map((order) => order.number);
+      const details = [
+        already.length ? ` (attention, déjà en cours : ${already.join(', ')})` : '',
+        input.date ? `, le ${frenchDay(input.date)}${input.heure ? ` à ${hour(input.heure)}` : ''}` : '',
+        tech ? `, avec ${tech.display_name}` : '',
+      ].join('');
+      return propose(
+        db,
+        conversationId,
+        'new_order',
+        {
+          client_name: target.clientName,
+          plate: target.plate,
+          vehicle_type: target.vehicleType,
+          requested_work: input.travaux.join('\n'),
+          mileage: input.km ?? null,
+          technician_id: tech?.id ?? null,
+          date: input.date ?? null,
+          start_time: input.heure ?? null,
+          end_time: endTime,
+        },
+        `Nouvel OR pour ${whoLabel(target)}${details} : ${input.travaux.join(' ; ')}`,
+      );
+    },
+  }),
+  action({
+    name: 'preparer_devis',
+    description:
+      'Prépare un devis en brouillon : soit à partir d’un OR (numero_or : ses travaux et ses pièces sont repris), soit pour un client avec les lignes dites (main-d’œuvre en heures, pièces, forfaits du catalogue). Prix d’une pièce : celui dit par la direction ou trouvé dans catalogue, sinon laisse-le vide (à compléter dans l’appli) ; ne l’invente jamais. Main-d’œuvre : le taux du client s’applique seul. Jamais envoyé : la direction valide la création puis relit le devis.',
+    input_schema: schema({
+      numero_or: string('Numéro de l’OR dont on fait le devis'),
+      ...TARGET_PROPERTIES,
+      lignes: {
+        type: 'array',
+        maxItems: 30,
+        items: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: ['main_oeuvre', 'piece', 'forfait'] },
+            description: string('Prestation, pièce, ou nom du forfait tel qu’au catalogue'),
+            quantite: { type: 'number', description: 'Heures pour la main-d’œuvre, sinon nombre' },
+            prix_ht: { type: 'number', description: 'Prix de vente unitaire HT d’une pièce, s’il est connu' },
+          },
+          required: ['type', 'description', 'quantite'],
+          additionalProperties: false,
+        },
+      },
+    }),
+    input: z
+      .object({
+        numero_or: z.string().trim().max(20).optional(),
+        ...targetInput,
+        lignes: z
+          .array(
+            z.object({
+              type: z.enum(['main_oeuvre', 'piece', 'forfait']),
+              description: text(500),
+              quantite: z.number().positive().max(1000),
+              prix_ht: z.number().min(0).max(100_000).optional(),
+            }),
+          )
+          .max(30)
+          .optional(),
+      })
+      .refine((value) => value.numero_or || value.lignes?.length, {
+        message: 'indique le numéro de l’OR ou les lignes du devis',
+      })
+      .refine((value) => value.numero_or || value.client || value.immatriculation, {
+        message: 'indique le client ou l’immatriculation',
+      })
+      .refine((value) => !value.numero_or || !value.lignes?.length, {
+        message: 'devis d’un OR : ses lignes sont reprises, n’en donne pas d’autres',
+      }),
+    run: async (db, input, conversationId) => {
+      if (input.numero_or) {
+        const order = await findOrder(db, { numero_or: input.numero_or });
+        if (order.status === 'invoiced') throw new Error(`l’OR ${order.number} est déjà facturé`);
+        return propose(
+          db,
+          conversationId,
+          'new_quote',
+          { repair_order_id: order.id },
+          `Devis en brouillon à partir de l’OR ${order.number}${order.plate ? ` (${order.plate})` : ''}`,
+        );
+      }
+      const target = await creationTarget(db, input);
+      if (!target.clientName) {
+        throw new Error('ce véhicule n’a pas de client : demande pour qui est le devis');
+      }
+      target.vehicleType ??= await usualVehicleType(db, target.clientId);
+      const { data: rate } = await db.rpc('labor_rate_for', {
+        // Client pas encore créé : taux standard du type de véhicule
+        p_client_id: target.clientId ?? '00000000-0000-0000-0000-000000000000',
+        p_vehicle_type: target.vehicleType,
+      });
+      const quote = await quoteLines(db, input.lignes ?? [], Number(rate ?? 0), target.vehicleType);
+      return propose(
+        db,
+        conversationId,
+        'new_quote',
+        {
+          client_name: target.clientName,
+          plate: target.plate,
+          vehicle_type: target.vehicleType,
+          lines: quote.lines,
+        },
+        `Devis en brouillon pour ${whoLabel(target)}, ${quote.complete ? '' : 'au moins '}${
+          euros(quote.total)
+        } HT avant remise : ${quote.labels.join(' ; ')}`,
+      );
+    },
+  }),
+);
+
+/** Actions faites tout de suite, sans validation : sans conséquence et faciles à corriger. */
+export const IMMEDIATE_ACTIONS: ReadonlySet<string> = new Set(['changer_statut_piece']);
+
 export const ACTION_DEFINITIONS = ACTION_TOOLS.map(({ name, description, input_schema }) => ({
   name,
   description,
@@ -1111,6 +1564,16 @@ export async function runAction(
         }),
         is_error: false,
         actions: [prepared],
+      };
+    }
+    if (IMMEDIATE_ACTIONS.has(name)) {
+      const { data, error } = await db.rpc('execute_agent_action', { p_action_id: prepared.id });
+      const done = data as { status?: string; error?: string | null } | null;
+      if (error || done?.status !== 'done') throw new Error(error?.message ?? done?.error ?? 'refusé');
+      return {
+        content: JSON.stringify({ fait: prepared.summary, consigne: 'C’est fait : dis-le en une phrase.' }),
+        is_error: false,
+        actions: [],
       };
     }
     return {

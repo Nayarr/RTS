@@ -5,7 +5,7 @@
 // lecture utiles (tools.ts), qui interrogent la base avec les droits de la personne connectée,
 // puis répond. Il peut aussi préparer des actions (actions.ts : rendez-vous, travaux et dates des
 // OR, échéances, brouillon de facture, mails un par un), notées « proposées » et renvoyées à la
-// page : rien ne s'exécute avant la validation de la direction. Il peut montrer une liste en
+// page : rien ne s'exécute avant la validation de la direction, sauf le statut d'une pièce. Il peut montrer une liste en
 // tableau (display.ts), gardé avec la réponse. Hormis ces propositions, seul l'historique de la
 // conversation est écrit.
 // Direction et réception (bureau), réglage « Assistant de la direction » activé, limite de questions

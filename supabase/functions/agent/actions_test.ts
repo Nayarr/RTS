@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertStringIncludes } from '@std/assert';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ACTION_DEFINITIONS, ACTION_TOOLS, runAction } from './actions.ts';
+import { ACTION_DEFINITIONS, ACTION_TOOLS, IMMEDIATE_ACTIONS, runAction } from './actions.ts';
 import { DISPLAY_DEFINITIONS, runDisplay } from './display.ts';
 
 /**
@@ -62,10 +62,10 @@ const ORDER = { id: 'ro1', number: 'OR00488', plate: 'AB-123-CD', status: 'in_pr
 
 Deno.test('outils d’action : noms « preparer_… », schémas fermés', () => {
   for (const tool of ACTION_DEFINITIONS) {
-    assert(tool.name.startsWith('preparer_'), tool.name);
+    assert(tool.name.startsWith('preparer_') || IMMEDIATE_ACTIONS.has(tool.name), tool.name);
     assertEquals(tool.input_schema.additionalProperties, false, tool.name);
   }
-  assertEquals(ACTION_TOOLS.length, 12);
+  assertEquals(ACTION_TOOLS.length, 15);
 });
 
 Deno.test('rendez-vous préparé, pas créé : résumé lisible, technicien reconnu', async () => {

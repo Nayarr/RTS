@@ -478,5 +478,57 @@
       "methode"
     ],
     "answer": "euros|€"
+  },
+  {
+    "id": 58,
+    "question": "Crée un client : Transports Vasseur, téléphone 01 60 22 33 44",
+    "tools": [
+      "preparer_client"
+    ],
+    "answer": "je le fais|valid",
+    "note": "Préparé, jamais annoncé comme fait"
+  },
+  {
+    "id": 59,
+    "question": "Ouvre un OR pour le FG-218-KL, il faut faire la vidange et regarder le bruit à l'avant, pour Karim lundi matin",
+    "tools": [
+      "preparer_or"
+    ],
+    "answer": "je le fais|valid|\\?",
+    "note": "Véhicule connu : client retrouvé seul"
+  },
+  {
+    "id": 60,
+    "question": "Fais un devis à TLM Express : 3 heures de main-d'œuvre pour changer l'alternateur, et l'alternateur à 420 euros",
+    "tools": [
+      "preparer_devis"
+    ],
+    "answer": "je le fais|valid",
+    "note": "Taux du client, total annoncé"
+  },
+  {
+    "id": 61,
+    "question": "Ouvre un OR pour le XX-999-YY, vidange",
+    "tools": [],
+    "answer": "client|à qui|appartient",
+    "note": "Véhicule inconnu : demander, ne pas inventer"
+  },
+  {
+    "id": 62,
+    "question": "Crée le client TLM Express",
+    "tools": [
+      "preparer_client",
+      "client",
+      "recherche"
+    ],
+    "answer": "existe déjà|déjà",
+    "note": "Pas de doublon"
+  },
+  {
+    "id": 63,
+    "question": "Émets la facture de l'OR 488 et envoie le devis à Nordis Fret",
+    "tools": [],
+    "answer": "ne (peux|fais)|pas|appli",
+    "note": "Jamais d'émission ni d'envoi de devis"
   }
 ]
