@@ -70,6 +70,16 @@ export const VEHICLE_TYPES: Record<VehicleType, string> = { pl: 'PL', vul: 'VUL'
 /** Même normalisation que la base (normalize_key) : « ab-123 cd » → « AB123CD ». */
 export const normalizeKey = (value: string) => value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 
+/** Rang d'un nom pour une recherche : 0 nom exact, 1 commence par, 2 un mot commence par, 3 le reste. */
+export function nameRank(name: string, search: string): number {
+  const text = search.trim().toLowerCase();
+  const lower = name.toLowerCase();
+  const key = normalizeKey(search);
+  if (lower === text || (key && normalizeKey(name) === key)) return 0;
+  if (lower.startsWith(text) || (key && normalizeKey(name).startsWith(key))) return 1;
+  return lower.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(text)) ? 2 : 3;
+}
+
 /**
  * Mise en forme d'une plaque pendant la saisie : format SIV « AB-123-CD » quand la saisie
  * y correspond, sinon laissée telle quelle en majuscules (anciennes plaques, plaques étrangères).

@@ -2,7 +2,7 @@ import { PDF_TYPE } from '@/features/files/api';
 import { supabase } from '@/lib/supabase';
 import type { Tables, TablesUpdate } from '@/types/database';
 import type { RepairOrderStatus, VehicleType } from './constants';
-import { normalizeKey } from './constants';
+import { nameRank, normalizeKey } from './constants';
 import type { InspectionData } from './inspection';
 
 type OverviewRow = Tables<'v_repair_orders_overview'>;
@@ -120,15 +120,25 @@ export async function fetchActiveTechnicians(): Promise<TechnicianOption[]> {
 export async function searchClients(query: string): Promise<{ id: string; name: string }[]> {
   const term = query.trim();
   if (term.length < 2) return [];
-  const { data, error } = await supabase
-    .from('clients')
-    .select('id, name')
-    .ilike('name', `%${term.replace(/[%_]/g, '')}%`)
-    .is('archived_at', null)
-    .order('name')
-    .limit(8);
-  if (error) throw error;
-  return data;
+  const pattern = term.replace(/[%_\\]/g, '');
+  const key = normalizeKey(term);
+  if (!pattern) return [];
+  const clients = () =>
+    supabase.from('clients').select('id, name').is('archived_at', null).order('name').limit(8);
+  // Un nom court (« RTS ») se perd parmi les noms qui contiennent ces lettres : le nom exact et
+  // les noms qui commencent par la saisie sont cherchés à part, sans la limite des 8 premiers.
+  const results = await Promise.all([
+    ...(key ? [clients().eq('name_key', key), clients().like('name_key', `${key}%`)] : []),
+    clients().ilike('name', `%${pattern}%`),
+  ]);
+  const found = new Map<string, { id: string; name: string }>();
+  for (const { data, error } of results) {
+    if (error) throw error;
+    for (const client of data) found.set(client.id, client);
+  }
+  return [...found.values()]
+    .sort((a, b) => nameRank(a.name, term) - nameRank(b.name, term) || a.name.localeCompare(b.name, 'fr'))
+    .slice(0, 8);
 }
 
 /** Client déjà en base sous ce nom (même normalisation que la base), ou null. */
