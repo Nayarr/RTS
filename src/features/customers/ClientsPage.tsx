@@ -5,6 +5,7 @@ import { initials } from '@/app/nav';
 import { PageHeader } from '@/app/PageHeader';
 import { FilterChips, Pager, SearchField, TableFooterBar } from '@/components/ListControls';
 import { Button } from '@/components/ui/button';
+import { nameRank, normalizeKey } from '@/features/repair-orders/constants';
 import { formatEuro } from '@/lib/numbers';
 import { usePagination } from '@/lib/use-pagination';
 import type { ClientOverview } from './api';
@@ -30,6 +31,9 @@ const matches = (client: ClientOverview, search: string) => {
   ) {
     return true;
   }
+  // « R.T.S » et « RTS » : même nom, ponctuation ignorée
+  const key = normalizeKey(search);
+  if (key.length >= 2 && normalizeKey(client.name).includes(key)) return true;
   const searchDigits = digits(search);
   return searchDigits.length >= 3 && phones.some((phone) => digits(phone ?? '').includes(searchDigits));
 };
@@ -40,16 +44,17 @@ export function ClientsPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const list = useMemo(
-    () =>
-      (clients.data ?? []).filter(
-        (client) =>
-          matches(client, search.trim()) &&
-          (filter === 'all' ||
-            (filter === 'unpaid' ? client.balance_due > 0 : (client.kind ?? 'pro') === filter)),
-      ),
-    [clients.data, search, filter],
-  );
+  const list = useMemo(() => {
+    const text = search.trim();
+    const found = (clients.data ?? []).filter(
+      (client) =>
+        matches(client, text) &&
+        (filter === 'all' ||
+          (filter === 'unpaid' ? client.balance_due > 0 : (client.kind ?? 'pro') === filter)),
+    );
+    // Pendant une recherche : le nom exact d'abord, puis ceux qui commencent par la saisie
+    return text ? found.sort((a, b) => nameRank(a.name, text) - nameRank(b.name, text)) : found;
+  }, [clients.data, search, filter]);
   const unpaid = (clients.data ?? []).filter((client) => client.balance_due > 0).length;
   const individuals = (clients.data ?? []).filter((client) => client.kind === 'individual').length;
   const pages = usePagination(list, PAGE_SIZE, `${filter}|${search}`);
