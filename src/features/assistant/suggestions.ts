@@ -34,6 +34,10 @@ const TOOL_LABELS: Record<string, string> = {
   alertes: 'alertes',
   mails: 'mails reçus',
   mail: 'mail',
+  requete_sql: 'recherche dans la base',
+  historique_pannes: 'historique des OR',
+  documentation_technique: 'documentation technique',
+  methode: 'méthode de l’atelier',
 };
 
 /** « Sources : chiffres du mois, factures impayées » (rien si aucune lecture). */

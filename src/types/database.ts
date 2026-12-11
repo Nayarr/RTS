@@ -9658,6 +9658,10 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      search_repair_history: {
+        Args: { p_brand?: string; p_limit?: number; p_plate?: string; p_query: string };
+        Returns: Json;
+      };
       sell_fleet_vehicle: {
         Args: {
           p_client_id: string;

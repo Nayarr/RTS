@@ -5,7 +5,10 @@
 // écrire sa requête : la base la limite aux vues sans donnée sensible (agent_sql, schema.ts).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { METHOD_NAMES, methodText } from './methods.ts';
 import { SQL_DESCRIPTION } from './schema.ts';
+import { brandText, sheetsFor } from '../diagnostic/brands.ts';
+import { DIAGNOSTIC_SHEET } from '../diagnostic/knowledge.ts';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date attendue au format AAAA-MM-JJ');
 const month = z.string().regex(/^\d{4}-\d{2}$/, 'mois attendu au format AAAA-MM');
@@ -1137,6 +1140,92 @@ export const TOOLS: AgentTool[] = [
         }).limit(25),
       ),
   }),
+  // ---------------------------------------------------------------- savoirs de l'atelier
+  tool({
+    name: 'historique_pannes',
+    description:
+      'Cherche dans tous les OR passés une panne, un travail ou une pièce (« a-t-on déjà eu ce problème ? », « comment on l’avait réparé ? ») : nombre d’OR et de véhicules, puis les plus ressemblants avec la demande, les travaux faits et les pièces. Donne 2 ou 3 mots caractéristiques, sans synonyme ; si peu de résultats, recommence avec un autre mot du métier.',
+    input_schema: schema(
+      {
+        mots: string('2 ou 3 mots caractéristiques (ex. fuite circuit air)'),
+        marque: string('Marque du véhicule, facultatif'),
+        immatriculation: string('Un seul véhicule, facultatif'),
+      },
+      ['mots'],
+    ),
+    input: z.object({
+      mots: text(120),
+      marque: z.string().trim().max(60).optional(),
+      immatriculation: z.string().trim().max(20).optional(),
+    }),
+    run: async (db, { mots, marque, immatriculation }) => {
+      const found = await read<{ nombre: number; ordres: { statut: string }[] }>(
+        db.rpc('search_repair_history', {
+          p_query: mots,
+          p_brand: marque ?? null,
+          p_plate: immatriculation ?? null,
+        }),
+      );
+      const shown = found.ordres?.length ?? 0;
+      return {
+        ...found,
+        ...(shown < found.nombre
+          ? {
+            attention:
+              `seuls ${shown} OR sur ${found.nombre} sont détaillés : ne conclus pas pour les autres`,
+          }
+          : {}),
+        ordres: (found.ordres ?? []).map((order) => ({
+          ...order,
+          statut: RO_STATUS_LABELS[order.statut] ?? order.statut,
+        })),
+      };
+    },
+  }),
+  tool({
+    name: 'documentation_technique',
+    description:
+      'Savoir technique de l’atelier sur une panne ou une réparation : extraits des documents ajoutés par la direction (titre, page), fiche de diagnostic et fiche de la marque. Cite le document et la page. N’invente jamais une valeur constructeur (couple, cote, pression) : si elle n’est pas dans un extrait, dis de la vérifier chez le constructeur.',
+    input_schema: schema(
+      {
+        question: string('Panne, pièce ou opération cherchée'),
+        marque: string('Marque du véhicule, facultatif'),
+        modele: string('Modèle du véhicule, facultatif'),
+        type: { type: 'string', enum: ['pl', 'vul', 'remorque'] },
+      },
+      ['question'],
+    ),
+    input: z.object({
+      question: text(300),
+      marque: z.string().trim().max(60).optional(),
+      modele: z.string().trim().max(60).optional(),
+      type: z.enum(['pl', 'vul', 'remorque']).optional(),
+    }),
+    run: async (db, { question, marque, modele, type }) => {
+      const passages = await read<{ title: string; page: number; content: string }[]>(
+        db.rpc('search_knowledge', {
+          p_query: [question, marque, modele].filter(Boolean).join(' '),
+          p_limit: 5,
+        }),
+      );
+      const sheets = sheetsFor({ marque, modele, type }, question);
+      return {
+        documents: passages.length
+          ? passages.map(({ title, page, content }) => ({ document: title, page, extrait: content }))
+          : 'Aucun document de l’atelier ne parle de ce sujet',
+        ...(sheets.length ? { fiche_marque: brandText(sheets) } : {}),
+        fiche_diagnostic: DIAGNOSTIC_SHEET,
+      };
+    },
+  }),
+  tool({
+    name: 'methode',
+    description:
+      'Marche à suivre de l’atelier pour un travail en plusieurs étapes : relance_impayes (relancer les factures en retard), analyse_client (que penser d’un client, comment il évolue), bilan_mois (bilan commenté d’un mois). À lire en premier quand la demande est l’un de ces travaux, pas pour une simple question de chiffre.',
+    input_schema: schema({ nom: { type: 'string', enum: METHOD_NAMES } }, ['nom']),
+    input: z.object({ nom: z.enum(METHOD_NAMES) }),
+    run: (_db, { nom }) => Promise.resolve(methodText(nom)),
+  }),
   tool({
     name: 'requete_sql',
     description: SQL_DESCRIPTION,
@@ -1184,6 +1273,7 @@ export const DIRECTION_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'stock_consommables',
   'reglages_atelier',
   'requete_sql',
+  'methode',
 ]);
 
 /** Définitions envoyées à l'assistant (nom, rôle, schéma des paramètres). */
