@@ -9351,6 +9351,41 @@ export type Database = {
         };
         Returns: number;
       };
+      period_documents: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          client_name: string;
+          invoice_id: string;
+          is_credit_note: boolean;
+          labor_ht: number;
+          number: string;
+          parts_ht: number;
+          parts_margin_ht: number;
+          total_ht: number;
+        }[];
+      };
+      period_labor_revenue: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          amount_ht: number;
+          category: Database['public']['Enums']['labor_category'];
+          hours: number;
+          label: string;
+          rate_id: string;
+        }[];
+      };
+      period_statistics: {
+        Args: { p_from: string; p_step?: string; p_to: string };
+        Returns: {
+          bucket: string;
+          credit_notes_ht: number;
+          invoice_count: number;
+          labor_ht: number;
+          parts_ht: number;
+          parts_margin_ht: number;
+          total_ht: number;
+        }[];
+      };
       postpone_inbox_reply: { Args: { p_id: string }; Returns: boolean };
       pre_quote_work: { Args: { p_repair_order_id: string }; Returns: Json };
       pre_quote_work_alerts: { Args: Record<PropertyKey, never>; Returns: number };

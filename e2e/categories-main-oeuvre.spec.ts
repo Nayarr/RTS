@@ -136,7 +136,7 @@ test('devis : type de main d’œuvre ajouté dans les Réglages, choisi au styl
 test('statistiques : un CA par catégorie de main d’œuvre', async ({ page }) => {
   await loginAs(page, 'direction@rts.local');
   await page.goto('/pilotage/statistiques');
-  const section = page.getByRole('region', { name: 'CA main d’œuvre par catégorie · 12 derniers mois' });
+  const section = page.getByRole('region', { name: /^CA main d’œuvre par catégorie · / });
   await expect(section.getByRole('listitem').first()).toContainText('Main d’œuvre PL');
   // Les quatre catégories de base, puis les types ajoutés dans les Réglages s'il y en a
   expect(await section.getByRole('listitem').count()).toBeGreaterThanOrEqual(4);

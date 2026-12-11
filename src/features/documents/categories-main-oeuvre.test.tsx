@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchLaborRevenue, fetchMonthlyStatistics } from '@/features/reporting/api';
+import { fetchLaborRevenue, fetchPeriodStatistics } from '@/features/reporting/api';
 import { StatisticsPage } from '@/features/reporting/StatisticsPage';
 import { renderRoutes } from '@/test/render';
 import type { LaborRate } from './hooks';
@@ -12,7 +12,7 @@ const rates = vi.hoisted(() => ({ list: [] as unknown[] }));
 // Taux horaires des réglages
 vi.mock('./hooks', () => ({ useLaborRates: () => ({ data: rates.list }) }));
 vi.mock('@/features/reporting/api', () => ({
-  fetchMonthlyStatistics: vi.fn(),
+  fetchPeriodStatistics: vi.fn(),
   fetchLaborRevenue: vi.fn(),
 }));
 
@@ -133,7 +133,7 @@ describe('catégorie de main d’œuvre sur les lignes', () => {
 
 describe('CA par catégorie de main d’œuvre', () => {
   it('statistiques : un CA par catégorie, avec les heures facturées', async () => {
-    vi.mocked(fetchMonthlyStatistics).mockResolvedValue([]);
+    vi.mocked(fetchPeriodStatistics).mockResolvedValue([]);
     vi.mocked(fetchLaborRevenue).mockResolvedValue([
       { rate_id: 'r1', category: 'pl', label: 'PL', amount_ht: 12_600, hours: 140 },
       { rate_id: 'r2', category: 'vul', label: 'VUL', amount_ht: 1_500, hours: 20 },
@@ -144,7 +144,7 @@ describe('CA par catégorie de main d’œuvre', () => {
       initialPath: '/pilotage/statistiques',
     });
     const section = await screen.findByRole('region', {
-      name: 'CA main d’œuvre par catégorie · 12 derniers mois',
+      name: /^CA main d’œuvre par catégorie · /,
     });
     const cards = within(section).getAllByRole('listitem');
     expect(cards).toHaveLength(4);
@@ -153,7 +153,7 @@ describe('CA par catégorie de main d’œuvre', () => {
   });
 
   it('types ajoutés dans les Réglages : un CA chacun, après les catégories de base', async () => {
-    vi.mocked(fetchMonthlyStatistics).mockResolvedValue([]);
+    vi.mocked(fetchPeriodStatistics).mockResolvedValue([]);
     vi.mocked(fetchLaborRevenue).mockResolvedValue([
       { rate_id: 'r1', category: 'pl', label: 'PL', amount_ht: 4_320, hours: 57.5 },
       { rate_id: 'r2', category: 'vul', label: 'VUL', amount_ht: 2_000, hours: 34 },
@@ -166,7 +166,7 @@ describe('CA par catégorie de main d’œuvre', () => {
       initialPath: '/pilotage/statistiques',
     });
     const section = await screen.findByRole('region', {
-      name: 'CA main d’œuvre par catégorie · 12 derniers mois',
+      name: /^CA main d’œuvre par catégorie · /,
     });
     const cards = within(section).getAllByRole('listitem');
     expect(cards).toHaveLength(6);
