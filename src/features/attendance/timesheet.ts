@@ -14,6 +14,8 @@ export interface LeaveRange {
   technician_id: string;
   starts_on: string;
   ends_on: string;
+  /** Absence de quelques heures : heure de début (vide : journée entière). */
+  start_time?: string | null;
 }
 
 /** Jour travaillé d'une fiche (technician_schedule) : sert aux absences non justifiées. */
@@ -74,7 +76,7 @@ export function monthDays(month: string): string[] {
 
 /**
  * Relevé mensuel d'un technicien : heures et heures sup. (après 18h30) par semaine,
- * jours travaillés, retards, jours d'absence (hors dimanche), oublis de badge.
+ * jours travaillés, retards, jours d'absence (jours travaillés de la fiche seulement), oublis de badge.
  * Avec les jours travaillés de la fiche : un jour travaillé passé sans badgeage ni congé compte aussi
  * comme une absence (compte qui badge seulement).
  */
@@ -123,10 +125,15 @@ export function computeTimesheet(
       }
     }
     const onLeave = myLeaves.some((leave) => leave.starts_on <= day && leave.ends_on >= day);
-    if (parseDay(day).getDay() !== 0 && onLeave) {
+    // Absence de quelques heures : la personne travaille le reste du jour, ce n'est pas un jour d'absence
+    const onFullDayLeave = myLeaves.some(
+      (leave) => !leave.start_time && leave.starts_on <= day && leave.ends_on >= day,
+    );
+    const plan = scheduled.get(day);
+    // Congé : seulement les jours qui auraient été travaillés (ni repos, ni férié, ni semaine d'école)
+    if (onFullDayLeave && (plan ? plan.scheduled : parseDay(day).getDay() !== 0)) {
       total.absenceDays += 1;
     }
-    const plan = scheduled.get(day);
     if (!row && !onLeave && day < today && plan?.scheduled && plan.clock_required) {
       total.absenceDays += 1;
       total.unexcusedDays += 1;

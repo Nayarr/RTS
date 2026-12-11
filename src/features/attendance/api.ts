@@ -216,7 +216,7 @@ export async function fetchTimesheet(month: string): Promise<TimesheetData> {
     supabase.from('v_daily_attendance').select('*').gte('work_date', from).lte('work_date', to),
     supabase
       .from('leave_requests')
-      .select('technician_id, starts_on, ends_on')
+      .select('technician_id, starts_on, ends_on, start_time')
       .eq('status', 'approved')
       .eq('is_deleted', false)
       .lte('starts_on', to)

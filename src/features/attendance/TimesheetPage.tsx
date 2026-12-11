@@ -219,7 +219,9 @@ export function TimesheetPage() {
         )}
         <p className="hint">
           Heures calculées à partir des pointages de la borne et des corrections manuelles. Heures sup. :
-          temps travaillé après 18h30, cumulé par semaine. Retard : première arrivée après l’heure prévue.
+          temps travaillé après 18h30, cumulé par semaine. Retard : première arrivée après l’heure prévue, un
+          jour travaillé. Absence : jour de congé validé, ou jour travaillé sans badgeage (hors jours fériés,
+          à partir du premier badgeage).
         </p>
       </div>
     </>
