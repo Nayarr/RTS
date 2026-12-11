@@ -4,7 +4,6 @@ import {
   Check,
   ChevronDown,
   Clock,
-  Eye,
   Mail,
   Pause,
   PenLine,
@@ -17,7 +16,6 @@ import {
 import { toast } from 'sonner';
 import { SendLinkDialog } from '@/components/SendLinkDialog';
 import { useDictation } from '@/lib/use-dictation';
-import { useMediaQuery } from '@/lib/use-media-query';
 import { cn } from '@/lib/utils';
 import { postponeReply, sendPreparedReply, type AgentBriefing, type PreparedReply } from './api';
 import {
@@ -28,6 +26,7 @@ import {
   SEND_DELAY_MS,
   briefingSteps,
   nextMail,
+  phraseParts,
   replyLines,
   repliesToRead,
   senderName,
@@ -70,7 +69,6 @@ export function BriefingPlayer({
   onRefresh: () => void;
 }) {
   const queryClient = useQueryClient();
-  const phone = useMediaQuery('(max-width: 1023px)');
   const phrases = useMemo(() => (briefing ? briefingPhrases(briefing) : []), [briefing]);
   // Réponses figées pendant la lecture : un envoi ne décale pas les étapes en cours
   const [playReplies, setPlayReplies] = useState<PreparedReply[] | null>(null);
@@ -236,8 +234,10 @@ export function BriefingPlayer({
   if (loading || failure || !briefing) {
     return (
       <section className="brief" aria-label="Point du jour" aria-busy={loading}>
-        <div className="brief-side">
-          <VoiceOrb state={loading ? 'thinking' : 'idle'} size={phone ? 96 : 220} />
+        <div className="brief-head">
+          <span className="brief-orb">
+            <VoiceOrb state={loading ? 'thinking' : 'idle'} size={124} />
+          </span>
           <div className="brief-title">
             <h2 className="brief-h">Point du jour</h2>
             {loading ? (
@@ -260,173 +260,175 @@ export function BriefingPlayer({
   const phraseStep = current?.kind === 'phrase' ? current.index : null;
   const listened = status === 'done' || (status === 'idle' && listenedAt);
   const playing = status === 'playing' || status === 'waiting';
+  const underway = playing || status === 'paused';
+  // Phrases déjà lues ou en cours (toutes, une fois arrivé aux réponses des mails ou à la fin)
+  const heard = phraseStep !== null ? phraseStep + 1 : underway || listened ? phrases.length : 0;
+  const where = !underway
+    ? null
+    : phraseStep !== null
+      ? `Phrase ${phraseStep + 1} sur ${phrases.length}`
+      : status === 'waiting'
+        ? 'J’attends ta réponse'
+        : 'Lecture de la réponse';
+  // Réponses préparées : à relire depuis la ligne « Mails » du point, sinon à la fin
+  const mailsPhrase = phrases.findIndex((phrase) => /mail/i.test(phrase.etiquette));
+  const replyChips = (list: PreparedReply[]) => (
+    <ReplyChips
+      replies={list}
+      countdown={countdown}
+      onOpen={(id) => {
+        if (playing) pause();
+        setFocusId(id);
+      }}
+      onCancel={cancelSend}
+    />
+  );
+  const otherReplies = replies.filter((reply) => reply.id !== activeReply?.id);
 
   return (
     <section className="brief" aria-label="Point du jour">
-      <div className="brief-side">
-        <VoiceOrb state={orbState} size={phone ? 96 : 220} />
+      <div className="brief-head">
+        <span className="brief-orb">
+          <VoiceOrb state={orbState} size={124} />
+        </span>
         <div className="brief-title">
           <h2 className="brief-h">{mailMode && !focusId ? 'Réponse préparée' : 'Point du jour'}</h2>
           <p className="hint">
-            {mailMode && activeReply && !focusId
-              ? `mail ${mailPosition} sur ${toRead.length} · ${senderName(activeReply)}`
-              : `${DAY.format(new Date(`${briefing.day}T12:00:00`))} · ${
-                  listened && listenedAt
-                    ? `écouté à ${TIME.format(new Date(listenedAt))}`
-                    : `fait à ${TIME.format(new Date(briefing.updated_at))}`
-                }`}
+            <span>
+              {mailMode && activeReply && !focusId
+                ? `mail ${mailPosition} sur ${toRead.length} · ${senderName(activeReply)}`
+                : `${DAY.format(new Date(`${briefing.day}T12:00:00`))} · ${
+                    listened && listenedAt
+                      ? `écouté à ${TIME.format(new Date(listenedAt))}`
+                      : `fait à ${TIME.format(new Date(briefing.updated_at))}`
+                  }`}
+            </span>
+            {where && (
+              <>
+                {' · '}
+                <span>{where}</span>
+              </>
+            )}
           </p>
         </div>
         <div className="brief-player">
-          {speechSupported() &&
-            (playing ? (
-              <button type="button" className="brief-play" onClick={pause}>
-                <Pause className="size-4" /> Pause
-              </button>
-            ) : status === 'paused' ? (
-              <button type="button" className="brief-play" onClick={() => setStatus('playing')}>
-                <Play className="size-4" /> Reprendre
-              </button>
-            ) : (
-              <button type="button" className="brief-play" onClick={() => play(0)}>
-                {listened ? <Play className="size-4" /> : <Volume2 className="size-4" />}
-                {listened ? 'Réécouter' : 'Écouter'}
-              </button>
-            ))}
-          {(playing || status === 'paused') && (
-            <button type="button" className="rbtn" aria-label="Passer à la suite" onClick={skip}>
-              <SkipForward className="size-4" />
-            </button>
-          )}
           <button
             type="button"
-            className="rbtn"
+            className="rbtn plain"
             aria-label="Refaire le point avec les données du moment"
             title="Refaire le point avec les données du moment"
             disabled={refreshing || playing}
             onClick={onRefresh}
           >
-            <RefreshCw className={cn('size-4', refreshing && 'animate-spin')} />
+            <RefreshCw className={cn('size-[17px]', refreshing && 'animate-spin')} />
           </button>
-        </div>
-        {playing || status === 'paused' ? (
-          <div className="brief-progress">
-            <span className="brief-track" aria-hidden>
-              <i style={{ width: `${Math.round(((index + 1) / Math.max(steps.length, 1)) * 100)}%` }} />
-            </span>
-            <span className="hint">
-              {current?.kind === 'phrase'
-                ? `Phrase ${current.index + 1} sur ${phrases.length}`
-                : status === 'waiting'
-                  ? 'J’attends ta réponse'
-                  : 'Lecture de la réponse'}
-            </span>
-          </div>
-        ) : (
-          listened && (
-            <p className="hint brief-note">
-              Le point reste ici toute la journée. Le bouton « Point du jour » en haut le rouvre depuis
-              n’importe quelle conversation.
-            </p>
-          )
-        )}
-      </div>
-
-      <div className="brief-main">
-        {mailMode && activeReply ? (
-          <>
+          {underway && (
             <button
               type="button"
-              className="brief-folded"
-              onClick={() => {
-                if (playing) pause();
-                setFocusId(null);
-                if (!playing) setStatus(listened ? 'done' : 'idle');
-              }}
+              className="rbtn plain"
+              aria-label="Passer à la suite"
+              title="Passer à la suite"
+              onClick={skip}
             >
-              <span className="brief-ok" aria-hidden>
-                <Check className="size-3.5" />
-              </span>
-              <span className="grow">Le point du jour · {phrases.length} phrases</span>
-              <span className="agent-link on">
-                Revoir <ChevronDown className="size-3.5" />
-              </span>
+              <SkipForward className="size-[17px]" />
             </button>
-            <RepliesHead replies={replies} position={focusId ? null : mailPosition} total={toRead.length} />
-            <MailCard
-              reply={activeReply}
-              line={current?.kind === 'mail-line' && current.replyId === activeReply.id ? current.line : null}
-              waiting={status === 'waiting'}
-              listening={command.listening}
-              voice={command.supported}
-              counting={countdown === activeReply.id}
-              busy={send.isPending || later.isPending}
-              onDecide={(decision) => decide(activeReply, decision)}
-              onCancel={cancelSend}
-            />
-            {replies
-              .filter((reply) => reply.id !== activeReply.id)
-              .map((reply) => (
-                <ReplyRow
-                  key={reply.id}
-                  reply={reply}
-                  counting={countdown === reply.id}
-                  onOpen={() => {
-                    if (playing) pause();
-                    setFocusId(reply.id);
-                  }}
-                  onSend={() => decide(reply, 'send')}
-                  onCancel={cancelSend}
-                />
-              ))}
-          </>
-        ) : (
-          <>
-            <ol className="brief-phrases">
-              {phrases.map((phrase, at) => {
-                const now = phraseStep === at;
-                const read = playing && phraseStep !== null && at < phraseStep;
-                return (
-                  <li
-                    key={at}
-                    className={cn('brief-phrase', now && 'now', read && 'read')}
-                    aria-current={now || undefined}
-                  >
-                    <span className="brief-num">{at + 1}</span>
-                    <span className="col min-w-0 gap-0.5">
-                      {phrase.etiquette && (
-                        <b className={cn('brief-label', phrase.urgent && 'urgent')}>{phrase.etiquette}</b>
-                      )}
-                      <span className="brief-text">{phrase.texte}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-            {replies.length > 0 && (
-              <>
-                <RepliesHead replies={replies} position={null} total={toRead.length} />
-                {replies.map((reply) => (
-                  <ReplyRow
-                    key={reply.id}
-                    reply={reply}
-                    counting={countdown === reply.id}
-                    onOpen={() => {
-                      if (playing) pause();
-                      setFocusId(reply.id);
-                    }}
-                    onSend={() => decide(reply, 'send')}
-                    onCancel={cancelSend}
-                  />
-                ))}
-              </>
-            )}
-            {briefing.tools.length > 0 && (
-              <p className="hint brief-sources">{sourcesLabel(briefing.tools)}</p>
-            )}
-          </>
-        )}
+          )}
+          {speechSupported() &&
+            (playing ? (
+              <button type="button" className="talk" onClick={pause}>
+                <Pause className="size-4" /> Pause
+              </button>
+            ) : status === 'paused' ? (
+              <button type="button" className="talk" onClick={() => setStatus('playing')}>
+                <Play className="size-4" /> Reprendre
+              </button>
+            ) : (
+              <button type="button" className="talk" onClick={() => play(0)}>
+                {listened ? <Play className="size-4" /> : <Volume2 className="size-4" />}
+                {listened ? 'Réécouter' : 'Écouter'}
+              </button>
+            ))}
+        </div>
       </div>
+
+      <div className="brief-track" aria-hidden>
+        {phrases.map((_, at) => (
+          <i key={at} className={cn(at < heard && 'on')} />
+        ))}
+      </div>
+
+      {activeReply ? (
+        <div className="brief-mails">
+          <button
+            type="button"
+            className="brief-folded"
+            onClick={() => {
+              if (playing) pause();
+              setFocusId(null);
+              if (!playing) setStatus(listened ? 'done' : 'idle');
+            }}
+          >
+            <span className="brief-ok" aria-hidden>
+              <Check className="size-3.5" />
+            </span>
+            <span className="grow">Le point du jour · {phrases.length} phrases</span>
+            <span className="agent-link on">
+              Revoir <ChevronDown className="size-3.5" />
+            </span>
+          </button>
+          <MailCard
+            reply={activeReply}
+            line={current?.kind === 'mail-line' && current.replyId === activeReply.id ? current.line : null}
+            waiting={status === 'waiting'}
+            listening={command.listening}
+            voice={command.supported}
+            counting={countdown === activeReply.id}
+            busy={send.isPending || later.isPending}
+            onDecide={(decision) => decide(activeReply, decision)}
+            onCancel={cancelSend}
+          />
+          {otherReplies.length > 0 && replyChips(otherReplies)}
+        </div>
+      ) : (
+        <>
+          <ol className="brief-phrases">
+            {phrases.map((phrase, at) => {
+              const now = phraseStep === at;
+              return (
+                <li
+                  key={at}
+                  className={cn(
+                    'brief-phrase',
+                    now && 'now',
+                    phraseStep !== null && at < phraseStep && 'read',
+                    !phrase.etiquette && 'bare',
+                  )}
+                  aria-current={now || undefined}
+                >
+                  {phrase.etiquette && (
+                    <b className={cn('brief-label', phrase.urgent && 'urgent')}>{phrase.etiquette}</b>
+                  )}
+                  <div className="brief-text">
+                    <p>
+                      {phraseParts(phrase.texte).map((part, index) =>
+                        part.strong ? <b key={index}>{part.text}</b> : part.text,
+                      )}
+                    </p>
+                    {at === mailsPhrase && replies.length > 0 && replyChips(replies)}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          {mailsPhrase < 0 && replies.length > 0 && (
+            <div className="brief-phrase">
+              <b className="brief-label">Réponses</b>
+              <div className="brief-text">{replyChips(replies)}</div>
+            </div>
+          )}
+          {briefing.tools.length > 0 && <p className="hint brief-sources">{sourcesLabel(briefing.tools)}</p>}
+        </>
+      )}
 
       {composer && (
         <SendLinkDialog
@@ -452,90 +454,43 @@ export function BriefingPlayer({
   );
 }
 
-function RepliesHead({
+/** Réponses préparées : à relire d'un clic, ou ce qu'elles sont devenues. */
+function ReplyChips({
   replies,
-  position,
-  total,
-}: {
-  replies: PreparedReply[];
-  position: number | null;
-  total: number;
-}) {
-  const sent = replies.filter((reply) => reply.reply_status === 'sent').length;
-  return (
-    <div className="brief-replies-h">
-      <Mail className="size-4" />
-      <h3 className="grow">Réponses préparées</h3>
-      <span className="hint">
-        {position
-          ? `${position} sur ${total}`
-          : sent
-            ? `${sent} envoyée${sent > 1 ? 's' : ''} sur ${replies.length}`
-            : `${replies.length} à relire`}
-      </span>
-    </div>
-  );
-}
-
-function ReplyRow({
-  reply,
-  counting,
+  countdown,
   onOpen,
-  onSend,
   onCancel,
 }: {
-  reply: PreparedReply;
-  counting: boolean;
-  onOpen: () => void;
-  onSend: () => void;
+  replies: PreparedReply[];
+  countdown: string | null;
+  onOpen: (id: string) => void;
   onCancel: () => void;
 }) {
-  const sent = reply.reply_status === 'sent';
   return (
-    <div className="brief-reply">
-      <span
-        className="mail-dot"
-        style={{ '--c': reply.urgency === 'urgente' ? '#B5453A' : '#9CA3AF' } as CSSProperties}
-        aria-hidden
-      />
-      <span className="col min-w-0 grow gap-0.5">
-        <b className="truncate">
-          {senderName(reply)}
-          {reply.clients && ` · ${reply.clients.name}`}
-        </b>
-        <span className="hint truncate">
-          {reply.summary ?? reply.subject}
-          {reply.reply_status === 'postponed' && ' · tu as dit « plus tard »'}
-        </span>
-      </span>
-      {sent ? (
-        <span className="brief-sent">
-          <Check className="size-3.5" /> Envoyée à{' '}
-          {TIME.format(new Date(reply.reply_sent_at ?? reply.received_at))}
-        </span>
-      ) : counting ? (
-        <button type="button" className="brief-btn" onClick={onCancel}>
-          Annuler l’envoi
-        </button>
-      ) : (
-        <span className="row gap-2">
+    <div className="brief-chips" role="group" aria-label="Réponses préparées">
+      {replies.map((reply) =>
+        reply.reply_status === 'sent' ? (
+          <span key={reply.id} className="brief-sent">
+            <Check className="size-3.5" /> Envoyée à{' '}
+            {TIME.format(new Date(reply.reply_sent_at ?? reply.received_at))} · {senderName(reply)}
+          </span>
+        ) : countdown === reply.id ? (
+          <button key={reply.id} type="button" className="brief-chip" onClick={onCancel}>
+            Annuler l’envoi à {senderName(reply)}
+          </button>
+        ) : (
           <button
+            key={reply.id}
             type="button"
-            className="brief-btn"
-            onClick={onOpen}
+            className={cn('brief-chip', reply.urgency === 'urgente' && 'urgent')}
             aria-label={`Relire la réponse à ${senderName(reply)}`}
+            title={reply.summary ?? reply.subject}
+            onClick={() => onOpen(reply.id)}
           >
-            <Eye className="size-3.5" /> Relire
+            <Mail className="size-3.5" /> {reply.reply_status === 'postponed' ? 'Plus tard' : 'Relire'} ·{' '}
+            {senderName(reply)}
           </button>
-          <button
-            type="button"
-            className="brief-btn go"
-            onClick={onSend}
-            aria-label={`Envoyer la réponse à ${senderName(reply)}`}
-          >
-            <Send className="size-3.5" /> Envoyer
-          </button>
-        </span>
+        ),
       )}
     </div>
   );

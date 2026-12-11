@@ -192,6 +192,12 @@ const setup = (role: Profile['role'] = 'direction') => {
   });
 };
 
+/** Nouvelle conversation, puis une question proposée. */
+const askSuggestion = async (question: string | undefined) => {
+  await userEvent.click(await screen.findByRole('button', { name: 'Nouvelle conversation' }));
+  await userEvent.click(screen.getByRole('button', { name: question }));
+};
+
 describe('Agent Direction', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -216,7 +222,7 @@ describe('Agent Direction', () => {
 
     await screen.findByRole('region', { name: 'Point du jour' });
     await waitFor(() => expect(screen.getByTestId('orbe')).toHaveTextContent('idle'));
-    await userEvent.click(screen.getByRole('button', { name: SUGGESTIONS[0] }));
+    await askSuggestion(SUGGESTIONS[0]);
 
     expect(vi.mocked(askAgent).mock.calls[0]?.[0]).toEqual({
       conversationId: undefined,
@@ -247,7 +253,7 @@ describe('Agent Direction', () => {
     );
   });
 
-  it('conversation reprise depuis l’historique, échanges précédents dépliables', async () => {
+  it('conversation reprise depuis le bandeau, tous ses échanges affichés', async () => {
     vi.mocked(fetchConversations).mockResolvedValue([
       { id: 'c1', title: 'CA du mois ?', updated_at: '2026-10-06T09:00:00Z' },
     ]);
@@ -257,13 +263,13 @@ describe('Agent Direction', () => {
     ]);
     setup();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Historique' }));
-    const history = screen.getByRole('complementary', { name: 'Conversations' });
-    await userEvent.click(await within(history).findByRole('button', { name: /^CA du mois/ }));
+    const rail = await screen.findByRole('complementary', { name: 'Discussions' });
+    const conversation = await within(rail).findByRole('button', { name: /^CA du mois/ });
+    await userEvent.click(conversation);
     expect(await screen.findByText(turn().answer)).toBeInTheDocument();
-    expect(screen.queryByText('Premier échange.')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Voir les échanges précédents (1)' }));
     expect(screen.getByText('Premier échange.')).toBeInTheDocument();
+    expect(conversation).toHaveAttribute('aria-current', 'true');
+    expect(screen.queryByRole('region', { name: 'Point du jour' })).toBeNull();
   });
 
   it('réponses en silence : rien n’est lu et le choix est gardé', async () => {
@@ -273,7 +279,6 @@ describe('Agent Direction', () => {
     expect(stopSpeaking).toHaveBeenCalled();
     expect(localStorage.getItem('rts-assistant-voix')).toBe('off');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Écrire la question' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Question à l’agent' }), 'Et hier ?{Enter}');
     await waitFor(() => expect(askAgent).toHaveBeenCalled());
     expect(speak).not.toHaveBeenCalled();
@@ -282,7 +287,7 @@ describe('Agent Direction', () => {
   it('agent désactivé : message, lien vers les réglages, question gardée', async () => {
     vi.mocked(askAgent).mockRejectedValue(new Error('Assistant désactivé dans les réglages'));
     setup();
-    await userEvent.click(await screen.findByRole('button', { name: 'Écrire la question' }));
+    await screen.findByRole('textbox', { name: 'Question à l’agent' });
     await userEvent.type(screen.getByRole('textbox', { name: 'Question à l’agent' }), 'CA ?{Enter}');
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Assistant désactivé dans les réglages');
@@ -293,17 +298,52 @@ describe('Agent Direction', () => {
     );
   });
 
-  it('conversation effacée depuis l’historique', async () => {
+  it('conversation effacée depuis le bandeau', async () => {
     vi.mocked(fetchConversations).mockResolvedValue([
       { id: 'c1', title: 'CA du mois ?', updated_at: '2026-10-06T09:00:00Z' },
     ]);
     vi.mocked(deleteConversation).mockResolvedValue();
     setup();
-    await userEvent.click(await screen.findByRole('button', { name: 'Historique' }));
     await userEvent.click(
       await screen.findByRole('button', { name: 'Effacer la conversation « CA du mois ? »' }),
     );
     await waitFor(() => expect(deleteConversation).toHaveBeenCalledWith('c1', expect.anything()));
+  });
+
+  it('discussion retrouvée par son titre, sans les accents', async () => {
+    vi.mocked(fetchConversations).mockResolvedValue([
+      { id: 'c1', title: 'Contrôles à échéance', updated_at: new Date().toISOString() },
+      { id: 'c2', title: 'CA du mois ?', updated_at: new Date().toISOString() },
+    ]);
+    setup();
+    const rail = await screen.findByRole('complementary', { name: 'Discussions' });
+    const today = await within(rail).findByRole('region', { name: 'Aujourd’hui' });
+    expect(within(today).getAllByRole('listitem')).toHaveLength(2);
+    const search = within(rail).getByRole('searchbox', { name: 'Rechercher une discussion' });
+    await userEvent.type(search, 'controles a ech');
+    expect(within(rail).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(rail).getByText('Contrôles à échéance')).toBeInTheDocument();
+    await userEvent.type(search, 'zzz');
+    expect(within(rail).getByText(/Aucune discussion avec/)).toBeInTheDocument();
+  });
+
+  it('bandeau replié : icônes seules, choix gardé à la visite suivante', async () => {
+    const { unmount } = setup();
+    await userEvent.click(await screen.findByRole('button', { name: 'Replier le bandeau' }));
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Nouvelle conversation' })).toBeInTheDocument();
+    unmount();
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir le bandeau' }));
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+  });
+
+  it('nouvelle conversation : point du jour proposé avec ses urgences', async () => {
+    setup();
+    await screen.findByText(/Transports Moreau/);
+    await userEvent.click(screen.getByRole('button', { name: 'Nouvelle conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Point du jour prêt · 1 urgence' }));
+    expect(await screen.findByRole('region', { name: 'Point du jour' })).toBeInTheDocument();
   });
 
   it('dictée indisponible : micro grisé, saisie au clavier affichée', async () => {
@@ -326,15 +366,15 @@ describe('Agent Direction', () => {
     await endSpeech();
     // Après l'écoute : le point reste affiché, on peut le réécouter
     expect(await within(card).findByRole('button', { name: 'Réécouter' })).toBeInTheDocument();
-    expect(within(card).getByText(/Le point reste ici toute la journée/)).toBeInTheDocument();
-    expect(within(card).getByText(BRIEFING.phrases[0]?.texte ?? '')).toBeInTheDocument();
+    expect(within(card).getAllByRole('listitem')[0]).toHaveTextContent(BRIEFING.phrases[0]?.texte ?? '');
+    expect(within(card).getByText('4 380 euros').tagName).toBe('B');
     expect(within(card).getByText('Paiements')).toHaveClass('urgent');
   });
 
   it('point du jour refait avec les données du moment', async () => {
     setup();
     const card = await screen.findByRole('region', { name: 'Point du jour' });
-    expect(await within(card).findByText(/Transports Moreau doit 4 380 euros/)).toBeInTheDocument();
+    expect(await within(card).findByText(/Transports Moreau doit/)).toBeInTheDocument();
     expect(within(card).getByText('Sources : factures impayées, atelier du jour')).toBeInTheDocument();
     expect(fetchBriefing).toHaveBeenCalledWith();
     vi.mocked(fetchBriefing).mockResolvedValue({
@@ -385,7 +425,7 @@ describe('Agent Direction', () => {
     let arrive: (replies: PreparedReply[]) => void = () => undefined;
     vi.mocked(fetchPreparedReplies).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
     setup();
-    await screen.findByText(BRIEFING.phrases[0]!.texte);
+    await screen.findByText(/Transports Moreau doit/);
     expect(speak).not.toHaveBeenCalled();
     act(() => arrive([REPLY]));
     await waitFor(() => expect(lastSpoken()).toBe(BRIEFING.phrases[0]?.texte));
@@ -429,8 +469,7 @@ describe('Agent Direction', () => {
     setup();
     const card = await screen.findByRole('region', { name: 'Point du jour' });
     expect(await within(card).findByText(/Envoyée à/)).toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: /Envoyer la réponse/ })).toBeNull();
-    expect(within(card).getByText('1 envoyée sur 1')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /Relire la réponse/ })).toBeNull();
   });
 
   it('point du jour masqué pendant une conversation, revenu avec une nouvelle conversation', async () => {
@@ -438,7 +477,7 @@ describe('Agent Direction', () => {
     vi.mocked(fetchTurns).mockResolvedValue([turn()]);
     setup();
     await screen.findByText(/Transports Moreau/);
-    await userEvent.click(screen.getByRole('button', { name: SUGGESTIONS[0] }));
+    await askSuggestion(SUGGESTIONS[0]);
     expect(await screen.findByText(turn().answer)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Point du jour' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Point du jour' }));
@@ -451,7 +490,7 @@ describe('Agent Direction', () => {
     vi.mocked(fetchTurns).mockResolvedValue([turn()]);
     setup();
     await screen.findByText(/Transports Moreau/);
-    await userEvent.click(screen.getByRole('button', { name: SUGGESTIONS[0] }));
+    await askSuggestion(SUGGESTIONS[0]);
     expect(await screen.findByText(turn().answer)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Nouvelle conversation' }));
@@ -472,7 +511,7 @@ describe('Agent Direction', () => {
       await within(card).findByText('Point du jour indisponible : Assistant pas encore configuré'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('button', { name: SUGGESTIONS[0] })).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: 'Question à l’agent' })).toBeEnabled();
   });
 
   it('mails à traiter comptés, lien vers la liste des mails reçus', async () => {
@@ -484,6 +523,7 @@ describe('Agent Direction', () => {
 
   it('réception : questions sans chiffre d’affaires, mails reçus accessibles', async () => {
     setup('reception');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouvelle conversation' }));
     expect(await screen.findByRole('button', { name: RECEPTION_SUGGESTIONS[3] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SUGGESTIONS[0] })).toBeNull();
     expect(screen.getByRole('link', { name: /Mails reçus/ })).toHaveAttribute(

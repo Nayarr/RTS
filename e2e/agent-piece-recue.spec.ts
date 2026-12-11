@@ -61,7 +61,6 @@ test('agent : « la pièce de l’OR est arrivée », passée « Reçue » seule
 
   await loginAs(page, 'direction@rts.local');
   await page.goto('/agent-direction');
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   await page.getByLabel('Question à l’agent').fill(`La pièce disque de frein de l’OR ${number} est arrivée`);
   await page.getByRole('button', { name: 'Envoyer la question' }).click();
 

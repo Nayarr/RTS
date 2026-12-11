@@ -218,7 +218,9 @@ test('réponse relue : envoi annulé pendant 5 secondes, puis remise à plus tar
 
   await mail.getByRole('button', { name: 'Plus tard' }).click();
   await expect.poll(() => postponed).toEqual([{ p_id: REPLY_ID }]);
-  await expect(page.getByText('tu as dit « plus tard »', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Relire la réponse à Paul Fontaine' })).toContainText(
+    'Plus tard · Paul Fontaine',
+  );
 });
 
 test('bouton « Point du jour » : retour au point depuis une conversation', async ({ page }) => {
@@ -228,16 +230,21 @@ test('bouton « Point du jour » : retour au point depuis une conversation', asy
   await page.goto('/agent-direction');
   const point = page.getByRole('region', { name: 'Point du jour' });
   await expect(point.getByText('Sept OR en cours.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Point du jour' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Point du jour', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   const question = page.getByRole('textbox', { name: 'Question à l’agent' });
   await question.fill('Combien de rendez-vous demain ?');
   await question.press('Enter');
   await expect(page.getByText(ANSWER)).toBeVisible();
   await expect(point).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Point du jour' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Point du jour', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
 
-  await page.getByRole('button', { name: 'Point du jour' }).click();
+  await page.getByRole('button', { name: 'Point du jour', exact: true }).click();
   await expect(point.getByText('Sept OR en cours.')).toBeVisible();
 });

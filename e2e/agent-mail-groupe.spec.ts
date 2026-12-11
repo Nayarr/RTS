@@ -59,7 +59,6 @@ test('agent : mail groupé aux clients relu, un destinataire retiré, envoyé en
 
   await loginAs(page, 'direction@rts.local');
   await page.goto('/agent-direction');
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   await page
     .getByLabel('Question à l’agent')
     .fill('Envoie à tous mes clients qu’on vend la machine de parallélisme');

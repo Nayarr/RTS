@@ -117,3 +117,21 @@ export function saveListened(at: Date) {
     // stockage indisponible (navigation privée) : le point repartira à la prochaine ouverture
   }
 }
+
+// « 27 120 euros », « 35 factures » : un nombre isolé (ni plaque, ni numéro d'OR) suivi de ce qu'il
+// compte, ou un compte écrit en lettres en tête de phrase (« Trois pièces »).
+const KEY_FIGURE =
+  /(?<![\p{L}\d-])\d+(?:[ \u00a0\u202f]\d{3})*(?:,\d+)?[ \u00a0\u202f]?(?:euros?|€|%|factures?|devis|OR|mails?|véhicules?|pièces?|locations?|contrôles?|rendez-vous)(?![\p{L}\d-])|^(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt) \p{L}+/giu;
+
+/** Phrase découpée pour l'affichage : les chiffres importants sont à mettre en gras. */
+export function phraseParts(text: string): { text: string; strong: boolean }[] {
+  const parts: { text: string; strong: boolean }[] = [];
+  let from = 0;
+  for (const match of text.matchAll(KEY_FIGURE)) {
+    if (match.index > from) parts.push({ text: text.slice(from, match.index), strong: false });
+    parts.push({ text: match[0], strong: true });
+    from = match.index + match[0].length;
+  }
+  if (from < text.length) parts.push({ text: text.slice(from), strong: false });
+  return parts;
+}

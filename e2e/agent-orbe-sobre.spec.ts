@@ -82,7 +82,6 @@ test('orbe sobre : rond calme au repos, arc pendant la recherche, ondes pendant 
   await expect(orb.locator('canvas')).toHaveCount(0);
   expect(await animation(orb.locator('.orb-wave').first())).toBe('none');
 
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   const question = page.getByRole('textbox', { name: 'Question à l’agent' });
   await question.fill('Combien d’OR terminés ?');
   await question.press('Enter');
