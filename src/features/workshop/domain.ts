@@ -16,9 +16,9 @@ export const TIME_OPTIONS = [
   '12h+',
 ];
 
-/** Contrôle d'extincteur : 0,3 h proposé en plus. */
+/** Extincteur ou étiquettes angles morts : 0,3 h proposé en plus. */
 export const EXTINGUISHER_TIME = '0.3h';
-export const isExtinguisherLine = (description: string) => /extincteur/i.test(description);
+export const isExtinguisherLine = (description: string) => /extincteur|angles?\s+morts?/i.test(description);
 
 /** Valeur du sélecteur ↔ colonnes estimated_hours / estimate_is_minimum. */
 export function timeOptionValue(hours: number | null, isMinimum: boolean): string {

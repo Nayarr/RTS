@@ -9067,6 +9067,7 @@ export type Database = {
       is_office: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_public_holiday: { Args: { p_day: string }; Returns: boolean };
       is_sav_repair_order: { Args: { p_repair_order_id: string }; Returns: boolean };
+      is_short_replacement: { Args: { p_description: string }; Returns: boolean };
       is_signature_kiosk: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_system_context: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_tailgate_check_line: { Args: { p_description: string; p_package_id: string }; Returns: boolean };
