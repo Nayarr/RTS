@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes } from '@/test/render';
-import { fetchMonthlyStatistics, fetchTreasury, type MonthlyStatistics, type TreasuryOverview } from './api';
+import { fetchPeriodStatistics, fetchTreasury, type PeriodStatistics, type TreasuryOverview } from './api';
 import {
   barPercent,
   compactAmount,
@@ -16,13 +16,14 @@ import { StatisticsPage } from './StatisticsPage';
 import { TreasuryPage } from './TreasuryPage';
 
 vi.mock('./api', () => ({
-  fetchMonthlyStatistics: vi.fn(),
+  fetchPeriodStatistics: vi.fn(),
   fetchTreasury: vi.fn(),
   fetchLaborRevenue: vi.fn().mockResolvedValue([]),
+  fetchPeriodDocuments: vi.fn().mockResolvedValue([]),
 }));
 
-const month = (value: string, overrides: Partial<MonthlyStatistics> = {}): MonthlyStatistics => ({
-  month: value,
+const month = (value: string, overrides: Partial<PeriodStatistics> = {}): PeriodStatistics => ({
+  bucket: value,
   invoice_count: 0,
   labor_ht: 0,
   parts_ht: 0,
@@ -50,7 +51,7 @@ const treasury: TreasuryOverview = {
 };
 
 beforeEach(() => {
-  vi.mocked(fetchMonthlyStatistics).mockResolvedValue([
+  vi.mocked(fetchPeriodStatistics).mockResolvedValue([
     month('2026-08-01', {
       invoice_count: 4,
       labor_ht: 3000,
@@ -88,27 +89,27 @@ describe('pilotage : règles', () => {
 describe('pilotage : écrans', () => {
   it('statistiques : graphique et tableau du plus récent au plus ancien', async () => {
     renderRoutes([{ path: '/pilotage/statistiques', element: <StatisticsPage /> }], {
-      initialPath: '/pilotage/statistiques',
+      initialPath: '/pilotage/statistiques?vue=annee&jour=2026-09-15',
     });
-    expect(await screen.findByRole('figure', { name: 'Chiffre d’affaires HT par mois' })).toHaveTextContent(
-      '4,2k',
-    );
+    expect(
+      await screen.findByRole('figure', { name: 'Chiffre d’affaires HT par mois · 2026' }),
+    ).toHaveTextContent('4,2k');
     const rows = screen.getAllByRole('row').slice(1);
-    expect(rows[0]).toHaveTextContent(/sept\. 26\s*1\s*600\s€\s*400\s€\s*150\s€\s*−100\s€\s*900\s€/);
-    expect(rows[1]).toHaveTextContent(/août 26\s*4\s*3\s000\s€\s*1\s200\s€\s*350\s€\s*-\s*4\s200\s€/);
+    expect(rows[0]).toHaveTextContent(/septembre 2026\s*1\s*600\s€\s*400\s€\s*150\s€\s*−100\s€\s*900\s€/);
+    expect(rows[1]).toHaveTextContent(/août 2026\s*4\s*3\s000\s€\s*1\s200\s€\s*350\s€\s*-\s*4\s200\s€/);
     expect(screen.getByRole('link', { name: 'Statistiques' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('statistiques : le survol d’une colonne affiche le détail du mois', async () => {
     const { container } = renderRoutes([{ path: '/pilotage/statistiques', element: <StatisticsPage /> }], {
-      initialPath: '/pilotage/statistiques',
+      initialPath: '/pilotage/statistiques?vue=annee&jour=2026-09-15',
     });
-    await screen.findByRole('figure', { name: 'Chiffre d’affaires HT par mois' });
+    await screen.findByRole('figure', { name: 'Chiffre d’affaires HT par mois · 2026' });
     const column = (key: string) => container.querySelector(`[data-bar="${key}"] rect`)!;
 
     await userEvent.hover(column('2026-09-01'));
     const tip = screen.getByRole('tooltip');
-    expect(within(tip).getByText('Septembre 2026')).toBeInTheDocument();
+    expect(within(tip).getByText('septembre 2026')).toBeInTheDocument();
     expect(tip).toHaveTextContent(/Main d’œuvre \/ forfaits\s*600\s€/);
     expect(tip).toHaveTextContent(/Pièces\s*400\s€/);
     expect(tip).toHaveTextContent(/Marge pièces\s*150\s€/);
@@ -117,10 +118,10 @@ describe('pilotage : écrans', () => {
 
     // Autre colonne : son propre détail (pas d'avoir ce mois-là)
     await userEvent.hover(column('2026-08-01'));
-    expect(screen.getByRole('tooltip')).toHaveTextContent(/Août 2026.*Total HT · 4 factures\s*4\s200\s€/);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/août 2026.*Total HT · 4 factures\s*4\s200\s€/);
     expect(screen.getByRole('tooltip')).not.toHaveTextContent('Avoirs');
 
-    await userEvent.unhover(screen.getByRole('figure', { name: 'Chiffre d’affaires HT par mois' }));
+    await userEvent.unhover(screen.getByRole('figure', { name: 'Chiffre d’affaires HT par mois · 2026' }));
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 

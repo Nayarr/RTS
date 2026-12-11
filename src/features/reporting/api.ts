@@ -1,25 +1,45 @@
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
 
-export type MonthlyStatistics = Database['public']['Functions']['monthly_statistics']['Returns'][number];
+export type PeriodStatistics = Database['public']['Functions']['period_statistics']['Returns'][number];
 
-/** Chiffre d'affaires HT des 12 derniers mois, du plus ancien au plus récent. */
-export async function fetchMonthlyStatistics(): Promise<MonthlyStatistics[]> {
-  const { data, error } = await supabase.rpc('monthly_statistics');
+/** Du premier jour (inclus) au dernier (exclu), jours de Paris. */
+interface StatisticsRange {
+  from: string;
+  to: string;
+}
+
+/** Chiffre d'affaires HT de la période, par jour ou par mois (lignes à 0 comprises), dans l'ordre. */
+export async function fetchPeriodStatistics(
+  { from, to }: StatisticsRange,
+  step: 'day' | 'month',
+): Promise<PeriodStatistics[]> {
+  const { data, error } = await supabase.rpc('period_statistics', { p_from: from, p_to: to, p_step: step });
   if (error) throw error;
   return data;
 }
 
-type LaborRevenueRow = Database['public']['Functions']['labor_revenue_by_category']['Returns'][number];
+type LaborRevenueRow = Database['public']['Functions']['period_labor_revenue']['Returns'][number];
 
 /** CA d'un taux horaire : catégorie de base, ou vide pour un type ajouté dans les Réglages. */
 export type LaborRevenue = Omit<LaborRevenueRow, 'category'> & {
   category: LaborRevenueRow['category'] | null;
 };
 
-/** CA HT de la main d'œuvre par taux horaire (PL, VUL… puis types ajoutés) sur les 12 derniers mois. */
-export async function fetchLaborRevenue(): Promise<LaborRevenue[]> {
-  const { data, error } = await supabase.rpc('labor_revenue_by_category');
+/** CA HT de la main d'œuvre par taux horaire (PL, VUL… puis types ajoutés) sur la période. */
+export async function fetchLaborRevenue({ from, to }: StatisticsRange): Promise<LaborRevenue[]> {
+  const { data, error } = await supabase.rpc('period_labor_revenue', { p_from: from, p_to: to });
+  if (error) throw error;
+  return data;
+}
+
+type PeriodDocumentRow = Database['public']['Functions']['period_documents']['Returns'][number];
+
+/** Facture ou avoir de la période ; client absent possible (les types générés ne le disent pas). */
+export type PeriodDocument = Omit<PeriodDocumentRow, 'client_name'> & { client_name: string | null };
+
+export async function fetchPeriodDocuments({ from, to }: StatisticsRange): Promise<PeriodDocument[]> {
+  const { data, error } = await supabase.rpc('period_documents', { p_from: from, p_to: to });
   if (error) throw error;
   return data;
 }

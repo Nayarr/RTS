@@ -18,7 +18,7 @@ import type * as MonthlyReportPdf from './monthly-report-pdf';
 import { StatisticsPage } from './StatisticsPage';
 
 vi.mock('./api', () => ({
-  fetchMonthlyStatistics: vi.fn().mockResolvedValue([]),
+  fetchPeriodStatistics: vi.fn().mockResolvedValue([]),
   fetchLaborRevenue: vi.fn().mockResolvedValue([]),
   fetchMonthlyReport: vi.fn(),
   fetchProfitability: vi.fn(),

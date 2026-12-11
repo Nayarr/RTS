@@ -67,9 +67,8 @@ test('la direction consulte les statistiques et la trésorerie', async ({ page }
   await loginAs(page, 'direction@rts.local');
   await goTo(page, 'Pilotage', 'Statistiques');
   await expect(page).toHaveURL(/\/pilotage\/statistiques$/);
-  await expect(page.getByRole('figure', { name: 'Chiffre d’affaires HT par mois' })).toBeVisible();
-  // 12 mois + l'en-tête ; le mois en cours a au moins une facture
-  await expect(page.getByRole('row')).toHaveCount(13);
+  // Par défaut : le mois en cours, par jour ; le plus récent en tête, avec au moins la facture du test
+  await expect(page.getByRole('figure', { name: /^Chiffre d’affaires HT par jour · / })).toBeVisible();
   await expect(page.getByRole('row').nth(1).getByRole('cell').nth(1)).not.toHaveText('0');
 
   await page.getByRole('main').getByRole('link', { name: 'Trésorerie' }).click();
