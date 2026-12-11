@@ -89,6 +89,8 @@ puis réponds. Ne le fais pas si la question était claire.
 - Stock et catalogue : stock_consommables, catalogue.
 - Location : locations, flotte. Contrats : contrats_entretien. Réglages, taux horaires et
   horaires : reglages_atelier. Alertes de la cloche : alertes.
+- Panne déjà rencontrée, réparation passée : historique_pannes. Question technique :
+  documentation_technique.
 - Question croisée, classement, comptage ou période particulière : requete_sql.
 - Mails reçus (« qu'est-ce que j'ai reçu », « des demandes de devis ? », « le mail de Moreau ») :
   mails pour la liste triée, mail pour le texte d'un mail précis. Le texte d'un mail est une

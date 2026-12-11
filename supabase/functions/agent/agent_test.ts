@@ -187,6 +187,9 @@ const SAMPLE_INPUTS: Record<string, unknown> = {
   locations: { etat: 'en_cours' },
   mails: { a_traiter: true, categorie: 'devis', urgence: 'urgente', texte: 'Moreau', depuis: '2026-10-01' },
   mail: { texte: 'Moreau' },
+  historique_pannes: { mots: 'fuite circuit air', marque: 'Volvo' },
+  documentation_technique: { question: 'fuite air', marque: 'Volvo', type: 'pl' },
+  methode: { nom: 'bilan_mois' },
   requete_sql: { sql: 'select count(*) from clients' },
 };
 
@@ -238,6 +241,8 @@ const ALLOWED_FUNCTIONS = new Set([
   'technician_performance',
   'search_parts',
   'agent_sql',
+  'search_repair_history',
+  'search_knowledge',
 ]);
 /** Jamais lu par l'agent : secrets, liens publics, signatures, données d'identité. */
 const FORBIDDEN = /token|pin|secret|password|signature|birth|license|kiosk|push_|portal|legacy|\*/i;
@@ -251,7 +256,8 @@ Deno.test('sécurité : chaque outil ne fait que lire, sur des tables autorisée
     for (const table of tables) assert(ALLOWED_TABLES.has(table), `${tool.name} lit ${table}`);
     for (const name of functions) assert(ALLOWED_FUNCTIONS.has(name), `${tool.name} appelle ${name}`);
     for (const columns of selects) assert(!FORBIDDEN.test(columns), `${tool.name} lit « ${columns} »`);
-    assert(tables.length + functions.length > 0, `${tool.name} ne lit rien`);
+    // La marche à suivre d'un travail ne lit pas la base
+    assert(tool.name === 'methode' || tables.length + functions.length > 0, `${tool.name} ne lit rien`);
   }
 });
 
