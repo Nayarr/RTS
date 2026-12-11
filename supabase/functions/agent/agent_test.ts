@@ -21,7 +21,7 @@ import {
   nextDay,
   parseBriefing,
 } from './briefing.ts';
-import { compact, docNumber, like, plateKey, runTool, TOOL_DEFINITIONS, TOOLS } from './tools.ts';
+import { compact, docNumber, like, plateKey, runTool, sqlResult, TOOL_DEFINITIONS, TOOLS } from './tools.ts';
 
 /** Faux client : enregistre les appels de fonctions de la base et renvoie une réponse fixe. */
 function fakeDb(data: unknown = { ok: true }, error: { message: string } | null = null) {
@@ -187,6 +187,7 @@ const SAMPLE_INPUTS: Record<string, unknown> = {
   locations: { etat: 'en_cours' },
   mails: { a_traiter: true, categorie: 'devis', urgence: 'urgente', texte: 'Moreau', depuis: '2026-10-01' },
   mail: { texte: 'Moreau' },
+  requete_sql: { sql: 'select count(*) from clients' },
 };
 
 /** Tables, vues et fonctions que l'agent a le droit de lire. */
@@ -236,6 +237,7 @@ const ALLOWED_FUNCTIONS = new Set([
   'global_search',
   'technician_performance',
   'search_parts',
+  'agent_sql',
 ]);
 /** Jamais lu par l'agent : secrets, liens publics, signatures, données d'identité. */
 const FORBIDDEN = /token|pin|secret|password|signature|birth|license|kiosk|push_|portal|legacy|\*/i;
@@ -483,4 +485,33 @@ Deno.test('réception : point du jour sans les chiffres du mois, avec les mails 
   assert(!tools.includes('chiffres_du_mois'));
   assert(!asked.includes('monthly_report'));
   assert(asked.includes('inbox_emails'));
+});
+
+Deno.test('recherche libre : requête transmise telle quelle, erreur de la base rendue à l’assistant', async () => {
+  const { db, calls } = fakeDb([{ nom: 'Leroy', ca: 1200 }]);
+  const sql = "select nom from clients where nom ilike '%leroy%'";
+  assertEquals(JSON.parse((await runTool(db, 'requete_sql', { sql })).content), {
+    nombre: 1,
+    lignes: [{ nom: 'Leroy', ca: 1200 }],
+  });
+  assertEquals(calls, [{ name: 'agent_sql', args: { p_sql: sql } }]);
+  const refused = fakeDb(null, { message: 'column "nome" does not exist' });
+  const result = await runTool(refused.db, 'requete_sql', { sql: 'select nome from clients' });
+  assert(result.is_error);
+  assertStringIncludes(result.content, 'nome');
+});
+
+Deno.test('recherche libre : résultat trop long coupé et signalé, jamais en silence', () => {
+  const many = sqlResult(Array.from({ length: 201 }, (_, n) => ({ n })));
+  assertEquals(many.nombre, 200);
+  assertStringIncludes(String(many.incomplet), 'coupé');
+  const wide = sqlResult(Array.from({ length: 50 }, () => ({ texte: 'x'.repeat(1000) })));
+  assert(Number(wide.nombre) < 50);
+  assert('incomplet' in wide);
+  assert(!('incomplet' in sqlResult([{ n: 1 }])));
+});
+
+Deno.test('recherche libre : direction seulement', () => {
+  assert(toolAllowed('requete_sql', true));
+  assert(!toolAllowed('requete_sql', false));
 });

@@ -48,7 +48,9 @@ const DAILY_LIMIT = 60;
 /** Au-delà, la conversation devient longue (et chère à relire) : on en commence une nouvelle. */
 const MAX_TURNS_PER_CONVERSATION = 30;
 /** Allers-retours avec les outils pour une seule question. */
-const MAX_STEPS = 8;
+const MAX_STEPS = 12;
+/** Réflexion pour une question : assez pour croiser des données et corriger une requête. */
+const EFFORT = 'medium';
 
 /** Points du jour faits par personne et par jour (le premier plus les actualisations). */
 const BRIEFINGS_PER_DAY = 6;
@@ -239,7 +241,7 @@ export default {
           ],
           cache_control: { type: 'ephemeral' },
           tools,
-          output_config: { effort: 'low' },
+          output_config: { effort: EFFORT },
           messages,
         });
         usage.input += response.usage.input_tokens;
