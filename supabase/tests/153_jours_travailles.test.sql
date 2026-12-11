@@ -29,7 +29,7 @@ select is(public.technician_scheduled('10000000-0000-0000-0000-0000000000b1', '2
 select results_eq(
   $$ select public.technician_scheduled('10000000-0000-0000-0000-000000000c53', d),
             public.technician_scheduled('10000000-0000-0000-0000-000000000d53', d)
-     from unnest(array['2026-11-04', '2026-11-11', '2026-11-18', '2026-10-28']::date[]) d $$,
+     from unnest(array['2026-11-04', '2026-11-12', '2026-11-18', '2026-10-28']::date[]) d $$,
   $$ values (true, false), (false, true), (true, false), (false, true) $$,
   'Alternants : semaine A puis semaine B, une sur deux (avant le lundi de référence aussi)');
 
@@ -68,6 +68,11 @@ select results_eq(
 -- Jours travaillés de la période pour la page Pointages et le relevé (fiches créées avant la période)
 reset role;
 update public.technicians set created_at = '2026-01-05' where id = '10000000-0000-0000-0000-0000000000a1';
+-- Premier badgeage avant la période : la fiche se sert de la borne
+set local session_replication_role = replica;
+insert into public.clock_events (technician_id, event_type, occurred_at, work_date, source) values
+  ('10000000-0000-0000-0000-0000000000a1', 'in', '2026-11-02 08:58+01', '2026-11-02', 'kiosk');
+set local session_replication_role = origin;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 select results_eq(
   $$ select scheduled, clock_required from public.technician_schedule('2026-11-13', '2026-11-14')
