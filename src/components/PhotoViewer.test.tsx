@@ -1,8 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fileSlug, photoFileName, wrapIndex, type ViewerPhoto } from './photo-viewer';
 import { PhotoViewer } from './PhotoViewer';
+import { fetchFileUrls } from '@/features/files/api';
+
+vi.mock('@/features/files/api', () => ({ fetchFileUrls: vi.fn() }));
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 const photos: ViewerPhoto[] = [
   { id: 'a', url: 'https://r2/a.jpg', label: 'Face avant', takenAt: '2026-09-30T12:12:00Z', author: 'Mouaz' },
@@ -81,5 +86,59 @@ describe('visionneuse', () => {
     await userEvent.click(screen.getByRole('button', { name: /Télécharger/ }));
     await waitFor(() => expect(click).toHaveBeenCalled());
     expect(fetch).toHaveBeenCalledWith('https://r2/c.jpg', { cache: 'no-store' });
+  });
+
+  describe('lien de l’affichage refusé (cache du navigateur, lien expiré)', () => {
+    const showOne = (fileId?: string) =>
+      render(
+        <PhotoViewer
+          photos={[{ id: 'a', fileId, url: 'https://r2/a.jpg', label: 'Face avant' }]}
+          startIndex={0}
+          plate="FQ-289-FJ"
+          title="Photos"
+          onClose={vi.fn()}
+        />,
+      );
+    const links: { href: string; download: string }[] = [];
+    const spyLinks = () => {
+      links.length = 0;
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        links.push({ href: this.href, download: this.download });
+      });
+    };
+
+    it('lien neuf : la photo est téléchargée sous son nom', async () => {
+      spyLinks();
+      Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:photo'), revokeObjectURL: vi.fn() });
+      vi.mocked(fetchFileUrls).mockResolvedValue({ f1: 'https://r2/neuf.jpg' });
+      vi.spyOn(globalThis, 'fetch')
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockResolvedValueOnce({ ok: true, blob: () => Promise.resolve(new Blob(['jpeg'])) } as Response);
+      showOne('f1');
+      await userEvent.click(screen.getByRole('button', { name: /Télécharger/ }));
+      await waitFor(() =>
+        expect(links).toEqual([{ href: 'blob:photo', download: 'FQ-289-FJ_face-avant.jpg' }]),
+      );
+      expect(fetchFileUrls).toHaveBeenCalledWith(['f1'], 'attachment');
+    });
+
+    it('lecture toujours refusée : le navigateur télécharge lui-même le lien neuf', async () => {
+      spyLinks();
+      vi.mocked(fetchFileUrls).mockResolvedValue({ f1: 'https://r2/neuf.jpg' });
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+      showOne('f1');
+      await userEvent.click(screen.getByRole('button', { name: /Télécharger/ }));
+      await waitFor(() => expect(links).toEqual([{ href: 'https://r2/neuf.jpg', download: '' }]));
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('sans fichier connu : message d’erreur', async () => {
+      spyLinks();
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+      showOne();
+      await userEvent.click(screen.getByRole('button', { name: /Télécharger/ }));
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(links).toEqual([]);
+    });
   });
 });
