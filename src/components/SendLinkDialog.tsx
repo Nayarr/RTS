@@ -4,12 +4,14 @@ import { Copy, Mail, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import { FormField } from '@/components/FormField';
 import { MailComposer } from '@/components/MailComposer';
+import { MailRecipients } from '@/components/MailRecipients';
 import type { PdfFile } from '@/components/PdfPreviewDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { fetchMailSettings, mailSender, mailSettingsKey, type MailCategory } from '@/lib/mail';
+import { useMailRecipients } from '@/lib/use-mail-recipients';
 import { sendLinks, type ContactValues, type SendLinkMessage } from '@/lib/send-links';
 
 interface SendLinkDialogProps {
@@ -36,6 +38,8 @@ interface SendLinkDialogProps {
   attachments?: { label: string; load: () => Promise<PdfFile[]> } | undefined;
   /** Réponse à un mail reçu (Agent Direction) : envoyée dans le fil du client. */
   inboxEmailId?: string | undefined;
+  /** Facture ou relance : les contacts « en copie des factures et relances » sont cochés d'office. */
+  billingCopy?: boolean | undefined;
   onClose: () => void;
 }
 
@@ -63,6 +67,7 @@ export function SendLinkDialog(props: SendLinkDialogProps) {
         onSend={props.onSend}
         attachments={props.attachments}
         inboxEmailId={props.inboxEmailId}
+        billingCopy={props.billingCopy ?? false}
         onClose={props.onClose}
       />
     );
@@ -81,10 +86,13 @@ function MailAppDialog({
   contact: initial,
   onContactSave,
   onSend,
+  billingCopy = false,
   onClose,
 }: SendLinkDialogProps) {
   const [contact, setContact] = useState(initial);
-  const links = sendLinks(message, contact, senderEmail);
+  const recipients = useMailRecipients(contact, billingCopy);
+  const [to = '', ...cc] = recipients.recipients;
+  const links = sendLinks(message, { ...contact, email: to }, senderEmail, cc);
 
   const save = () => {
     if (contact.email.trim() !== initial.email.trim() || contact.phone.trim() !== initial.phone.trim()) {
@@ -97,10 +105,7 @@ function MailAppDialog({
   };
   /** Comme l'ancienne appli : confirmation avant d'ouvrir la messagerie sans adresse du client. */
   const sendByEmailApp = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (
-      !contact.email.trim() &&
-      !window.confirm('Aucun e-mail client renseigné. Ouvrir quand même la messagerie ?')
-    ) {
+    if (!to && !window.confirm('Aucun e-mail client renseigné. Ouvrir quand même la messagerie ?')) {
       event.preventDefault();
       return;
     }
@@ -121,15 +126,23 @@ function MailAppDialog({
           </p>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField
-            id="send-email"
-            label="E-mail du client"
-            type="email"
-            placeholder="contact@client.fr"
-            value={contact.email}
-            onChange={(event) => setContact({ ...contact, email: event.target.value })}
-            onBlur={save}
-          />
+          <div className={recipients.withList ? 'field sm:col-span-2' : 'field'}>
+            <Label htmlFor="send-email">E-mail du client</Label>
+            <MailRecipients
+              state={recipients}
+              billingCopy={billingCopy}
+              mainInput={
+                <Input
+                  id="send-email"
+                  type="email"
+                  placeholder="contact@client.fr"
+                  value={contact.email}
+                  onChange={(event) => setContact({ ...contact, email: event.target.value })}
+                  onBlur={save}
+                />
+              }
+            />
+          </div>
           <FormField
             id="send-phone"
             label="Téléphone du client"

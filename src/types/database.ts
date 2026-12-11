@@ -905,6 +905,7 @@ export type Database = {
           name_key: string | null;
           no_auto_reminders: boolean;
           notes: string | null;
+          other_emails: NonNullable<Json>;
           other_phones: NonNullable<Json>;
           phone: string | null;
           portal_token: string | null;
@@ -939,6 +940,7 @@ export type Database = {
           name_key?: never;
           no_auto_reminders?: boolean;
           notes?: string | null;
+          other_emails?: NonNullable<Json>;
           other_phones?: NonNullable<Json>;
           phone?: string | null;
           portal_token?: string | null;
@@ -973,6 +975,7 @@ export type Database = {
           name_key?: never;
           no_auto_reminders?: boolean;
           notes?: string | null;
+          other_emails?: NonNullable<Json>;
           other_phones?: NonNullable<Json>;
           phone?: string | null;
           portal_token?: string | null;
@@ -7210,6 +7213,7 @@ export type Database = {
           no_auto_reminders: boolean | null;
           notes: string | null;
           orders_count: number | null;
+          other_emails: Json | null;
           other_phones: Json | null;
           overdue_invoices_count: number | null;
           phone: string | null;
@@ -8681,6 +8685,7 @@ export type Database = {
       claim_push_batch: { Args: { p_limit?: number }; Returns: Json };
       clean_task_lines: { Args: { p_text: string }; Returns: string };
       clear_technician_pin: { Args: { p_technician_id: string }; Returns: undefined };
+      client_billing_copies: { Args: { p_client_id: string }; Returns: Json };
       client_message_label: {
         Args: { p_type: Database['public']['Enums']['client_message_type'] };
         Returns: string;
@@ -10089,6 +10094,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      valid_client_emails: { Args: { p_emails: Json }; Returns: boolean };
       valid_client_phones: { Args: { p_phones: Json }; Returns: boolean };
       vehicle_history_for_diagnosis: { Args: { p_repair_order_id: string }; Returns: Json };
       verify_fiscal_journal: { Args: Record<PropertyKey, never>; Returns: Json };

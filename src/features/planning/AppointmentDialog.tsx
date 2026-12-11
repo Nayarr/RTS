@@ -20,7 +20,11 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { fetchClientContact, updateClientContact } from '@/features/documents/client-contact';
+import {
+  fetchClientContact,
+  updateClientContact,
+  type ClientContact,
+} from '@/features/documents/client-contact';
 import { formatPlate, VEHICLE_TYPES } from '@/features/repair-orders/constants';
 import { useActiveTechnicians, useKnownVehicle } from '@/features/repair-orders/hooks';
 import { NewClientFields } from '@/features/repair-orders/NewClientFields';
@@ -127,12 +131,12 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
       fetchSettings(),
       current.client_id
         ? fetchClientContact(current.client_id)
-        : Promise.resolve({ email: null, phone: null }),
+        : Promise.resolve<ClientContact>({ email: null, phone: null }),
     ]);
     setReminder({
       message: appointmentReminderMessage(current, settings.company),
       senderEmail: settings.company.email,
-      contact: { email: contact.email ?? '', phone: contact.phone ?? '' },
+      contact: { email: contact.email ?? '', phone: contact.phone ?? '', others: contact.others },
     });
   }, null);
 

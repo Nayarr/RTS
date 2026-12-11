@@ -43,6 +43,7 @@ import {
   clientFromForm,
   clientSchema,
   clientToForm,
+  MAX_OTHER_EMAILS,
   MAX_OTHER_PHONES,
   type ClientValues,
 } from './domain';
@@ -84,6 +85,7 @@ function ClientView({ detail }: { detail: ClientDetail }) {
     formState: { errors, isDirty },
   } = form;
   const phones = useFieldArray({ control, name: 'other_phones' });
+  const emails = useFieldArray({ control, name: 'other_emails' });
   const individual = useWatch({ control, name: 'kind' }) === 'individual';
   const save = useCustomerMutation(
     (values: ClientValues) => updateClient(client.id, clientFromForm(values, isDirection)),
@@ -252,13 +254,73 @@ function ClientView({ detail }: { detail: ClientDetail }) {
                 {!individual && <CompanyIdFields form={form} idPrefix="client" />}
                 <FormField
                   id="client-email"
-                  label="E-mail"
+                  label="E-mail principal"
                   type="email"
                   placeholder="contact@client.fr"
+                  hint="Reçoit tous les envois : devis, OR, factures, relances."
                   error={errors.email?.message}
                   {...register('email')}
                 />
               </div>
+              <fieldset className="col gap-3">
+                <legend className="lbl mb-1">Autres e-mails de contact</legend>
+                <p className="hint">
+                  Comptabilité, chef d’atelier… On les coche au moment d’envoyer un mail.
+                </p>
+                {emails.fields.map((field, index) => (
+                  <div
+                    key={field.id}
+                    role="group"
+                    aria-label={`Autre e-mail ${index + 1}`}
+                    className="col gap-2"
+                  >
+                    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-start gap-2.5 sm:gap-3.5">
+                      <FormField
+                        id={`client-other-email-label-${index}`}
+                        label="Libellé"
+                        placeholder="Comptabilité"
+                        error={errors.other_emails?.[index]?.label?.message}
+                        {...register(`other_emails.${index}.label`)}
+                      />
+                      <FormField
+                        id={`client-other-email-${index}`}
+                        label="Adresse e-mail"
+                        type="email"
+                        placeholder="compta@client.fr"
+                        error={errors.other_emails?.[index]?.email?.message}
+                        {...register(`other_emails.${index}.email`)}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="mt-[19px]"
+                        aria-label={`Retirer l’autre e-mail ${index + 1}`}
+                        onClick={() => emails.remove(index)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                    <label className="row cursor-pointer gap-2.5 text-[13.5px]">
+                      <input type="checkbox" {...register(`other_emails.${index}.billing_copy`)} />
+                      En copie des factures et relances
+                    </label>
+                  </div>
+                ))}
+                {emails.fields.length < MAX_OTHER_EMAILS && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="self-start"
+                    onClick={() =>
+                      emails.append({ label: '', email: '', billing_copy: false }, { shouldFocus: true })
+                    }
+                  >
+                    <Plus /> Ajouter un e-mail
+                  </Button>
+                )}
+              </fieldset>
               <fieldset className="col gap-3">
                 <legend className="lbl mb-2.5">Téléphones</legend>
                 <div className="grid gap-3.5 sm:grid-cols-2">

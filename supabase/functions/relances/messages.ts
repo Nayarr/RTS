@@ -15,6 +15,8 @@ export interface ReminderItem {
   client_id: string;
   client_name: string;
   to: string;
+  /** Contacts du client en copie des factures et relances. */
+  cc?: string[];
   /** 1 : cordiale ; 2 : ferme ; 3 : dernier rappel. */
   level: 1 | 2 | 3;
   balance: number;

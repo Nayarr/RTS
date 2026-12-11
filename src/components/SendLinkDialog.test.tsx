@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchMailSettings, sendMail, type MailSettings } from '@/lib/mail';
+import type { EmailContact } from '@/lib/send-links';
 import { SendLinkDialog } from './SendLinkDialog';
 
 vi.mock('@/lib/mail', async (importOriginal) => ({
@@ -35,11 +36,15 @@ const renderDialog = (
     attachments,
     onClose = vi.fn(),
     link,
+    others,
+    billingCopy,
   }: {
     onSend?: (channel: 'email' | 'sms', contact: { email: string; phone: string }, id?: string) => void;
     attachments?: () => Promise<(typeof PDF)[]>;
     onClose?: () => void;
     link?: string;
+    others?: EmailContact[];
+    billingCopy?: boolean;
   } = {},
 ) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -53,11 +58,12 @@ const renderDialog = (
         message={link ? INVOICE : { subject: 'Véhicule prêt', body: 'Bonjour', sms: 'Bonjour' }}
         senderEmail="atelier@rapidtruckservice.fr"
         mailCategory="billing"
-        contact={{ email, phone: '' }}
+        contact={{ email, phone: '', others }}
         onContactSave={vi.fn()}
         onSend={onSend}
         attachments={attachments && { label: 'la facture F00012 (PDF)', load: attachments }}
         onClose={onClose}
+        billingCopy={billingCopy}
       />
     </QueryClientProvider>,
   );
@@ -212,5 +218,73 @@ describe('envoi par l’appli : aperçu et texte modifiable', () => {
     expect(screen.getByText('Renseigne l’e-mail du client pour l’envoyer.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Envoyer par SMS/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Copier le lien/ })).toBeNull();
+  });
+});
+
+describe('autres e-mails de contact du client', () => {
+  const OTHERS: EmailContact[] = [
+    { label: 'Comptabilité', email: 'compta@client.fr', billing_copy: true },
+    { label: 'Chef d’atelier', email: 'atelier@client.fr', billing_copy: false },
+  ];
+  const enabled = () =>
+    vi
+      .mocked(fetchMailSettings)
+      .mockResolvedValue(settings({ enabled: true, domain: 'rapidtruckservice.fr' }));
+
+  it('facture : la compta est cochée d’office et reçoit le mail en copie', async () => {
+    enabled();
+    vi.mocked(sendMail).mockResolvedValue({ id: 're_1' });
+    renderDialog('contact@client.fr', { link: LINK, others: OTHERS, billingCopy: true });
+    await screen.findByRole('region', { name: 'Aperçu de l’e-mail' });
+    const list = screen.getByRole('list', { name: 'Destinataires' });
+    expect(within(list).getByRole('checkbox', { name: /compta@client\.fr/ })).toBeChecked();
+    expect(within(list).getByRole('checkbox', { name: /atelier@client\.fr/ })).not.toBeChecked();
+    expect(screen.getByText(/Cc compta@client\.fr/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer à 2 destinataires' }));
+    await waitFor(() => expect(sendMail).toHaveBeenCalled());
+    expect(vi.mocked(sendMail).mock.calls[0]?.[0]).toMatchObject({
+      to: 'contact@client.fr',
+      cc: ['compta@client.fr'],
+    });
+  });
+
+  it('autre document : seul le principal est coché ; on choisit les destinataires', async () => {
+    enabled();
+    vi.mocked(sendMail).mockResolvedValue({ id: 're_2' });
+    renderDialog('contact@client.fr', { link: LINK, others: OTHERS });
+    await screen.findByRole('region', { name: 'Aperçu de l’e-mail' });
+    const list = screen.getByRole('list', { name: 'Destinataires' });
+    expect(within(list).getByRole('checkbox', { name: /compta@client\.fr/ })).not.toBeChecked();
+    await userEvent.click(within(list).getByRole('checkbox', { name: 'Envoyer à l’e-mail principal' }));
+    await userEvent.click(within(list).getByRole('checkbox', { name: /atelier@client\.fr/ }));
+    // Adresse juste pour cet envoi : invalide, l'envoi attend la correction
+    await userEvent.click(screen.getByRole('button', { name: /Autre adresse pour cet envoi/ }));
+    const extra = screen.getByRole('textbox', { name: 'Autre adresse 1' });
+    await userEvent.type(extra, 'garage@');
+    expect(screen.getByRole('button', { name: 'Envoyer à 2 destinataires' })).toBeDisabled();
+    expect(screen.getByText('Une adresse n’est pas valide : corrige-la ou retire-la.')).toBeInTheDocument();
+    await userEvent.type(extra, 'client.fr');
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer à 2 destinataires' }));
+    await waitFor(() => expect(sendMail).toHaveBeenCalled());
+    expect(vi.mocked(sendMail).mock.calls[0]?.[0]).toMatchObject({
+      to: 'atelier@client.fr',
+      cc: ['garage@client.fr'],
+    });
+  });
+
+  it('tout décoché : envoi impossible', async () => {
+    enabled();
+    renderDialog('contact@client.fr', { link: LINK, others: OTHERS });
+    await screen.findByRole('region', { name: 'Aperçu de l’e-mail' });
+    const list = screen.getByRole('list', { name: 'Destinataires' });
+    await userEvent.click(within(list).getByRole('checkbox', { name: 'Envoyer à l’e-mail principal' }));
+    expect(screen.getByRole('button', { name: /Envoyer l’e-mail/ })).toBeDisabled();
+  });
+
+  it('messagerie de l’ordinateur : la compta en copie du mail préparé', async () => {
+    renderDialog('contact@client.fr', { link: LINK, others: OTHERS, billingCopy: true });
+    await waitFor(() => expect(fetchMailSettings).toHaveBeenCalled());
+    const mailto = screen.getByRole('link', { name: /messagerie de l’ordinateur/ }).getAttribute('href');
+    expect(mailto).toContain('mailto:contact@client.fr?cc=compta%40client.fr');
   });
 });

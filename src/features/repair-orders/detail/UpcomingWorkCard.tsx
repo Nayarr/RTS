@@ -4,7 +4,11 @@ import { CalendarClock, Check, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { SendLinkDialog } from '@/components/SendLinkDialog';
 import { Button } from '@/components/ui/button';
-import { fetchClientContact, updateClientContact } from '@/features/documents/client-contact';
+import {
+  fetchClientContact,
+  updateClientContact,
+  type ClientContact,
+} from '@/features/documents/client-contact';
 import { fetchSettings } from '@/features/settings/api';
 import type { ContactValues, SendLinkMessage } from '@/lib/send-links';
 import type { RepairOrderOverview } from '../api';
@@ -59,7 +63,9 @@ export function UpcomingWorkCard({ order }: { order: RepairOrderOverview }) {
     mutationFn: async () => {
       const [settings, contact] = await Promise.all([
         fetchSettings(),
-        order.client_id ? fetchClientContact(order.client_id) : Promise.resolve({ email: null, phone: null }),
+        order.client_id
+          ? fetchClientContact(order.client_id)
+          : Promise.resolve<ClientContact>({ email: null, phone: null }),
       ]);
       setPrepared({
         message: upcomingWorkMessage(
@@ -67,7 +73,7 @@ export function UpcomingWorkCard({ order }: { order: RepairOrderOverview }) {
           settings.company,
         ),
         senderEmail: settings.company.email,
-        contact: { email: contact.email ?? '', phone: contact.phone ?? '' },
+        contact: { email: contact.email ?? '', phone: contact.phone ?? '', others: contact.others },
       });
     },
     onError: () => toast.error('Mail impossible à préparer'),

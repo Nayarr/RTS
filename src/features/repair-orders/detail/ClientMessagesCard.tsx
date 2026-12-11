@@ -8,6 +8,7 @@ import {
   fetchClientContact,
   publicDocumentUrl,
   updateClientContact,
+  type ClientContact,
 } from '@/features/documents/client-contact';
 import { useRepairOrderQuotes } from '@/features/quotes/hooks';
 import { fetchSettings } from '@/features/settings/api';
@@ -49,7 +50,9 @@ export function ClientMessagesCard({ order }: { order: RepairOrderOverview }) {
     mutationFn: async (type: ClientMessageType) => {
       const [settings, contact] = await Promise.all([
         fetchSettings(),
-        order.client_id ? fetchClientContact(order.client_id) : Promise.resolve({ email: null, phone: null }),
+        order.client_id
+          ? fetchClientContact(order.client_id)
+          : Promise.resolve<ClientContact>({ email: null, phone: null }),
       ]);
       const quoteLink = sentQuote?.public_token ? publicDocumentUrl(sentQuote.public_token) : null;
       setPrepared({
@@ -57,7 +60,7 @@ export function ClientMessagesCard({ order }: { order: RepairOrderOverview }) {
         message: clientMessage(type, { plate: order.plate, quoteLink }, settings.company),
         link: type === 'quote_available' ? quoteLink : null,
         senderEmail: settings.company.email,
-        contact: { email: contact.email ?? '', phone: contact.phone ?? '' },
+        contact: { email: contact.email ?? '', phone: contact.phone ?? '', others: contact.others },
       });
     },
     onError: () => toast.error('Message impossible à préparer'),

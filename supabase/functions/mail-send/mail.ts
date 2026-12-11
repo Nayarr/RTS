@@ -13,6 +13,8 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
 export const requestSchema = z.object({
   category: z.enum(MAIL_CATEGORIES).default('workshop'),
   to: z.email().max(254),
+  // Autres contacts du client cochés à l'envoi (comptabilité…) : en copie
+  cc: z.array(z.email().max(254)).max(10).optional(),
   subject: z.string().trim().min(1).max(200),
   text: z.string().trim().min(1).max(20_000),
   attachments: z
@@ -197,6 +199,10 @@ export function mailHtml(text: string, link?: { label: string; url: string }): s
   return textToHtml(message) + button + (signature ? textToHtml(signature) : '');
 }
 
+/** Destinataires notés dans le journal des envois : le principal puis les copies. */
+export const recipientsLabel = (request: Pick<MailRequest, 'to' | 'cc'>) =>
+  [request.to, ...(request.cc ?? [])].join(', ');
+
 /** Corps de la requête à l'API Resend (POST /emails). */
 export function resendPayload(
   request: MailRequest,
@@ -206,6 +212,7 @@ export function resendPayload(
   return {
     from: senderAddress(sender.name, sender.address),
     to: [request.to],
+    ...(request.cc?.length ? { cc: request.cc } : {}),
     subject: request.subject,
     text: mailText(request.text, request.link),
     html: mailHtml(request.text, request.link),

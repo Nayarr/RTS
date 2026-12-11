@@ -60,7 +60,7 @@ async function prepare(
       settings.company,
     ),
     senderEmail: settings.company.email,
-    contact: { email: contact.email ?? '', phone: contact.phone ?? '' },
+    contact: { email: contact.email ?? '', phone: contact.phone ?? '', others: contact.others },
   };
 }
 

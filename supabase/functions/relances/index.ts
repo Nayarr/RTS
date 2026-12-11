@@ -11,7 +11,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 import { isCronRequest } from '../_shared/cron.ts';
-import { DAILY_LIMIT, resendFailure, resendPayload, senderFor } from '../mail-send/mail.ts';
+import { DAILY_LIMIT, recipientsLabel, resendFailure, resendPayload, senderFor } from '../mail-send/mail.ts';
 import { buildReminderMail, type ReminderItem } from './messages.ts';
 
 const json = (status: number, body: unknown) => Response.json(body, { status });
@@ -89,6 +89,8 @@ export default {
             {
               category: 'billing',
               to: item.to,
+              // Contacts « en copie des factures et relances » de la fiche client
+              cc: item.cc ?? [],
               subject: mail.subject,
               text: mail.text,
               attachments: [],
@@ -114,7 +116,7 @@ export default {
       if (recorded.error) console.error(recorded.error);
       const { error: logError } = await admin.from('email_deliveries').insert({
         provider_message_id: result.id,
-        recipient: item.to,
+        recipient: recipientsLabel({ to: item.to, cc: item.cc ?? [] }),
         subject: mail.subject,
         attachments: [],
         sender: sender.address,

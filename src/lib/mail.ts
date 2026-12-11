@@ -63,6 +63,8 @@ export async function blobToBase64(blob: Blob): Promise<string> {
 export async function sendMail(input: {
   category: MailCategory;
   to: string;
+  /** Autres contacts cochés (comptabilité…) : en copie. */
+  cc?: string[] | undefined;
   /** Objet et texte relus (et éventuellement modifiés) dans l'aperçu. */
   subject: string;
   text: string;
@@ -82,6 +84,7 @@ export async function sendMail(input: {
   return invokeFunction<{ id: string }>('mail-send', {
     category: input.category,
     to: input.to.trim(),
+    ...(input.cc?.length ? { cc: input.cc.map((email) => email.trim()) } : {}),
     subject: input.subject.trim(),
     text: input.text.trim(),
     ...(input.link ? { link: input.link } : {}),
