@@ -78,6 +78,39 @@ describe('relevé : calculs', () => {
     });
   });
 
+  it('absence : seulement un jour qui aurait été travaillé, et une journée entière', () => {
+    const plan = (day: string, scheduled: boolean, clock_required = true) => ({
+      technician_id: 't1',
+      day,
+      scheduled,
+      clock_required,
+    });
+    const { total } = computeTimesheet(
+      't1',
+      '2026-11',
+      [row('2026-11-13')],
+      [
+        // Du mardi 10 au jeudi 12 : le 11 novembre est férié
+        { technician_id: 't1', starts_on: '2026-11-10', ends_on: '2026-11-12', start_time: null },
+        // Rendez-vous d'une heure, la personne a badgé
+        { technician_id: 't1', starts_on: '2026-11-13', ends_on: '2026-11-13', start_time: '09:00:00' },
+      ],
+      [
+        // Avant le premier badgeage : rien
+        plan('2026-11-09', true, false),
+        plan('2026-11-10', true),
+        plan('2026-11-11', false),
+        plan('2026-11-12', true),
+        plan('2026-11-13', true),
+        // Jour travaillé sans badgeage ni congé
+        plan('2026-11-16', true),
+      ],
+      '2026-11-20',
+    );
+    expect(total.absenceDays).toBe(3);
+    expect(total.unexcusedDays).toBe(1);
+  });
+
   it('CSV de paie : une ligne par semaine puis le total', () => {
     const rows = timesheetCsvRows('2026-10', [
       { name: 'Alice', timesheet: computeTimesheet('t1', '2026-10', DATA.days, DATA.leaves) },
