@@ -30,9 +30,10 @@ insert into public.quotes (id, number, status, repair_order_id, client_id, vehic
    '20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002', now()),
   ('60000000-0000-0000-0000-000000000003', 'DV90003', 'sent', '50000000-0000-0000-0000-000000000003',
    '20000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000003', null);
-insert into public.quote_lines (quote_id, section, line_type, description, unit_price, source_ro_line_id) values
-  ('60000000-0000-0000-0000-000000000001', 'done', 'labor', 'Diagnostic freinage', 135, '51000000-0000-0000-0000-000000000001'),
-  ('60000000-0000-0000-0000-000000000001', 'planned', 'labor', 'Disques avant', 180, null);
+-- (le devis fait depuis l'OR recopie le temps du technicien)
+insert into public.quote_lines (quote_id, section, line_type, description, unit_price, estimated_hours, source_ro_line_id) values
+  ('60000000-0000-0000-0000-000000000001', 'done', 'labor', 'Diagnostic freinage', 135, 1.5, '51000000-0000-0000-0000-000000000001'),
+  ('60000000-0000-0000-0000-000000000001', 'planned', 'labor', 'Disques avant', 180, null, null);
 set local session_replication_role = origin;
 
 -- ---------------------------------------------------------------- Lignes proposées

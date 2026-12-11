@@ -8453,6 +8453,13 @@ export type Database = {
       };
     };
     Functions: {
+      accepted_quote_labor: {
+        Args: { p_ro_line_id: string };
+        Returns: {
+          hours: number;
+          unit_price: number;
+        }[];
+      };
       active_invoice_number: {
         Args: { p_exclude_invoice_id?: string; p_repair_order_id: string };
         Returns: string;
@@ -9039,6 +9046,7 @@ export type Database = {
       invoice_in_stats: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_is_sav: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_margin_vat: { Args: { p_purchase: number; p_rate: number; p_ttc: number }; Returns: number };
+      invoice_service_date: { Args: { p_invoice_id: string }; Returns: string };
       invoiced_ro_lines: {
         Args: { p_from: string; p_to: string };
         Returns: {
