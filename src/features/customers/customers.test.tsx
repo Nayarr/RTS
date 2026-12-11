@@ -364,6 +364,41 @@ describe('clients et véhicules : écrans', () => {
     expect(patch).not.toHaveProperty('discount_percent');
   });
 
+  it('fiche client : autres e-mails de contact, avec la copie des factures et relances', async () => {
+    vi.mocked(fetchClient).mockResolvedValue({
+      ...CLIENT_DETAIL,
+      client: client({
+        other_emails: [{ label: 'Chef d’atelier', email: 'atelier@martin.fr', billing_copy: false }],
+      }),
+    });
+    renderAs('reception', '/clients/c1', <ClientPage />, '/clients/:id');
+    expect(await screen.findByLabelText('E-mail principal')).toHaveValue('compta@martin.fr');
+    const kept = screen.getByRole('group', { name: 'Autre e-mail 1' });
+    expect(within(kept).getByLabelText('Adresse e-mail')).toHaveValue('atelier@martin.fr');
+    expect(
+      within(kept).getByRole('checkbox', { name: 'En copie des factures et relances' }),
+    ).not.toBeChecked();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter un e-mail' }));
+    const added = screen.getByRole('group', { name: 'Autre e-mail 2' });
+    await userEvent.type(within(added).getByLabelText('Libellé'), 'Comptabilité');
+    await userEvent.type(within(added).getByLabelText('Adresse e-mail'), 'factures@');
+    await userEvent.click(within(added).getByRole('checkbox', { name: 'En copie des factures et relances' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(added).findByText('E-mail invalide')).toBeInTheDocument();
+    expect(updateClient).not.toHaveBeenCalled();
+
+    await userEvent.type(within(added).getByLabelText('Adresse e-mail'), 'martin.fr');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(updateClient).toHaveBeenCalled());
+    expect(vi.mocked(updateClient).mock.calls[0]?.[1]).toMatchObject({
+      other_emails: [
+        { label: 'Chef d’atelier', email: 'atelier@martin.fr', billing_copy: false },
+        { label: 'Comptabilité', email: 'factures@martin.fr', billing_copy: true },
+      ],
+    });
+  });
+
   it('fiche client (direction) : remise, taux horaire, suppression refusée si historique', async () => {
     vi.mocked(fetchClient).mockResolvedValue(CLIENT_DETAIL);
     vi.mocked(deleteClient).mockRejectedValue(

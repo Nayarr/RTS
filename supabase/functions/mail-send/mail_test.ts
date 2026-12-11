@@ -9,6 +9,7 @@ import {
   mailHtml,
   mailingMessages,
   mailText,
+  recipientsLabel,
   replySender,
   requestSchema,
   resendFailure,
@@ -120,6 +121,30 @@ Deno.test('requête Resend : expéditeur, réponse vers l’atelier, pièces joi
   );
   assertEquals('reply_to' in bare, false);
   assertEquals('attachments' in bare, false);
+});
+
+Deno.test('copies : autres contacts du client en cc, notés dans le journal', () => {
+  const request = requestSchema.parse({
+    to: 'client@exemple.fr',
+    cc: ['compta@exemple.fr'],
+    subject: 'Facture F00012',
+    text: 'Bonjour',
+    idempotency_key: KEY,
+  });
+  const payload = resendPayload(request, { name: 'RTS', address: 'facturation@rts.fr', replyTo: null });
+  assertEquals(payload.to, ['client@exemple.fr']);
+  assertEquals(payload.cc, ['compta@exemple.fr']);
+  assertEquals(recipientsLabel(request), 'client@exemple.fr, compta@exemple.fr');
+  assertEquals(recipientsLabel({ to: 'client@exemple.fr' }), 'client@exemple.fr');
+  assertEquals(
+    'cc' in resendPayload({ ...request, cc: [] }, { name: 'RTS', address: 'a@rts.fr', replyTo: null }),
+    false,
+  );
+  assertEquals(
+    requestSchema.safeParse({ ...request, cc: ['pas-une-adresse'] }).success,
+    false,
+    'adresse en copie invalide refusée',
+  );
 });
 
 Deno.test('erreurs de Resend traduites pour le bureau', () => {
