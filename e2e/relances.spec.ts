@@ -142,7 +142,6 @@ test('mail préparé par l’Agent Direction : relu en entier, envoyé après «
 
   await loginAs(page, 'direction@rts.local');
   await page.goto('/agent-direction');
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   await page.getByLabel('Question à l’agent').fill(`Relance ${clientName}`);
   await page.getByRole('button', { name: 'Envoyer la question' }).click();
 

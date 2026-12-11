@@ -81,7 +81,6 @@ async function askAndListen(page: Page, answer: string) {
   const settings = page.waitForResponse((response) => response.url().includes('/rest/v1/app_settings'));
   await page.goto('/agent-direction');
   await settings;
-  await page.getByRole('button', { name: 'Écrire la question' }).click();
   await page.getByLabel('Question à l’agent').fill('Reste dû ?');
   await page.getByRole('button', { name: 'Envoyer la question' }).click();
   await expect(page.getByText(answer)).toBeVisible();
