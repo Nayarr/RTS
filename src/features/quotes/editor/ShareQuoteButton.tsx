@@ -8,6 +8,7 @@ import {
   fetchClientContact,
   publicDocumentUrl,
   updateClientContact,
+  type ClientContact,
 } from '@/features/documents/client-contact';
 import { fetchSettings } from '@/features/settings/api';
 import { fetchQuote, shareQuote, type QuoteOverview } from '../api';
@@ -31,7 +32,9 @@ export function ShareQuoteButton({ quote, disabled }: { quote: QuoteOverview; di
     const token = await shareQuote(quote.id);
     const [settings, contact] = await Promise.all([
       fetchSettings(),
-      quote.client_id ? fetchClientContact(quote.client_id) : Promise.resolve({ email: null, phone: null }),
+      quote.client_id
+        ? fetchClientContact(quote.client_id)
+        : Promise.resolve<ClientContact>({ email: null, phone: null }),
     ]);
     // Numéro attribué à l'envoi : repris dans le message.
     const number = (await fetchQuote(quote.id))?.quote.number ?? quote.number;
@@ -41,7 +44,7 @@ export function ShareQuoteButton({ quote, disabled }: { quote: QuoteOverview; di
       link,
       message: quoteShareMessage({ number, plate: quote.plate }, link, settings.company),
       senderEmail: settings.company.email,
-      contact: { email: contact.email ?? '', phone: contact.phone ?? '' },
+      contact: { email: contact.email ?? '', phone: contact.phone ?? '', others: contact.others },
     });
   }, null);
 

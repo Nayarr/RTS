@@ -1,3 +1,4 @@
+import { billingCopies, emailContacts } from '@/features/documents/client-contact';
 import { accountChoice, type AccountChoice } from '@/lib/account-type';
 import { fetchAllRows } from '@/lib/all-rows';
 import { supabase } from '@/lib/supabase';
@@ -394,6 +395,22 @@ export async function fetchClientEmails(clientIds: string[]): Promise<Record<str
   const { data, error } = await supabase.from('clients').select('id, email').in('id', clientIds);
   if (error) throw error;
   return Object.fromEntries(data.map((client) => [client.id, client.email]));
+}
+
+/** Contacts « en copie des factures et relances » de chaque client (fiche client). */
+export async function fetchClientBillingCopies(clientIds: string[]): Promise<Record<string, string[]>> {
+  if (clientIds.length === 0) return {};
+  const { data, error } = await supabase
+    .from('clients')
+    .select('id, email, other_emails')
+    .in('id', clientIds);
+  if (error) throw error;
+  return Object.fromEntries(
+    data.map((client) => [
+      client.id,
+      billingCopies({ email: client.email, others: emailContacts(client.other_emails) }),
+    ]),
+  );
 }
 
 /** Temps badgé par les techniciens sur ces OR (sessions terminées et en cours), en secondes. */

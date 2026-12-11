@@ -8,6 +8,7 @@ import {
   fetchClientContact,
   publicDocumentUrl,
   updateClientContact,
+  type ClientContact,
 } from '@/features/documents/client-contact';
 import type { RepairOrderOverview } from '@/features/repair-orders/api';
 import { formatDate } from '@/features/repair-orders/constants';
@@ -88,7 +89,7 @@ export function SignatureRequestPanel({
           fetchSettings(),
           order.client_id
             ? fetchClientContact(order.client_id)
-            : Promise.resolve({ email: null, phone: null }),
+            : Promise.resolve<ClientContact>({ email: null, phone: null }),
         ]);
         const link = publicDocumentUrl(created.token);
         setPrepared({
@@ -99,7 +100,7 @@ export function SignatureRequestPanel({
             settings.company,
           ),
           senderEmail: settings.company.email,
-          contact: { email: contact.email ?? '', phone: contact.phone ?? '' },
+          contact: { email: contact.email ?? '', phone: contact.phone ?? '', others: contact.others },
         });
       }
       return created;

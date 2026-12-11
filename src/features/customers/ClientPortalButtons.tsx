@@ -42,7 +42,7 @@ export function ClientPortalButtons({ clientId, clientName }: { clientId: string
       link,
       message: portalMessage(link, settings.company),
       senderEmail: settings.company.email,
-      contact: { email: contact.email ?? '', phone: contact.phone ?? '' },
+      contact: { email: contact.email ?? '', phone: contact.phone ?? '', others: contact.others },
     });
     await queryClient.invalidateQueries({ queryKey: portalKey });
   };

@@ -17,7 +17,13 @@ import { todayIso } from '@/features/repair-orders/schemas';
 import { useSettings } from '@/features/settings/hooks';
 import { fetchMailSettings, mailSettingsKey, sendMail } from '@/lib/mail';
 import { formatEuro } from '@/lib/numbers';
-import { fetchClientEmails, recordInvoiceReminder, shareInvoice, type InvoiceOverview } from './api';
+import {
+  fetchClientBillingCopies,
+  fetchClientEmails,
+  recordInvoiceReminder,
+  shareInvoice,
+  type InvoiceOverview,
+} from './api';
 import { overdueByClient, overdueReminderMessage, type OverdueClient } from './domain';
 
 const VALID_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -42,6 +48,11 @@ export function OverdueRemindersDialog({
   const emails = useQuery({
     queryKey: ['invoices', 'overdue-emails', clientIds],
     queryFn: () => fetchClientEmails(clientIds),
+  });
+  // Contacts « en copie des factures et relances » : la relance leur part aussi
+  const copies = useQuery({
+    queryKey: ['invoices', 'overdue-copies', clientIds],
+    queryFn: () => fetchClientBillingCopies(clientIds),
   });
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
@@ -81,6 +92,7 @@ export function OverdueRemindersDialog({
           await sendMail({
             category: 'billing',
             to: emailOf(group) ?? '',
+            cc: copies.data?.[group.clientId] ?? [],
             subject: message.subject,
             text: message.body,
             attachments: [],

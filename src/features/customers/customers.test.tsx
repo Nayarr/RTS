@@ -226,6 +226,7 @@ describe('clients et véhicules : règles', () => {
       contact_name: null,
       phone: null,
       other_phones: [],
+      other_emails: [],
       billing_address: '1 rue du Port, 95190 Goussainville',
       account_type: 'comptant',
       direct_debit_day: null,

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { SendLinkDialog } from '@/components/SendLinkDialog';
 import { Button } from '@/components/ui/button';
 import {
+  billingCopies,
   fetchClientContact,
   publicDocumentUrl,
   updateClientContact,
@@ -66,6 +67,8 @@ export function ShareInvoiceButtons({
           await sendMail({
             category: 'billing',
             to: email,
+            // Contacts « en copie des factures et relances » de la fiche client
+            cc: billingCopies(contact),
             subject: message.subject,
             text: bodyWithoutLink(message.body, link),
             link: { label: 'Consulter la facture', url: link },
@@ -80,7 +83,7 @@ export function ShareInvoiceButtons({
             link,
             message,
             senderEmail: settings.company.email,
-            contact: { email, phone: contact.phone ?? '' },
+            contact: { email, phone: contact.phone ?? '', others: contact.others },
           });
         }
       } catch (error) {
@@ -107,7 +110,7 @@ export function ShareInvoiceButtons({
         link,
         message: invoiceShareMessage(invoice, link, settings.company, reminder),
         senderEmail: settings.company.email,
-        contact: { email: contact.email ?? '', phone: contact.phone ?? '' },
+        contact: { email: contact.email ?? '', phone: contact.phone ?? '', others: contact.others },
       });
     },
     (_data, reminder) => (reminder ? 'Relance enregistrée' : 'Lien de la facture prêt'),
@@ -158,6 +161,7 @@ export function ShareInvoiceButtons({
           mailCategory="billing"
           contact={prepared.contact}
           onContactSave={saveContact}
+          billingCopy
           attachments={{
             label: `la facture ${invoice.number ?? ''} (PDF)`,
             load: async () => [await invoicePdfFile(invoice.id)],
