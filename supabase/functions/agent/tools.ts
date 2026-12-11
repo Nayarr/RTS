@@ -1,9 +1,11 @@
 // Outils de l'assistant de la direction : uniquement des lectures, faites avec le client Supabase
 // de la personne connectée (mêmes droits que dans l'appli, règles d'accès de la base comprises).
 // Chaque lecture choisit ses colonnes une par une : jamais de jeton, de code, de signature, de
-// date de naissance ni de permis de conduire (voir agent_test.ts).
+// date de naissance ni de permis de conduire (voir agent_test.ts). requete_sql laisse l'assistant
+// écrire sa requête : la base la limite aux vues sans donnée sensible (agent_sql, schema.ts).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { SQL_DESCRIPTION } from './schema.ts';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date attendue au format AAAA-MM-JJ');
 const month = z.string().regex(/^\d{4}-\d{2}$/, 'mois attendu au format AAAA-MM');
@@ -1135,7 +1137,37 @@ export const TOOLS: AgentTool[] = [
         }).limit(25),
       ),
   }),
+  tool({
+    name: 'requete_sql',
+    description: SQL_DESCRIPTION,
+    input_schema: schema({ sql: string('La requête SELECT') }, ['sql']),
+    input: z.object({ sql: text(6000) }),
+    run: async (db, { sql }) => {
+      const list = await read(db.rpc('agent_sql', { p_sql: sql }));
+      return sqlResult(list);
+    },
+  }),
 ];
+
+/** Lignes d'une requête libre gardées pour l'assistant : au-delà, il doit agréger ou filtrer. */
+const SQL_MAX_ROWS = 200;
+const SQL_MAX_CHARS = 20_000;
+
+/** Résultat d'une requête libre : lignes, et ce qui a été coupé (jamais en silence). */
+export function sqlResult(list: Record<string, unknown>[]): Record<string, unknown> {
+  const lignes: Record<string, unknown>[] = [];
+  let size = 0;
+  for (const row of list.slice(0, SQL_MAX_ROWS)) {
+    size += JSON.stringify(row).length;
+    if (size > SQL_MAX_CHARS && lignes.length) break;
+    lignes.push(row);
+  }
+  return lignes.length === list.length ? { nombre: lignes.length, lignes } : {
+    nombre: lignes.length,
+    incomplet: 'Résultat coupé : agrège, filtre ou prends moins de colonnes avant de conclure',
+    lignes,
+  };
+}
 
 /**
  * Lectures réservées à la direction : ce que la réception ne voit pas dans l'appli (pilotage,
@@ -1151,6 +1183,7 @@ export const DIRECTION_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'performance_techniciens',
   'stock_consommables',
   'reglages_atelier',
+  'requete_sql',
 ]);
 
 /** Définitions envoyées à l'assistant (nom, rôle, schéma des paramètres). */
