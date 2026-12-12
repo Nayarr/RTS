@@ -5628,6 +5628,7 @@ export type Database = {
           discount_percent: number;
           estimate_is_minimum: boolean;
           estimated_hours: number | null;
+          hours_declared_at: string | null;
           id: string;
           kind: Database['public']['Enums']['ro_line_kind'];
           labor_category: Database['public']['Enums']['labor_category'] | null;
@@ -5660,6 +5661,7 @@ export type Database = {
           discount_percent?: number;
           estimate_is_minimum?: boolean;
           estimated_hours?: number | null;
+          hours_declared_at?: string | null;
           id?: string;
           kind: Database['public']['Enums']['ro_line_kind'];
           labor_category?: Database['public']['Enums']['labor_category'] | null;
@@ -5692,6 +5694,7 @@ export type Database = {
           discount_percent?: number;
           estimate_is_minimum?: boolean;
           estimated_hours?: number | null;
+          hours_declared_at?: string | null;
           id?: string;
           kind?: Database['public']['Enums']['ro_line_kind'];
           labor_category?: Database['public']['Enums']['labor_category'] | null;
