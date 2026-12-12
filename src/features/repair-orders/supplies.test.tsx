@@ -431,34 +431,6 @@ describe('fiche OR : sous-traitance et consommables', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ajouter' }));
     await waitFor(() => expect(addRoConsumable).toHaveBeenCalledWith('ro1', oil, 32.5));
   });
-
-  it('consommables de l’OR : quantité affichée, jamais de prix (non facturés)', async () => {
-    setup({
-      supplies: {
-        consumables: [
-          {
-            id: 'rc1',
-            repair_order_id: 'ro1',
-            consumable_id: 'c1',
-            name: 'Huile 10W40',
-            quantity: 30,
-            unit: 'L',
-            unit_sale_price: 6.5,
-            unit_purchase_price: 3.2,
-            created_by: null,
-            created_at: '2026-12-11T08:00:00Z',
-          },
-        ],
-      },
-    });
-    const consumables = await card('Consommables (vrac)');
-    expect(within(consumables).getByText(/Huile 10W40/)).toBeInTheDocument();
-    expect(within(consumables).getByText('30 L')).toBeInTheDocument();
-    expect(
-      within(consumables).getByText('La quantité est déduite du stock, sans être facturée.'),
-    ).toBeInTheDocument();
-    expect(within(consumables).queryByText(/€/)).not.toBeInTheDocument();
-  });
 });
 
 describe('fiche OR facturé : kilométrage', () => {

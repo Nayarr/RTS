@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { consumablesKey, useConsumables } from '@/features/catalogs/hooks';
-import { decimalValue, formatQuantity } from '@/lib/numbers';
+import { decimalValue, formatEuro, formatQuantity } from '@/lib/numbers';
 import { useRepairOrderMutation } from '../hooks';
 import { consumableUseSchema, type ConsumableUseValues } from '../supplies';
 import {
@@ -59,7 +59,7 @@ function AddConsumableDialog({ repairOrderId, onClose }: { repairOrderId: string
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Consommable utilisé</DialogTitle>
-          <DialogDescription>La quantité est déduite du stock, sans être facturée.</DialogDescription>
+          <DialogDescription>La quantité est déduite du stock et facturée avec l’OR.</DialogDescription>
         </DialogHeader>
         {consumables.isSuccess && list.length === 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -133,6 +133,9 @@ function ConsumableRow({ item, editable }: { item: RoConsumable; editable: boole
       <span className="grow">
         {item.name} · <b className="num">{`${formatQuantity(item.quantity)} ${item.unit}`}</b>
       </span>
+      <span className="num muted w-[90px] text-right">
+        {formatEuro(item.unit_sale_price * item.quantity)} HT
+      </span>
       {editable && (
         <button
           type="button"
@@ -148,7 +151,7 @@ function ConsumableRow({ item, editable }: { item: RoConsumable; editable: boole
   );
 }
 
-/** Produit absent du catalogue, écrit par le mécano : pas suivi en stock. */
+/** Produit absent du catalogue, écrit par le mécano : à facturer à la main si besoin. */
 function FreeConsumableRow({ item, editable }: { item: FreeConsumable; editable: boolean }) {
   const remove = useRepairOrderMutation(() => deleteFreeConsumable(item.id), `${item.label} retiré`);
   return (
@@ -157,7 +160,7 @@ function FreeConsumableRow({ item, editable }: { item: FreeConsumable; editable:
         {item.label} · <b className="num">{formatQuantity(item.quantity)}</b>{' '}
         <span className="badge s-warn ml-1">Hors catalogue</span>
       </span>
-      <span className="hint">Noté par le mécano : pas suivi en stock</span>
+      <span className="hint">Noté par le mécano : ni stock ni facturation</span>
       {editable && (
         <button
           type="button"
@@ -173,7 +176,7 @@ function FreeConsumableRow({ item, editable }: { item: FreeConsumable; editable:
   );
 }
 
-/** Huile, liquide, AdBlue… utilisés sur l'OR : déduits du stock, jamais facturés. */
+/** Huile, liquide, AdBlue… utilisés sur l'OR (déduits du stock). */
 export function ConsumablesCard({
   repairOrderId,
   consumables,
@@ -193,7 +196,7 @@ export function ConsumablesCard({
           <h2 className="h2" id="ro-consumables">
             Consommables (vrac)
           </h2>
-          <span className="hint">La quantité est déduite du stock, sans être facturée.</span>
+          <span className="hint">La quantité est déduite du stock et facturée avec l’OR.</span>
         </div>
         {editable && (
           <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
