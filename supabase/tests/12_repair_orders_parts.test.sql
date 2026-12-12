@@ -56,7 +56,7 @@ select public.build_invoice_draft(array['50000000-0000-0000-0000-000000000001'::
 select results_eq(
   format($$ select line_type::text, count(*) from public.invoice_lines where invoice_id = %L
             group by line_type order by line_type $$, :'invoice_id'),
-  $$ values ('part', 1::bigint), ('subcontract', 1::bigint) $$,
+  $$ values ('consumable', 1::bigint), ('part', 1::bigint), ('subcontract', 1::bigint) $$,
   'Une pièce des travaux effectués n''apparaît qu''une fois sur la facture (pas en main d''œuvre)');
 
 -- ---------------------------------------------------------------- OR facturé : figé
