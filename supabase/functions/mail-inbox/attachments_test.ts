@@ -40,13 +40,17 @@ Deno.test('pièces jointes : PDF et photos lus, d’après le type ou l’extens
     kind: 'image',
     mediaType: 'image/jpeg',
   });
-  // Ni ancien Word ou Excel (format binaire), ni format photo que l'API ne lit pas
-  assertEquals(readableKind({ filename: 'devis.doc', content_type: 'application/msword' }), null);
-  assertEquals(readableKind({ filename: 'tarifs.xls', content_type: 'application/vnd.ms-excel' }), null);
+  // Anciens Word et Excel : texte lisible repris ; format photo que l'API ne lit pas : ignoré
+  assertEquals(readableKind({ filename: 'devis.doc', content_type: 'application/msword' }), {
+    kind: 'legacy',
+  });
+  assertEquals(readableKind({ filename: 'tarifs.xls', content_type: 'application/vnd.ms-excel' }), {
+    kind: 'legacy',
+  });
   assertEquals(readableKind({ filename: 'photo.heic', content_type: 'image/heic' }), null);
 });
 
-Deno.test('pièces jointes : logos insérés, fichiers trop lourds et au-delà de trois ignorés', () => {
+Deno.test('pièces jointes : logos insérés, fichiers trop lourds et au-delà de cinq ignorés', () => {
   const logo = file({
     filename: 'logo.png',
     content_type: 'image/png',
@@ -55,11 +59,11 @@ Deno.test('pièces jointes : logos insérés, fichiers trop lourds et au-delà d
   });
   const heavy = file({ filename: 'gros.pdf', size: MAX_FILE_BYTES + 1 });
   const empty = file({ filename: 'vide.pdf', size: 0 });
-  const word = file({ filename: 'a.doc', content_type: 'application/msword' });
-  const pdfs = ['1.pdf', '2.pdf', '3.pdf', '4.pdf'].map((filename) => file({ filename }));
+  const archive = file({ filename: 'a.zip', content_type: 'application/zip' });
+  const pdfs = ['1.pdf', '2.pdf', '3.pdf', '4.pdf', '5.pdf', '6.pdf'].map((filename) => file({ filename }));
   assertEquals(
-    pickReadable([logo, heavy, empty, word, ...pdfs]).map((picked) => picked.filename),
-    ['1.pdf', '2.pdf', '3.pdf'],
+    pickReadable([logo, heavy, empty, archive, ...pdfs]).map((picked) => picked.filename),
+    ['1.pdf', '2.pdf', '3.pdf', '4.pdf', '5.pdf'],
   );
   // 10 Mo en tout au plus
   const big = (filename: string) => file({ filename, size: 4 * 1024 * 1024 });
@@ -149,7 +153,7 @@ Deno.test('tri : pièces lues signalées, résumées sans tiret cadratin, consig
       renouvellements: [],
       pieces_jointes: [{ fichier: 'facture.pdf', resume: `Facture n° 88 ${dash} 450 € TTC` }],
     }))?.pieces_jointes,
-    [{ fichier: 'facture.pdf', resume: 'Facture n° 88, 450 € TTC' }],
+    [{ fichier: 'facture.pdf', resume: 'Facture n° 88, 450 € TTC', detail: [] }],
   );
 });
 

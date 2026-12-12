@@ -160,7 +160,8 @@ async function triage(admin: SupabaseClient, mail: PendingMail): Promise<Triage 
   const ask = (joined: readonly ReadFile[]) =>
     model.messages.create({
       model: TRIAGE_MODEL,
-      max_tokens: 900,
+      // Détail des pièces jointes (une ligne par article ou véhicule) : réponse plus longue
+      max_tokens: 6000,
       system: TRIAGE_SYSTEM,
       output_config: { format: { type: 'json_schema', schema: TRIAGE_JSON_SCHEMA } },
       messages: [
@@ -241,7 +242,7 @@ interface ReplyMail {
   subject: string;
   body: string;
   summary: string | null;
-  attachments: { filename?: string | null; summary?: string | null }[] | null;
+  attachments: { filename?: string | null; summary?: string | null; detail?: string[] | null }[] | null;
   reply_attempts: number;
   clients: { name: string } | null;
 }
@@ -283,7 +284,9 @@ async function prepareReply(admin: SupabaseClient, mailId: string): Promise<bool
       body: mail.body,
       summary: mail.summary,
       attachments: (mail.attachments ?? []).flatMap((file) =>
-        file?.filename && file.summary ? [{ filename: file.filename, summary: file.summary }] : []
+        file?.filename && file.summary
+          ? [{ filename: file.filename, summary: file.summary, detail: file.detail ?? [] }]
+          : []
       ),
     }),
   }];

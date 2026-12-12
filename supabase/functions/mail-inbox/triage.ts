@@ -28,10 +28,18 @@ const renewalSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-/** Ce que contient une pièce jointe lue, en une phrase. */
+/** Lignes du détail d'une pièce jointe au plus (une pièce, un véhicule, une échéance par ligne). */
+export const MAX_DETAIL_LINES = 80;
+
+/** Ce que contient une pièce jointe lue : une phrase, et son contenu utile ligne par ligne. */
 const attachmentSummarySchema = z.object({
   fichier: z.string().trim().min(1).max(300),
   resume: z.string().trim().min(1).max(300),
+  detail: z
+    .array(z.string().trim().max(300))
+    .default([])
+    // Lignes vides retirées, liste bornée (une réponse trop longue n'est pas refusée pour autant)
+    .transform((lines) => lines.filter(Boolean).slice(0, MAX_DETAIL_LINES)),
 });
 
 export const triageSchema = z.object({
@@ -72,8 +80,13 @@ export const TRIAGE_JSON_SCHEMA = {
         properties: {
           fichier: { type: 'string', description: 'Nom du fichier, tel qu’annoncé' },
           resume: { type: 'string' },
+          detail: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Contenu utile de la pièce, une ligne par élément (pièce, véhicule, montant…)',
+          },
         },
-        required: ['fichier', 'resume'],
+        required: ['fichier', 'resume', 'detail'],
         additionalProperties: false,
       },
     },
@@ -124,6 +137,19 @@ export const TRIAGE_SYSTEM = [
   'plaque ou date utiles (« Facture Eurorepar n° 88 de 450 € TTC pour AB-123-CD »). fichier : son nom',
   'tel qu’annoncé. Le résumé, l’urgence et les renouvellements tiennent compte des pièces lues',
   '(un PV de contrôle technique joint compte comme une confirmation). Pièce non lue : rien.',
+  '',
+  'detail : le contenu utile de chaque pièce lue, une ligne courte par élément, dans l’ordre du',
+  'document, sans rien inventer ni recopier la mise en page. Ce que la direction veut retrouver sans',
+  'ouvrir le fichier :',
+  '- bon de commande, bon de livraison, facture, devis : une ligne par article (référence,',
+  '  désignation, quantité, prix unitaire et total si donnés), puis les totaux HT, TVA, TTC, la date',
+  '  et le numéro du document (« Réf. 1234-56 · Filtre à huile · 2 x 18,50 € = 37,00 € HT ») ;',
+  '- liste de véhicules : une ligne par véhicule (plaque, marque, modèle, type, année, kilométrage,',
+  '  échéances données) (« GH-482-TK · Renault T 480 · tracteur · 2019 · CT le 14/03/2027 ») ;',
+  '- contrôle technique, rapport, PV : véhicule, date, résultat, défauts relevés un par ligne ;',
+  '- autre document (contrat, relevé, courrier, photo) : ses informations clés une par ligne',
+  '  (parties, dates, montants, références, plaques, ce qui est demandé) ; photo : ce qu’on y voit.',
+  `${MAX_DETAIL_LINES} lignes au plus (au-delà, dernière ligne « … et N autres »). Pas de tiret cadratin.`,
 ].join('\n');
 
 /** Mail présenté au tri : expéditeur, boîte, objet, pièces jointes et début du texte. */
@@ -172,6 +198,10 @@ export function parseTriage(text: string): Triage | null {
   return {
     ...parsed.data,
     summary: noEmDash(parsed.data.summary),
-    pieces_jointes: parsed.data.pieces_jointes.map((item) => ({ ...item, resume: noEmDash(item.resume) })),
+    pieces_jointes: parsed.data.pieces_jointes.map((item) => ({
+      ...item,
+      resume: noEmDash(item.resume),
+      detail: item.detail.map(noEmDash),
+    })),
   };
 }

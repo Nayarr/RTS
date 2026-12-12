@@ -138,13 +138,53 @@ describe('Mails reçus', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^Jean Moreau/ }));
     const files = screen.getByRole('list', { name: 'Pièces jointes lues' });
     expect(within(files).getAllByRole('listitem')).toHaveLength(1);
-    expect(files).toHaveTextContent('facture-88.pdf : Facture Eurorepar n° 88, 450 € TTC');
+    expect(files).toHaveTextContent('facture-88.pdfFacture Eurorepar n° 88, 450 € TTC');
     const chips = screen.getByRole('list', { name: 'Liens et pièces jointes' });
     expect(
       within(chips)
         .getAllByRole('listitem')
         .map((item) => item.textContent?.trim()),
     ).toEqual(['facture-88.pdf', 'logo.png']);
+  });
+
+  it('pièce jointe lue : détail affiché en cliquant sur son encadré, pièce sans détail non cliquable', async () => {
+    vi.mocked(fetchInboxEmails).mockResolvedValue([
+      mail({
+        attachments: [
+          {
+            filename: 'commande-4471.pdf',
+            content_type: 'application/pdf',
+            summary: 'Bon de commande Distri PL n° 4471, 2 pièces',
+            detail: ['Réf. 1457429 · Filtre à huile · 2 x 18,50 €', '  ', 'Total HT 179,00 €', 42],
+          },
+          { filename: 'photo.jpg', content_type: 'image/jpeg', summary: 'Photo du colis reçu', detail: [] },
+        ],
+      }),
+    ]);
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: /^Jean Moreau/ }));
+    const files = screen.getByRole('list', { name: 'Pièces jointes lues' });
+    expect(within(files).getAllByRole('listitem')).toHaveLength(2);
+    // Pièce sans détail : pas de bouton
+    expect(within(files).queryByRole('button', { name: /photo\.jpg/ })).not.toBeInTheDocument();
+
+    const toggle = within(files).getByRole('button', { name: /commande-4471\.pdf/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('Détail');
+    expect(screen.queryByRole('list', { name: 'Contenu de commande-4471.pdf' })).not.toBeInTheDocument();
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent('Masquer');
+    const detail = screen.getByRole('list', { name: 'Contenu de commande-4471.pdf' });
+    expect(
+      within(detail)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Réf. 1457429 · Filtre à huile · 2 x 18,50 €', 'Total HT 179,00 €']);
+
+    await userEvent.click(toggle);
+    expect(screen.queryByRole('list', { name: 'Contenu de commande-4471.pdf' })).not.toBeInTheDocument();
   });
 
   it('mail marqué traité, puis remis à traiter depuis « Traités »', async () => {

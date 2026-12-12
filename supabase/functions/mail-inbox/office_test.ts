@@ -127,7 +127,7 @@ Deno.test('caractères XML et numéros de colonne', () => {
   ]);
 });
 
-Deno.test('Word, Excel, CSV et .txt lus d’après le type ou l’extension, pas une page HTML en texte', () => {
+Deno.test('Word, Excel, CSV et .txt lus d’après le type ou l’extension, page HTML débarrassée des balises', () => {
   const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const xlsxType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   assertEquals(readableKind({ filename: 'devis.docx', content_type: docxType }), { kind: 'docx' });
@@ -141,8 +141,10 @@ Deno.test('Word, Excel, CSV et .txt lus d’après le type ou l’extension, pas
     kind: 'text',
   });
   assertEquals(readableKind({ filename: 'notes.txt', content_type: 'text/plain' }), { kind: 'text' });
-  assertEquals(readableKind({ filename: 'page.html', content_type: 'text/plain' }), null);
-  assertEquals(readableKind({ filename: 'devis.doc', content_type: 'application/msword' }), null);
+  assertEquals(readableKind({ filename: 'page.html', content_type: 'text/plain' }), { kind: 'html' });
+  assertEquals(readableKind({ filename: 'devis.doc', content_type: 'application/msword' }), {
+    kind: 'legacy',
+  });
 });
 
 Deno.test('texte extrait joint au tri comme document texte, avec le nom du fichier', () => {

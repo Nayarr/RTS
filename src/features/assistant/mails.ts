@@ -127,21 +127,33 @@ export function attachmentNames(attachments: InboxEmail['attachments']): string[
   );
 }
 
-/** Pièces jointes lues par le tri (PDF, photos) avec ce qu'elles contiennent, en une phrase. */
-export function attachmentSummaries(
-  attachments: InboxEmail['attachments'],
-): { filename: string; summary: string }[] {
+/** Pièce jointe lue par le tri : son résumé en une phrase et son contenu ligne par ligne. */
+export interface ReadAttachment {
+  filename: string;
+  summary: string;
+  /** Une ligne par élément (pièce d'un bon de commande, véhicule d'une liste…) ; vide si rien de plus. */
+  detail: string[];
+}
+
+/** Pièces jointes lues par le tri (PDF, photos, documents) avec ce qu'elles contiennent. */
+export function attachmentSummaries(attachments: InboxEmail['attachments']): ReadAttachment[] {
   if (!Array.isArray(attachments)) return [];
-  return attachments.flatMap((file) =>
-    file &&
-    typeof file === 'object' &&
-    !Array.isArray(file) &&
-    typeof file.filename === 'string' &&
-    typeof file.summary === 'string' &&
-    file.summary
-      ? [{ filename: file.filename, summary: file.summary }]
-      : [],
-  );
+  return attachments.flatMap((file) => {
+    if (
+      !file ||
+      typeof file !== 'object' ||
+      Array.isArray(file) ||
+      typeof file.filename !== 'string' ||
+      typeof file.summary !== 'string' ||
+      !file.summary
+    ) {
+      return [];
+    }
+    const detail = Array.isArray(file.detail)
+      ? file.detail.filter((line): line is string => typeof line === 'string' && line.trim() !== '')
+      : [];
+    return [{ filename: file.filename, summary: file.summary, detail }];
+  });
 }
 
 export type InboxWebhookStatus = Database['public']['Tables']['inbox_webhook_status']['Row'];
