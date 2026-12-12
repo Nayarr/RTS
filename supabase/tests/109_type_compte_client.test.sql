@@ -10,8 +10,8 @@ select plan(11);
 -- Échéance calculée
 select is(public.invoice_due_date('comptant', null, '2027-03-08', 30), '2027-03-08'::date,
           'Comptant : échéance le jour de la facture');
-select is(public.invoice_due_date('prelevement', 5::smallint, '2027-03-03', 30), '2027-03-05'::date,
-          'Prélèvement le 5 : facture du 3, prélevée le 5');
+select is(public.invoice_due_date('prelevement', 5::smallint, '2027-03-03', 30), '2027-04-05'::date,
+          'Prélèvement le 5 : facture du 3, prélevée le 5 du mois suivant (pas le 5 du mois)');
 select is(public.invoice_due_date('prelevement', 5::smallint, '2027-03-08', 30), '2027-04-05'::date,
           'Prélèvement le 5 : facture du 8, prélevée le 5 du mois suivant');
 select is(public.invoice_due_date('prelevement', 15::smallint, '2027-12-20', 30), '2028-01-15'::date,
