@@ -67,8 +67,12 @@ test('sommes dues : période, type de règlement, reste dû par client, PDF', as
 
   await page.getByRole('button', { name: 'Sommes dues' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sommes dues par les clients' });
-  // Par défaut : le mois précédent
-  await expect(dialog.getByLabel('Factures du')).toHaveValue(/^\d{4}-\d{2}-01$/);
+  // Par défaut : du 1er du mois en cours à aujourd'hui, même mois
+  const from = await dialog.getByLabel('Factures du').inputValue();
+  expect(from).toMatch(/^\d{4}-\d{2}-01$/);
+  await expect(dialog.getByLabel('au')).toHaveValue(new RegExp(`^${from.slice(0, 8)}\\d{2}$`));
+  // Plus de filtre « Prélèvement (jour à préciser) »
+  await expect(dialog.getByRole('button', { name: /jour à préciser/ })).toHaveCount(0);
   await dialog.getByLabel('Factures du').fill(day);
   await dialog.getByLabel('au').fill(day);
   await dialog.getByRole('button', { name: 'Comptant' }).click();
