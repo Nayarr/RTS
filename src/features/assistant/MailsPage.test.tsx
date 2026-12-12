@@ -138,7 +138,7 @@ describe('Mails reçus', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^Jean Moreau/ }));
     const files = screen.getByRole('list', { name: 'Pièces jointes lues' });
     expect(within(files).getAllByRole('listitem')).toHaveLength(1);
-    expect(files).toHaveTextContent('facture-88.pdf : Facture Eurorepar n° 88, 450 € TTC');
+    expect(files).toHaveTextContent('facture-88.pdfFacture Eurorepar n° 88, 450 € TTC');
     const chips = screen.getByRole('list', { name: 'Liens et pièces jointes' });
     expect(
       within(chips)

@@ -115,7 +115,7 @@ export function replyRequest(mail: {
   body: string;
   summary: string | null;
   /** Pièces jointes lues par le tri, avec leur résumé. */
-  attachments?: readonly { filename: string; summary: string }[];
+  attachments?: readonly { filename: string; summary: string; detail?: readonly string[] }[];
 }): string {
   const from = mail.fromName ? `${mail.fromName} <${mail.fromAddress}>` : mail.fromAddress;
   const lines = [
@@ -129,6 +129,8 @@ export function replyRequest(mail: {
   if (mail.summary) lines.push(`Résumé du tri : ${mail.summary}`);
   for (const file of mail.attachments ?? []) {
     lines.push(`Pièce jointe « ${file.filename} » : ${file.summary}`);
+    // Contenu lu (articles, véhicules…) : l'agent peut y répondre précisément
+    for (const line of (file.detail ?? []).slice(0, 40)) lines.push(`  - ${line}`);
   }
   return `${lines.join('\n')}\n\n<mail>\n${mail.body.slice(0, 8_000) || '(mail vide)'}\n</mail>`;
 }

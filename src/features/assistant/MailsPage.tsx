@@ -1,6 +1,6 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useId, useMemo, useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, Check, ChevronDown, Paperclip, RotateCcw } from 'lucide-react';
+import { CalendarCheck, Check, ChevronDown, ChevronUp, Paperclip, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/app/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import {
   webhookStatusText,
   type InboxEmail,
   type MailFilter,
+  type ReadAttachment,
 } from './mails';
 
 const TIME = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -207,16 +208,14 @@ function MailRow({
               {mail.mailbox && ` · reçu sur ${mail.mailbox}`} · {receivedLabel(mail.received_at)}
             </p>
             {readFiles.length > 0 && (
-              <ul className="mail-files" aria-label="Pièces jointes lues">
-                {readFiles.map((file) => (
-                  <li key={file.filename}>
-                    <Paperclip className="size-3.5" aria-hidden />
-                    <span>
-                      <b>{file.filename}</b> : {file.summary}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <div className="mail-files">
+                <p className="hint">Pièces jointes lues</p>
+                <ul aria-label="Pièces jointes lues">
+                  {readFiles.map((file) => (
+                    <ReadAttachmentItem key={file.filename} file={file} />
+                  ))}
+                </ul>
+              </div>
             )}
             <DeadlineUpdates mail={mail} />
             <MailBody text={mail.body ?? ''} files={files} />
@@ -254,6 +253,62 @@ function MailRow({
  * Contrôle technique ou hayon renouvelé annoncé dans le mail : nouvelles dates proposées pour les
  * fiches des véhicules (cohérentes, vérifiées par la base), appliquées ou écartées par le bureau.
  */
+/**
+ * Pièce jointe lue : son résumé, et son contenu ligne par ligne (articles, véhicules…) affiché en
+ * cliquant sur l'encadré.
+ */
+function ReadAttachmentItem({ file }: { file: ReadAttachment }) {
+  const [open, setOpen] = useState(false);
+  const detailId = useId();
+  const head = (
+    <>
+      <Paperclip className="mail-file-clip size-3.5" aria-hidden />
+      <span className="mail-file-text">
+        <b>{file.filename}</b>
+        <span>{file.summary}</span>
+      </span>
+    </>
+  );
+  if (!file.detail.length) {
+    return (
+      <li className="mail-file">
+        <div className="mail-file-head">{head}</div>
+      </li>
+    );
+  }
+  return (
+    <li className={cn('mail-file', open && 'open')}>
+      <button
+        type="button"
+        className="mail-file-head"
+        aria-expanded={open}
+        aria-controls={detailId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {head}
+        <span className="mail-file-more">
+          {open ? 'Masquer' : 'Détail'}
+          {open ? (
+            <ChevronUp className="size-3.5" aria-hidden />
+          ) : (
+            <ChevronDown className="size-3.5" aria-hidden />
+          )}
+        </span>
+      </button>
+      {open && (
+        <div className="mail-file-detail" id={detailId}>
+          <p className="hint">Contenu lu dans la pièce</p>
+          <ul aria-label={`Contenu de ${file.filename}`}>
+            {file.detail.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </li>
+  );
+}
+
 function DeadlineUpdates({ mail }: { mail: InboxEmail }) {
   const queryClient = useQueryClient();
   const updates = deadlineUpdates(mail.deadline_updates);
