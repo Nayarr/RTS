@@ -2389,6 +2389,76 @@ export type Database = {
           },
         ];
       };
+      inbox_mail_actions: {
+        Row: {
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          detail: string;
+          file_id: string | null;
+          id: string;
+          kind: string;
+          mail_id: string;
+          note: string | null;
+          payload: NonNullable<Json>;
+          position: number;
+          status: string;
+          title: string;
+        };
+        Insert: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          detail?: string;
+          file_id?: string | null;
+          id?: string;
+          kind: string;
+          mail_id: string;
+          note?: string | null;
+          payload: NonNullable<Json>;
+          position: number;
+          status?: string;
+          title: string;
+        };
+        Update: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          detail?: string;
+          file_id?: string | null;
+          id?: string;
+          kind?: string;
+          mail_id?: string;
+          note?: string | null;
+          payload?: NonNullable<Json>;
+          position?: number;
+          status?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'inbox_mail_actions_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'inbox_mail_actions_file_id_fkey';
+            columns: ['file_id'];
+            isOneToOne: false;
+            referencedRelation: 'files';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'inbox_mail_actions_mail_id_fkey';
+            columns: ['mail_id'];
+            isOneToOne: false;
+            referencedRelation: 'inbox_emails';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       inbox_webhook_status: {
         Row: {
           domain: string | null;
@@ -6852,11 +6922,15 @@ export type Database = {
           ct_due_date: string | null;
           first_registration_date: string | null;
           id: string;
+          mileage: number | null;
+          mileage_on: string | null;
+          mileage_source: string | null;
           model: string | null;
           notes: string | null;
           plate: string;
           plate_key: string | null;
           registration_doc_file_id: string | null;
+          tachograph_due_date: string | null;
           tailgate_due_date: string | null;
           updated_at: string;
           vehicle_type: Database['public']['Enums']['vehicle_type'];
@@ -6871,11 +6945,15 @@ export type Database = {
           ct_due_date?: string | null;
           first_registration_date?: string | null;
           id?: string;
+          mileage?: number | null;
+          mileage_on?: string | null;
+          mileage_source?: string | null;
           model?: string | null;
           notes?: string | null;
           plate: string;
           plate_key?: never;
           registration_doc_file_id?: string | null;
+          tachograph_due_date?: string | null;
           tailgate_due_date?: string | null;
           updated_at?: string;
           vehicle_type?: Database['public']['Enums']['vehicle_type'];
@@ -6890,11 +6968,15 @@ export type Database = {
           ct_due_date?: string | null;
           first_registration_date?: string | null;
           id?: string;
+          mileage?: number | null;
+          mileage_on?: string | null;
+          mileage_source?: string | null;
           model?: string | null;
           notes?: string | null;
           plate?: string;
           plate_key?: never;
           registration_doc_file_id?: string | null;
+          tachograph_due_date?: string | null;
           tailgate_due_date?: string | null;
           updated_at?: string;
           vehicle_type?: Database['public']['Enums']['vehicle_type'];
@@ -8378,12 +8460,16 @@ export type Database = {
           id: string | null;
           last_mileage: number | null;
           last_visit: string | null;
+          mileage: number | null;
+          mileage_on: string | null;
+          mileage_source: string | null;
           model: string | null;
           notes: string | null;
           orders_count: number | null;
           plate: string | null;
           plate_key: string | null;
           registration_doc_file_id: string | null;
+          tachograph_due_date: string | null;
           tailgate_due_date: string | null;
           updated_at: string | null;
           vehicle_type: Database['public']['Enums']['vehicle_type'] | null;
@@ -8598,6 +8684,18 @@ export type Database = {
       };
       agent_create_record: { Args: { p_kind: string; p_payload: Json }; Returns: Json };
       agent_sql: { Args: { p_sql: string }; Returns: Json };
+      apply_inbox_mail_action: {
+        Args: {
+          p_action: Database['public']['Tables']['inbox_mail_actions']['Row'];
+          p_choice: Json;
+          p_mail: Database['public']['Tables']['inbox_emails']['Row'];
+        };
+        Returns: undefined;
+      };
+      apply_inbox_mail_actions: {
+        Args: { p_action_ids: string[]; p_choices?: Json; p_mail_id: string };
+        Returns: Json;
+      };
       apply_package_keywords: { Args: { p_repair_order_id: string }; Returns: string[] };
       apply_quote_kiosk_signature: {
         Args: {
@@ -9235,6 +9333,19 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      mail_action_date: { Args: { p_date: string }; Returns: string };
+      mail_action_deadline_current: {
+        Args: { p_kind: string; p_vehicle: Database['public']['Tables']['vehicles']['Row'] };
+        Returns: string;
+      };
+      mail_action_deadline_date: { Args: { p_date: string; p_kind: string }; Returns: string };
+      mail_action_deadline_label: { Args: { p_kind: string }; Returns: string };
+      mail_action_deadline_text: { Args: { p_date: string; p_kind: string }; Returns: string };
+      mail_action_euros: { Args: { p_amount: number }; Returns: string };
+      mail_action_km: { Args: { p_km: number }; Returns: string };
+      mail_action_number: { Args: { p_value: number }; Returns: string };
+      mail_action_numeric: { Args: { p_value: Json }; Returns: number };
+      mail_action_parse_date: { Args: { p_value: string }; Returns: string };
       mark_files_purged: { Args: { p_ids: string[] }; Returns: number };
       mark_formal_notice_sent: { Args: { p_id: string; p_registered_number?: string }; Returns: undefined };
       mark_in_progress_if_technician: { Args: { p_repair_order_id: string }; Returns: undefined };
@@ -9440,6 +9551,10 @@ export type Database = {
         }[];
       };
       propose_inbox_deadline_updates: { Args: { p_items: Json; p_mail_id: string }; Returns: number };
+      propose_inbox_mail_actions: {
+        Args: { p_files?: Json; p_items: Json; p_mail_id: string };
+        Returns: number;
+      };
       public_book_appointment: { Args: { p_date: string; p_time: string; p_token: string }; Returns: Json };
       public_booking: { Args: { p_token: string }; Returns: Json };
       public_find_document: { Args: { p_token: string }; Returns: Json };
@@ -10077,11 +10192,15 @@ export type Database = {
           ct_due_date: string | null;
           first_registration_date: string | null;
           id: string;
+          mileage: number | null;
+          mileage_on: string | null;
+          mileage_source: string | null;
           model: string | null;
           notes: string | null;
           plate: string;
           plate_key: string | null;
           registration_doc_file_id: string | null;
+          tachograph_due_date: string | null;
           tailgate_due_date: string | null;
           updated_at: string;
           vehicle_type: Database['public']['Enums']['vehicle_type'];
@@ -10097,6 +10216,14 @@ export type Database = {
       valid_client_emails: { Args: { p_emails: Json }; Returns: boolean };
       valid_client_phones: { Args: { p_phones: Json }; Returns: boolean };
       vehicle_history_for_diagnosis: { Args: { p_repair_order_id: string }; Returns: Json };
+      vehicle_last_mileage: {
+        Args: { p_vehicle_id: string };
+        Returns: {
+          km: number;
+          recorded_on: string;
+          source: string;
+        }[];
+      };
       verify_fiscal_journal: { Args: Record<PropertyKey, never>; Returns: Json };
       verify_kiosk_exit_code: { Args: { p_code: string }; Returns: boolean };
       vin_brand: { Args: { p_vin: string }; Returns: string };

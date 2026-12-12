@@ -22,6 +22,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { withSupabase } from '@supabase/server';
 import { z } from 'zod';
 import { isCronRequest } from '../_shared/cron.ts';
+import { ObjectStorage, storageConfigFromEnv } from '../_shared/storage.ts';
+import { invoiceFiles, invoiceKey, type MailAction, storedMimeType } from './actions.ts';
 import {
   attachmentListSchema,
   contentBlock,
@@ -83,6 +85,8 @@ const webhookSecret = Deno.env.get('RESEND_WEBHOOK_SECRET') ?? '';
 const resendKey = Deno.env.get('RESEND_RECEIVING_API_KEY') ?? Deno.env.get('RESEND_API_KEY');
 const resendUrl = Deno.env.get('RESEND_API_URL') ?? 'https://api.resend.com';
 const mailFrom = Deno.env.get('MAIL_FROM');
+const storageConfig = storageConfigFromEnv((name) => Deno.env.get(name));
+const storage = storageConfig ? new ObjectStorage(storageConfig) : null;
 const anthropicKey = Deno.env.get('ANTHROPIC_AGENT_API_KEY');
 const anthropicUrl = Deno.env.get('ANTHROPIC_AGENT_API_URL');
 const claude = anthropicKey
@@ -160,8 +164,8 @@ async function triage(admin: SupabaseClient, mail: PendingMail): Promise<Triage 
   const ask = (joined: readonly ReadFile[]) =>
     model.messages.create({
       model: TRIAGE_MODEL,
-      // Détail des pièces jointes (une ligne par article ou véhicule) : réponse plus longue
-      max_tokens: 6000,
+      // Détail des pièces jointes et actions (une ligne par article ou véhicule) : réponse longue
+      max_tokens: 12000,
       system: TRIAGE_SYSTEM,
       output_config: { format: { type: 'json_schema', schema: TRIAGE_JSON_SCHEMA } },
       messages: [
@@ -203,7 +207,7 @@ async function triage(admin: SupabaseClient, mail: PendingMail): Promise<Triage 
       console.error('mail-inbox tri illisible', response.stop_reason);
       return null;
     }
-    const { renouvellements, pieces_jointes, ...result } = parsed;
+    const { actions, pieces_jointes, ...result } = parsed;
     const { error } = await admin
       .from('inbox_emails')
       .update({
@@ -216,14 +220,8 @@ async function triage(admin: SupabaseClient, mail: PendingMail): Promise<Triage 
       })
       .eq('id', mail.id);
     if (error) console.error(error);
-    // Contrôle renouvelé annoncé par le client : dates cohérentes proposées pour la fiche véhicule
-    if (!error && renouvellements.length) {
-      const { error: proposeError } = await admin.rpc('propose_inbox_deadline_updates', {
-        p_mail_id: mail.id,
-        p_items: renouvellements,
-      });
-      if (proposeError) console.error(proposeError);
-    }
+    // Actions relevées : vérifiées par la base, proposées au bureau qui valide
+    if (!error && actions.length) await proposeActions(admin, mail.id, actions, files);
     return error ? null : parsed;
   } catch (err) {
     if (err instanceof Anthropic.APIError) {
@@ -232,6 +230,52 @@ async function triage(admin: SupabaseClient, mail: PendingMail): Promise<Triage 
     }
     throw err;
   }
+}
+
+/**
+ * Actions du tri proposées au bureau. Les factures fournisseur nommées sont gardées (R2) pour être
+ * rangées sur les OR ; la base efface celles qui ne servent à aucune action.
+ */
+async function proposeActions(
+  admin: SupabaseClient,
+  mailId: string,
+  actions: MailAction[],
+  files: readonly ReadFile[],
+): Promise<void> {
+  const stored: Record<string, string> = {};
+  if (storage) {
+    for (const file of invoiceFiles(actions, files)) {
+      const id = crypto.randomUUID();
+      const key = invoiceKey(new Date(), id, file);
+      try {
+        await storage.put(storage.bucket, key, new Uint8Array(file.bytes), storedMimeType(file));
+        const { error } = await admin.from('files').insert({
+          id,
+          bucket: storage.bucket,
+          storage_key: key,
+          category: 'ro_photo',
+          mime_type: storedMimeType(file),
+          size_bytes: file.bytes.byteLength,
+          original_name: file.filename.slice(0, 200),
+          uploaded_at: new Date().toISOString(),
+        });
+        if (error) {
+          console.error('mail-inbox facture gardée', error);
+          await storage.delete(storage.bucket, key);
+          continue;
+        }
+        stored[file.filename.trim().toLowerCase()] = id;
+      } catch (err) {
+        console.error('mail-inbox facture gardée', err);
+      }
+    }
+  }
+  const { error } = await admin.rpc('propose_inbox_mail_actions', {
+    p_mail_id: mailId,
+    p_items: actions,
+    p_files: stored,
+  });
+  if (error) console.error('mail-inbox actions', error);
 }
 
 interface ReplyMail {

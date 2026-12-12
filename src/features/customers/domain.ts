@@ -273,6 +273,11 @@ export const vehicleSchema = z.object({
   ct_due_date: z.string(),
   tailgate_due_date: z.string(),
   antipollution_due_date: z.string(),
+  tachograph_due_date: z.string(),
+  mileage: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || /^\d{1,7}$/.test(value.replace(/\s/g, '')), 'Kilométrage en chiffres'),
   notes: z.string().max(2000),
 });
 export type VehicleValues = z.infer<typeof vehicleSchema>;
@@ -287,11 +292,24 @@ export const vehicleToForm = (vehicle: VehicleOverview): VehicleValues => ({
   ct_due_date: vehicle.ct_due_date ?? '',
   tailgate_due_date: vehicle.tailgate_due_date ?? '',
   antipollution_due_date: vehicle.antipollution_due_date ?? '',
+  tachograph_due_date: vehicle.tachograph_due_date ?? '',
+  mileage: vehicle.mileage === null || vehicle.mileage === undefined ? '' : String(vehicle.mileage),
   notes: vehicle.notes ?? '',
 });
 
-export function vehicleFromForm(values: VehicleValues): TablesUpdate<'vehicles'> {
+/**
+ * Fiche véhicule enregistrée. Kilométrage changé à la main : relevé du jour, noté « Fiche
+ * véhicule » (previous : kilométrage enregistré avant).
+ */
+export function vehicleFromForm(
+  values: VehicleValues,
+  previous?: { mileage: number | null },
+  today?: string,
+): TablesUpdate<'vehicles'> {
   const text = (value: string) => value.trim() || null;
+  const digits = values.mileage.replace(/\s/g, '');
+  const mileage = digits ? Number(digits) : null;
+  const mileageChanged = previous !== undefined && mileage !== (previous.mileage ?? null);
   return {
     plate: formatPlate(values.plate).trim(),
     vehicle_type: values.vehicle_type,
@@ -303,6 +321,15 @@ export function vehicleFromForm(values: VehicleValues): TablesUpdate<'vehicles'>
     tailgate_due_date: values.tailgate_due_date || null,
     // Utilitaires seulement (contrôle antipollution un an avant le contrôle technique)
     antipollution_due_date: values.vehicle_type === 'vul' ? values.antipollution_due_date || null : null,
+    // Pas de tachygraphe sur une remorque
+    tachograph_due_date: values.vehicle_type !== 'remorque' ? values.tachograph_due_date || null : null,
+    ...(mileageChanged
+      ? {
+          mileage,
+          mileage_on: mileage === null ? null : (today ?? null),
+          mileage_source: mileage === null ? null : 'Fiche véhicule',
+        }
+      : {}),
     notes: text(values.notes),
   };
 }

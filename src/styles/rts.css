@@ -3192,6 +3192,116 @@
   .mail-file-detail li:last-child {
     border-bottom: 0;
   }
+  /* Actions proposées par l'agent : cochées par défaut, appliquées au clic du bureau */
+  .mail-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid color-mix(in oklab, var(--primary) 22%, var(--border));
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--primary) 5%, var(--card));
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .mail-actions-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .mail-actions-h > svg {
+    flex: none;
+    color: var(--primary);
+  }
+  .mail-actions-group {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    overflow: hidden;
+  }
+  .mail-actions-group-h {
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--muted);
+  }
+  .mail-action + .mail-action {
+    border-top: 1px solid var(--border);
+  }
+  .mail-action-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 9px 12px;
+    cursor: pointer;
+  }
+  .mail-action-line input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    accent-color: var(--primary);
+  }
+  .mail-action.blocked .mail-action-line {
+    color: var(--muted-foreground);
+    cursor: default;
+  }
+  .mail-action-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .mail-action-text b {
+    font-weight: 500;
+  }
+  .mail-action-text span {
+    color: var(--muted-foreground);
+  }
+  .mail-action-edit {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 12px 12px 40px;
+  }
+  .mail-action-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (min-width: 640px) {
+    .mail-action-fields {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(126px, 1.2fr) 68px;
+    }
+  }
+  .mail-action-fields .field label,
+  .mail-action-edit > .field label {
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  .mail-actions-more {
+    align-self: flex-start;
+    padding: 8px 12px;
+    font-weight: 500;
+    color: var(--primary);
+  }
+  .mail-actions > .mail-actions-more {
+    padding: 0;
+  }
+  .mail-action-failed {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: color-mix(in oklab, var(--destructive) 9%, var(--card));
+    color: var(--destructive);
+  }
+  .mail-actions-done li {
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .mail-actions-done li:last-child {
+    border-bottom: 0;
+  }
   .mail-text {
     font-size: 13.5px;
     line-height: 1.55;
