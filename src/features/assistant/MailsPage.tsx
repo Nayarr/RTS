@@ -1,11 +1,12 @@
 import { useId, useMemo, useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, Check, ChevronDown, ChevronUp, Paperclip, RotateCcw } from 'lucide-react';
+import { CalendarCheck, Check, ChevronDown, ChevronUp, Paperclip, Pin, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/app/PageHeader';
 import { Button } from '@/components/ui/button';
 import { FilterChips } from '@/components/ListControls';
 import { cn } from '@/lib/utils';
+import { MailActions } from './MailActions';
 import { MailBody } from './MailBody';
 import { decideDeadlineUpdates, fetchInboxEmails, fetchInboxWebhookStatus, setMailsHandled } from './api';
 import {
@@ -192,6 +193,11 @@ function MailRow({
                 <CalendarCheck className="size-3" /> Échéance à mettre à jour
               </span>
             )}
+            {mail.inbox_mail_actions?.some((action) => action.status === 'proposed') && (
+              <span className="tag">
+                <Pin className="size-3" /> Actions à valider
+              </span>
+            )}
             {files.length > 0 && (
               <span className="tag">
                 <Paperclip className="size-3" />{' '}
@@ -217,6 +223,7 @@ function MailRow({
                 </ul>
               </div>
             )}
+            <MailActions mailId={mail.id} readFiles={readFiles.map((file) => file.filename)} />
             <DeadlineUpdates mail={mail} />
             <MailBody text={mail.body ?? ''} files={files} />
           </div>

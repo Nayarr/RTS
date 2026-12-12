@@ -1,7 +1,8 @@
 // Tri d'un mail reçu par Claude Haiku : catégorie, urgence, résumé d'une ligne, réponse attendue,
-// nouvelles échéances de contrôle confirmées par le client (proposées pour la fiche véhicule) et
-// résumé de chaque pièce jointe lue (PDF, photo, ou texte d'un Word, Excel ou CSV : attachments.ts).
+// actions que les fiches pourraient reprendre (actions.ts : proposées au bureau, qui valide) et
+// résumé de chaque pièce jointe lue (PDF, photo, ou texte d'un document : attachments.ts).
 import { z } from 'zod';
+import { ACTIONS_JSON_SCHEMA, ACTIONS_SYSTEM, actionsSchema } from './actions.ts';
 
 export const TRIAGE_MODEL = 'claude-haiku-4-5';
 /** Texte du mail envoyé au tri : le début suffit pour classer (coût borné). */
@@ -20,13 +21,6 @@ export const CATEGORIES = [
   'autre',
 ] as const;
 export const URGENCIES = ['urgente', 'normale', 'faible'] as const;
-
-/** Contrôle renouvelé annoncé dans le mail : prochaine échéance, vérifiée ensuite par la base. */
-const renewalSchema = z.object({
-  immatriculation: z.string().trim().min(1).max(20),
-  controle: z.enum(['ct', 'hayon']),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-});
 
 /** Lignes du détail d'une pièce jointe au plus (une pièce, un véhicule, une échéance par ligne). */
 export const MAX_DETAIL_LINES = 80;
@@ -47,7 +41,7 @@ export const triageSchema = z.object({
   urgency: z.enum(URGENCIES),
   summary: z.string().trim().min(1).max(300),
   needs_reply: z.boolean(),
-  renouvellements: z.array(renewalSchema).max(20).default([]),
+  actions: actionsSchema,
   pieces_jointes: z.array(attachmentSummarySchema).max(20).default([]),
 });
 export type Triage = z.infer<typeof triageSchema>;
@@ -60,19 +54,7 @@ export const TRIAGE_JSON_SCHEMA = {
     urgency: { type: 'string', enum: [...URGENCIES] },
     summary: { type: 'string' },
     needs_reply: { type: 'boolean' },
-    renouvellements: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          immatriculation: { type: 'string' },
-          controle: { type: 'string', enum: ['ct', 'hayon'] },
-          date: { type: 'string', description: 'Prochaine échéance, AAAA-MM-JJ' },
-        },
-        required: ['immatriculation', 'controle', 'date'],
-        additionalProperties: false,
-      },
-    },
+    actions: ACTIONS_JSON_SCHEMA,
     pieces_jointes: {
       type: 'array',
       items: {
@@ -91,7 +73,7 @@ export const TRIAGE_JSON_SCHEMA = {
       },
     },
   },
-  required: ['category', 'urgency', 'summary', 'needs_reply', 'renouvellements', 'pieces_jointes'],
+  required: ['category', 'urgency', 'summary', 'needs_reply', 'actions', 'pieces_jointes'],
   additionalProperties: false,
 } as const;
 
@@ -126,16 +108,12 @@ export const TRIAGE_SYSTEM = [
   'ou date si le mail en donne). Pas de tiret cadratin.',
   'needs_reply : vrai si l’expéditeur attend une réponse de l’atelier.',
   '',
-  'renouvellements : seulement si le mail confirme qu’un contrôle technique (ct) ou un contrôle hayon',
-  '(hayon) d’un véhicule a été fait ou renouvelé, avec sa plaque : la prochaine échéance (fin de',
-  'validité du nouveau contrôle), au format AAAA-MM-JJ ; hayon : le 1er du mois de l’étiquette. Date',
-  'du contrôle passé seulement, sans validité : ne mets rien. Plaque ou date incertaine : ne mets rien.',
-  'Sinon : liste vide.',
+  ACTIONS_SYSTEM,
   '',
   'pieces_jointes : pour chaque pièce jointe lue (marquée « (lue) » et jointe à la demande), une',
   'phrase de 20 mots au plus qui dit ce qu’elle contient : type de document, émetteur, montant,',
   'plaque ou date utiles (« Facture Eurorepar n° 88 de 450 € TTC pour AB-123-CD »). fichier : son nom',
-  'tel qu’annoncé. Le résumé, l’urgence et les renouvellements tiennent compte des pièces lues',
+  'tel qu’annoncé. Le résumé, l’urgence et les actions tiennent compte des pièces lues',
   '(un PV de contrôle technique joint compte comme une confirmation). Pièce non lue : rien.',
   '',
   'detail : le contenu utile de chaque pièce lue, une ligne courte par élément, dans l’ordre du',

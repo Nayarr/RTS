@@ -77,12 +77,18 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
     getValues,
     formState: { errors, isDirty },
   } = useForm<VehicleValues>({ resolver: zodResolver(vehicleSchema), defaultValues: vehicleToForm(vehicle) });
-  const [ctDue, tailgateDue, antipollutionDue, vehicleType] = useWatch({
+  const [ctDue, tailgateDue, antipollutionDue, tachographDue, vehicleType] = useWatch({
     control,
-    name: ['ct_due_date', 'tailgate_due_date', 'antipollution_due_date', 'vehicle_type'],
+    name: [
+      'ct_due_date',
+      'tailgate_due_date',
+      'antipollution_due_date',
+      'tachograph_due_date',
+      'vehicle_type',
+    ],
   });
   const save = useCustomerMutation(
-    (values: VehicleValues) => updateVehicle(vehicle.id, vehicleFromForm(values)),
+    (values: VehicleValues) => updateVehicle(vehicle.id, vehicleFromForm(values, vehicle, today)),
     'Fiche véhicule enregistrée',
   );
   const saveDocument = useCustomerMutation(
@@ -240,6 +246,21 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
                   </select>
                 </div>
               </div>
+              <div className="grid gap-3.5 sm:grid-cols-[2fr_1fr_1fr]">
+                <FormField
+                  id="vehicle-mileage-read"
+                  label="Kilométrage relevé"
+                  inputMode="numeric"
+                  className="num"
+                  error={errors.mileage?.message}
+                  hint={
+                    vehicle.mileage_on
+                      ? `Le ${formatDate(vehicle.mileage_on)}${vehicle.mileage_source ? ` · ${vehicle.mileage_source}` : ''}`
+                      : undefined
+                  }
+                  {...register('mileage')}
+                />
+              </div>
               <div className="row gap-2.5 text-[13.5px]">
                 <span className="muted">Client :</span>
                 {vehicle.client_id ? (
@@ -358,6 +379,9 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
                   ...(vehicleType === 'vul'
                     ? ([['antipollution', 'antipollution_due_date', antipollutionDue]] as const)
                     : []),
+                  ...(vehicleType !== 'remorque'
+                    ? ([['tachograph', 'tachograph_due_date', tachographDue]] as const)
+                    : []),
                 ] as const
               ).map(([kind, field, value]) => {
                 // Hayon : mois et année seulement, valable jusqu'à la fin du mois
@@ -400,7 +424,9 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
                   </div>
                 ) : (
                   <div key={kind} className="field">
-                    <Label htmlFor={`vehicle-${kind}`}>{DEADLINE_LABELS[kind]}</Label>
+                    <Label htmlFor={`vehicle-${kind}`}>
+                      {kind === 'tachograph' ? 'Contrôle du tachygraphe' : DEADLINE_LABELS[kind]}
+                    </Label>
                     <div className="row gap-2">
                       <Input id={`vehicle-${kind}`} type="date" {...register(field)} />
                       {status ? (

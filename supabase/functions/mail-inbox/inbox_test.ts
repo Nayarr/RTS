@@ -146,7 +146,7 @@ Deno.test('tri : réponse vérifiée, tiret cadratin retiré, réponse invalide 
         urgency: 'normale',
         summary: `Transports Moreau ${dash} devis embrayage pour AB-123-CD`,
         needs_reply: true,
-        renouvellements: [],
+        actions: [],
       }),
     ),
     {
@@ -154,11 +154,11 @@ Deno.test('tri : réponse vérifiée, tiret cadratin retiré, réponse invalide 
       urgency: 'normale',
       summary: 'Transports Moreau, devis embrayage pour AB-123-CD',
       needs_reply: true,
-      renouvellements: [],
+      actions: [],
       pieces_jointes: [],
     },
   );
-  // Contrôle renouvelé annoncé : plaque et prochaine échéance ; date illisible rejetée
+  // Contrôle renouvelé annoncé : plaque et prochaine échéance ; date illisible ignorée
   assertEquals(
     parseTriage(
       JSON.stringify({
@@ -166,22 +166,13 @@ Deno.test('tri : réponse vérifiée, tiret cadratin retiré, réponse invalide 
         urgency: 'faible',
         summary: 'MCE confirme le contrôle technique de AB-123-CD',
         needs_reply: false,
-        renouvellements: [{ immatriculation: 'AB-123-CD', controle: 'ct', date: '2027-10-27' }],
+        actions: [
+          { type: 'echeance', immatriculation: 'AB-123-CD', controle: 'ct', date: '2027-10-27' },
+          { type: 'echeance', immatriculation: 'AB-123-CD', controle: 'ct', date: 'octobre 2027' },
+        ],
       }),
-    )?.renouvellements,
-    [{ immatriculation: 'AB-123-CD', controle: 'ct', date: '2027-10-27' }],
-  );
-  assertEquals(
-    parseTriage(
-      JSON.stringify({
-        category: 'administratif',
-        urgency: 'faible',
-        summary: 'x',
-        needs_reply: false,
-        renouvellements: [{ immatriculation: 'AB-123-CD', controle: 'ct', date: 'octobre 2027' }],
-      }),
-    ),
-    null,
+    )?.actions,
+    [{ type: 'echeance', immatriculation: 'AB-123-CD', controle: 'ct', date: '2027-10-27' }],
   );
   assertEquals(parseTriage('pas du json'), null);
   assertEquals(

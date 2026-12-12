@@ -140,7 +140,7 @@ Deno.test('tri : détail demandé par pièce (articles d’un bon de commande, v
     urgency: 'normale',
     summary: 'Liste du parc',
     needs_reply: false,
-    renouvellements: [],
+    actions: [],
     pieces_jointes: [
       {
         fichier: 'commande.pdf',
@@ -159,7 +159,7 @@ Deno.test('tri : détail demandé par pièce (articles d’un bon de commande, v
       urgency: 'normale',
       summary: 'x',
       needs_reply: false,
-      renouvellements: [],
+      actions: [],
       pieces_jointes: [{ fichier: 'a.pdf', resume: 'Facture' }],
     }))?.pieces_jointes[0].detail,
     [],

@@ -19,7 +19,11 @@ export type InboxEmail = Pick<
   | 'handled_at'
   | 'deadline_updates'
   | 'deadline_updates_status'
-> & { clients: { name: string } | null };
+> & {
+  clients: { name: string } | null;
+  /** Actions proposées par l'agent (état seulement, pour la liste). */
+  inbox_mail_actions?: { status: string }[];
+};
 
 /** Nouvelle date de contrôle proposée d'après le mail (vérifiée par la base). */
 export interface DeadlineUpdate {

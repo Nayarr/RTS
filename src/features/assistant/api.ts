@@ -1,7 +1,8 @@
 import { invokeFunction } from '@/lib/functions';
 import { sendMail } from '@/lib/mail';
 import { supabase } from '@/lib/supabase';
-import type { Database } from '@/types/database';
+import type { Database, Json } from '@/types/database';
+import type { MailAction, MailActionChoice } from './mail-actions';
 import type { InboxEmail } from './mails';
 
 type Tables = Database['public']['Tables'];
@@ -226,7 +227,7 @@ export async function fetchInboxEmails(): Promise<InboxEmail[]> {
   const { data, error } = await supabase
     .from('inbox_emails')
     .select(
-      'id, mailbox, from_name, from_address, subject, body, attachments, received_at, triage_status, category, urgency, summary, needs_reply, handled_at, deadline_updates, deadline_updates_status, clients(name)',
+      'id, mailbox, from_name, from_address, subject, body, attachments, received_at, triage_status, category, urgency, summary, needs_reply, handled_at, deadline_updates, deadline_updates_status, clients(name), inbox_mail_actions(status)',
     )
     .order('received_at', { ascending: false })
     .limit(500);
@@ -239,6 +240,54 @@ export async function fetchInboxWebhookStatus() {
   const { data, error } = await supabase.from('inbox_webhook_status').select('*').maybeSingle();
   if (error) throw error;
   return data;
+}
+
+/** Actions proposées d'après un mail, dans l'ordre de la proposition. */
+export async function fetchMailActions(mailId: string): Promise<MailAction[]> {
+  const { data, error } = await supabase
+    .from('inbox_mail_actions')
+    .select(
+      'id, position, kind, status, title, detail, note, payload, decided_at, decider:profiles(full_name)',
+    )
+    .eq('mail_id', mailId)
+    .order('position');
+  if (error) throw error;
+  return data as unknown as MailAction[];
+}
+
+export interface MailActionsResult {
+  applied: number;
+  failed: number;
+  dismissed: number;
+}
+
+/** Applique les actions cochées (la base revérifie chacune), écarte les autres. */
+export async function applyMailActions(
+  mailId: string,
+  ids: string[],
+  choices: Record<string, MailActionChoice>,
+): Promise<MailActionsResult> {
+  const { data, error } = await supabase.rpc('apply_inbox_mail_actions', {
+    p_mail_id: mailId,
+    p_action_ids: ids,
+    p_choices: choices as unknown as Json,
+  });
+  if (error) throw error;
+  return data as unknown as MailActionsResult;
+}
+
+/** OR ouverts (non facturés) où ranger une pièce ou une facture. */
+export async function fetchOpenOrders(): Promise<{ id: string; number: string; plate: string | null }[]> {
+  const { data, error } = await supabase
+    .from('v_repair_orders_overview')
+    .select('id, number, plate')
+    .neq('status', 'invoiced')
+    .order('number', { ascending: false })
+    .limit(300);
+  if (error) throw error;
+  return data.flatMap((row) =>
+    row.id && row.number ? [{ id: row.id, number: row.number, plate: row.plate }] : [],
+  );
 }
 
 /** Dates de contrôle proposées d'après un mail : appliquées aux fiches des véhicules, ou écartées. */

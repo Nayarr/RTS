@@ -150,7 +150,7 @@ Deno.test('tri : pièces lues signalées, résumées sans tiret cadratin, consig
       urgency: 'normale',
       summary: 'Facture fournisseur jointe',
       needs_reply: false,
-      renouvellements: [],
+      actions: [],
       pieces_jointes: [{ fichier: 'facture.pdf', resume: `Facture n° 88 ${dash} 450 € TTC` }],
     }))?.pieces_jointes,
     [{ fichier: 'facture.pdf', resume: 'Facture n° 88, 450 € TTC', detail: [] }],

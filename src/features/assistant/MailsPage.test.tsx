@@ -11,6 +11,7 @@ vi.mock('./api', () => ({
   fetchInboxWebhookStatus: vi.fn(),
   setMailsHandled: vi.fn(),
   decideDeadlineUpdates: vi.fn(),
+  fetchMailActions: vi.fn(() => Promise.resolve([])),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
