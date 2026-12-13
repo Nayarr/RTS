@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InvoiceOverview } from './api';
 import { buildDuesPdf } from './dues-pdf';
-import { duesByClient, duesTotals, previousMonth, type DuesClient } from './dues';
+import { duesByClient, duesTotals, monthToDate, type DuesClient } from './dues';
 
 const TODAY = '2026-11-07';
 
@@ -52,10 +52,10 @@ const invoices = [
 const october = { from: '2026-10-01', to: '2026-10-31' };
 
 describe('sommes dues par les clients', () => {
-  it('période par défaut : le mois précédent (le 7 novembre → octobre)', () => {
-    expect(previousMonth('2026-11-07')).toEqual(october);
-    expect(previousMonth('2027-01-07')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
-    expect(previousMonth('2028-03-01')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+  it("période par défaut : du 1er du mois en cours à aujourd'hui", () => {
+    expect(monthToDate('2026-12-12')).toEqual({ from: '2026-12-01', to: '2026-12-12' });
+    expect(monthToDate('2027-01-01')).toEqual({ from: '2027-01-01', to: '2027-01-01' });
+    expect(monthToDate('2028-02-29')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
   });
 
   it('prélèvement le 5, octobre : un bloc par client, factures restant dues, totaux', () => {

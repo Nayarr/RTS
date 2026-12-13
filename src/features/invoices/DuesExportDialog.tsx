@@ -19,24 +19,24 @@ import { loadPdfContext } from '@/features/documents/pdf-context';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { ACCOUNT_CHOICES, type AccountChoice } from '@/lib/account-type';
 import { formatEuro } from '@/lib/numbers';
-import { duesByClient, duesTotals, previousMonth } from './dues';
+import { duesByClient, duesTotals, monthToDate } from './dues';
 import { invoicesKey } from './hooks';
 import { fetchDues } from './statement-api';
 
-const ACCOUNTS = (Object.entries(ACCOUNT_CHOICES) as [AccountChoice, string][]).map(([value, label]) => ({
-  value,
-  label,
-}));
+// Sans le prélèvement « jour à préciser » : plus aucune fiche ne l'a, elle reste comptée dans « tous »
+const ACCOUNTS = (Object.entries(ACCOUNT_CHOICES) as [AccountChoice, string][])
+  .filter(([value]) => value !== 'prelevement')
+  .map(([value, label]) => ({ value, label }));
 
 const errorMessage = (error: unknown) =>
   error instanceof Error && error.message ? error.message : 'Export impossible';
 
 /**
- * Sommes dues par les clients à l'instant de l'export : factures d'une période (le mois précédent
- * par défaut) encore à régler, pour les types de règlement choisis. PDF au format de l'extrait de compte.
+ * Sommes dues par les clients à l'instant de l'export : factures d'une période (du 1er du mois
+ * à aujourd'hui par défaut) encore à régler, pour les types de règlement choisis. PDF au format de l'extrait de compte.
  */
 export function DuesExportDialog({ onClose }: { onClose: () => void }) {
-  const initial = previousMonth(todayIso());
+  const initial = monthToDate(todayIso());
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const [accounts, setAccounts] = useState<AccountChoice[]>([]);

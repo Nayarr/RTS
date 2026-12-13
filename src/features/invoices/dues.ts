@@ -35,12 +35,9 @@ export interface DuesGroup {
   totals: StatementTotals;
 }
 
-/** Période par défaut : le mois précédent (le 7 novembre → du 1er au 31 octobre). */
-export function previousMonth(today: string): { from: string; to: string } {
-  const [year = 0, month = 1] = today.split('-').map(Number);
-  const first = new Date(Date.UTC(year, month - 2, 1));
-  const last = new Date(Date.UTC(year, month - 1, 0));
-  return { from: first.toISOString().slice(0, 10), to: last.toISOString().slice(0, 10) };
+/** Période par défaut : du 1er du mois en cours à aujourd'hui (le 12 décembre → du 1er au 12 décembre). */
+export function monthToDate(today: string): { from: string; to: string } {
+  return { from: `${today.slice(0, 8)}01`, to: today };
 }
 
 export const accountLabel = (client: Pick<DuesClient, 'account_type' | 'direct_debit_day'>) =>
