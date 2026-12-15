@@ -229,8 +229,8 @@ export function TimesheetPage() {
           Heures calculées à partir des pointages de la borne et des corrections manuelles. Heures sup. :
           temps travaillé après 18h30, cumulé par semaine. Retard : première arrivée après l’heure prévue, un
           jour travaillé. Absence : jour de congé validé, ou jour travaillé sans badgeage (hors jours fériés,
-          à partir du premier badgeage). Solde congés : au dernier jour du mois, d’après le solde saisi dans Congés
-          et absences.
+          à partir du premier badgeage). Solde congés : au dernier jour du mois, d’après le solde saisi dans
+          Congés et absences.
         </p>
       </div>
     </>

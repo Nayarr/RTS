@@ -123,7 +123,10 @@ describe('compte : jours travaillés et badgeage', () => {
 describe('compte : congés acquis par mois', () => {
   const openDialog = async () => {
     vi.mocked(fetchProfile).mockResolvedValue(direction);
-    vi.mocked(fetchTeam).mockResolvedValue([{ ...direction, technician: null, pinSetAt: null }, nicolas]);
+    vi.mocked(fetchTeam).mockResolvedValue([
+      { ...direction, technician: null, pinSetAt: null, salaries: [] },
+      nicolas,
+    ]);
     vi.mocked(fetchRestReferenceMonday).mockResolvedValue('2026-11-02');
     vi.mocked(fetchScheduleExceptions).mockResolvedValue([]);
     vi.mocked(updateProfile).mockResolvedValue();

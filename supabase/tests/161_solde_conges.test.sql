@@ -1,11 +1,12 @@
 -- =============================================================================
 -- Solde de congés : solde saisi par la direction (historique), 2,5 j acquis à chaque fin de mois,
--- congés payés validés retirés en jours ouvrables (dimanche exclu), demi-journée = 0,5 j,
+-- congés payés validés retirés les seuls jours travaillés de la fiche (dimanche, férié, jour non coché,
+-- semaine d'école d'un alternant : 0), demi-journée = 0,5 j,
 -- quelques heures au prorata de la journée, acquisition réglable par employé, accès.
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(25);
 
 \ir helpers/fixtures.psql
 
@@ -18,7 +19,7 @@ values ('00000000-0000-0000-0000-0000000000f1', 'comptable@test.fr', 'Comptable'
 
 -- ---------------------------------------------------------------- Valeur d'un jour de congé
 select results_eq(
-  $$ select public.leave_day_value(d::date, s::time, e::time)
+  $$ select public.leave_day_value('10000000-0000-0000-0000-0000000000a1', d::date, s::time, e::time)
      from (values ('2026-10-05', null, null), ('2026-10-11', null, null), ('2026-10-05', '09:00', '13:00'),
                   ('2026-10-02', '09:00', '12:30'), ('2026-10-05', '14:00', '18:00'), ('2026-10-05', '10:00', '12:00'),
                   ('2026-10-02', '09:00', '13:00'), ('2026-10-02', '09:00', '10:30'), ('2026-10-10', '09:00', '11:00')) v(d, s, e) $$,
@@ -110,6 +111,30 @@ select is((select comment from public.leave_balance_ledger('10000000-0000-0000-0
 select is((select balance from public.leave_balances('2026-10-31')
            where technician_id = '10000000-0000-0000-0000-0000000000a1'),
           4.75::numeric, 'Solde d''octobre inchangé par le nouveau réglage');
+
+-- ---------------------------------------------------------------- Jours travaillés de la fiche
+-- Bruno travaille du lundi au vendredi : le samedi et le 11 novembre (férié) ne coûtent rien.
+update public.technicians set work_days = '{1,2,3,4,5}' where id = '10000000-0000-0000-0000-0000000000b1';
+select results_eq(
+  $$ select public.leave_day_value('10000000-0000-0000-0000-0000000000b1', d::date, null, null)
+     from (values ('2026-11-10'), ('2026-11-11'), ('2026-11-14')) v(d) $$,
+  $$ values (1::numeric), (0), (0) $$,
+  'Jour travaillé 1 ; jour férié 0 ; samedi non coché dans la fiche 0');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+select public.set_leave_balance('10000000-0000-0000-0000-0000000000b1', 0, '2026-10-31');
+select public.save_leave_request('paid_leave', '2026-11-09', '2026-11-15', null, '10000000-0000-0000-0000-0000000000b1');
+select results_eq(
+  $$ select accrued, taken, balance from public.leave_balances('2026-11-30')
+     where technician_id = '10000000-0000-0000-0000-0000000000b1' $$,
+  $$ values (2.5::numeric, 4::numeric, -1.5::numeric) $$,
+  'Semaine de congé avec un férié, sans samedi travaillé : 4 jours retirés');
+-- Alternant semaine B (semaine A : celle du lundi de référence, ici le 16/11) : semaine d'école à 0
+update public.technicians set alternance = 'B' where id = '10000000-0000-0000-0000-0000000000b1';
+select results_eq(
+  $$ select public.leave_day_value('10000000-0000-0000-0000-0000000000b1', d::date, null, null)
+     from (values ('2026-11-10'), ('2026-11-17')) v(d) $$,
+  $$ values (1::numeric), (0) $$,
+  'Alternant : jour de sa semaine 1, jour de sa semaine d''école 0');
 
 -- ---------------------------------------------------------------- Accès
 select throws_ok($$ select public.set_leave_balance('10000000-0000-0000-0000-0000000000a1', 2.555) $$,
