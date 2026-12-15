@@ -5,9 +5,10 @@
 --     réglable par employé dans sa fiche) ;
 --   - la direction saisit le solde à la main (solde de départ ou correction) quand elle veut :
 --     le solde saisi vaut « au soir » de sa date, le calcul repart de là ;
---   - un congé payé validé retire ses jours du solde : jours ouvrables (lundi au samedi,
---     dimanche exclu) ; matin ou après-midi des Réglages = 0,5 j ; quelques heures = heures
---     divisées par la journée des Réglages (8 h, 7,5 h le vendredi, samedi réglé à part) ;
+--   - un congé payé validé retire ses jours du solde, seulement les jours travaillés de la fiche
+--     (technician_scheduled : ni dimanche, ni jour férié, ni jour non coché, ni semaine d'école d'un
+--     alternant, ni lundi de repos) : journée 1 j ; matin ou après-midi des Réglages 0,5 j ; quelques
+--     heures = heures divisées par la journée des Réglages (8 h, 7,5 h le vendredi, samedi réglé à part) ;
 --   - l'historique garde chaque solde saisi et chaque changement d'acquisition mensuelle
 --     (lecture seule, jamais supprimé).
 -- =============================================================================
@@ -65,9 +66,9 @@ create trigger technicians_log_leave_rate
   for each row when (old.leave_days_per_month is distinct from new.leave_days_per_month)
   execute function public.log_leave_rate_change();
 
--- Jours retirés du solde par un jour de congé : 1 ; dimanche 0 ; matin ou après-midi des Réglages 0,5 ;
--- quelques heures : heures / journée des Réglages (au plus 1).
-create function public.leave_day_value(p_day date, p_start time, p_end time)
+-- Jours retirés du solde par un jour de congé : 1 ; jour non travaillé de la fiche 0 ; matin ou
+-- après-midi des Réglages 0,5 ; quelques heures : heures / journée des Réglages (au plus 1).
+create function public.leave_day_value(p_technician_id uuid, p_day date, p_start time, p_end time)
 returns numeric
 language sql
 stable
@@ -75,7 +76,7 @@ security definer
 set search_path = ''
 as $$
   select case
-    when extract(isodow from p_day) = 7 then 0
+    when not coalesce(public.technician_scheduled(p_technician_id, p_day), false) then 0
     when p_start is null or p_end is null then 1
     -- Matin : jusqu'à la pause (celle du vendredi aussi le vendredi), après-midi : de la fin de pause au soir
     when (p_start = s.workday_start
@@ -89,8 +90,8 @@ as $$
   end
   from public.app_settings s;
 $$;
-revoke execute on function public.leave_day_value(date, time, time) from public, anon;
-grant execute on function public.leave_day_value(date, time, time) to authenticated;
+revoke execute on function public.leave_day_value(uuid, date, time, time) from public, anon;
+grant execute on function public.leave_day_value(uuid, date, time, time) to authenticated;
 
 -- Acquisition mensuelle en vigueur à une date (historique des changements, sinon la fiche).
 create function public.leave_rate_at(p_technician_id uuid, p_on date)
@@ -171,7 +172,7 @@ begin
     union all
     -- Congés payés validés (à venir compris) : seulement les jours après le solde saisi
     select l.starts_on, greatest(l.starts_on, v_ref.effective_on + 1), 'leave',
-           -sum(public.leave_day_value(d::date, l.start_time, l.end_time)), l.id, l.ends_on,
+           -sum(public.leave_day_value(l.technician_id, d::date, l.start_time, l.end_time)), l.id, l.ends_on,
            l.start_time, l.end_time, l.comment, null, l.created_at, false, 3
     from public.leave_requests l
     cross join generate_series(l.starts_on, l.ends_on, interval '1 day') d
@@ -243,8 +244,8 @@ begin
   ),
   leaves as (
     select r.technician_id,
-           sum(public.leave_day_value(d::date, l.start_time, l.end_time)) filter (where d::date <= v_at) as taken,
-           sum(public.leave_day_value(d::date, l.start_time, l.end_time)) filter (where d::date > v_at) as upcoming
+           sum(public.leave_day_value(l.technician_id, d::date, l.start_time, l.end_time)) filter (where d::date <= v_at) as taken,
+           sum(public.leave_day_value(l.technician_id, d::date, l.start_time, l.end_time)) filter (where d::date > v_at) as upcoming
     from refs r
     join public.leave_requests l
       on l.technician_id = r.technician_id and l.leave_type = 'paid_leave' and l.status = 'approved'

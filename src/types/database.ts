@@ -9355,7 +9355,10 @@ export type Database = {
           upcoming: number;
         }[];
       };
-      leave_day_value: { Args: { p_day: string; p_end: string; p_start: string }; Returns: number };
+      leave_day_value: {
+        Args: { p_day: string; p_end: string; p_start: string; p_technician_id: string };
+        Returns: number;
+      };
       leave_rate_at: { Args: { p_on: string; p_technician_id: string }; Returns: number };
       license_block_reason: {
         Args: {
