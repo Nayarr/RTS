@@ -14,6 +14,7 @@ import {
   type LeaveRequest,
 } from './api';
 import type * as LeaveApi from './api';
+import type * as LeaveBalance from './balance';
 import { leaveDays, leavePeriod } from './domain';
 import { LeavePage } from './LeavePage';
 import { MyLeaveSection } from './MyLeaveSection';
@@ -28,6 +29,12 @@ vi.mock('./api', async (importOriginal) => ({
 vi.mock('@/features/repair-orders/api', async (importOriginal) => ({
   ...(await importOriginal<typeof RepairOrdersApi>()),
   fetchActiveTechnicians: vi.fn(),
+}));
+// Soldes rechargés après chaque décision : simulés, sinon la requête attend un serveur absent en CI
+vi.mock('./balance', async (importOriginal) => ({
+  ...(await importOriginal<typeof LeaveBalance>()),
+  fetchLeaveBalances: vi.fn().mockResolvedValue([]),
+  fetchLeaveLedger: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -111,7 +118,14 @@ describe('congés : direction', () => {
     const request = await screen.findByRole('article', { name: 'Alice · Congés payés' });
     await userEvent.click(within(request).getByRole('button', { name: 'Valider' }));
     await waitFor(() => expect(decideLeaveRequest).toHaveBeenCalledWith('l1', true));
-    await userEvent.click(within(request).getByRole('button', { name: 'Refuser' }));
+    // Boutons de nouveau actifs une fois la validation terminée (rechargement des listes)
+    // La carte est cherchée à nouveau : le rechargement peut la remplacer
+    const refuse = () =>
+      within(screen.getByRole('article', { name: 'Alice · Congés payés' })).getByRole('button', {
+        name: 'Refuser',
+      });
+    await waitFor(() => expect(refuse()).toBeEnabled(), { timeout: 5000 });
+    await userEvent.click(refuse());
     await waitFor(() => expect(decideLeaveRequest).toHaveBeenLastCalledWith('l1', false));
 
     await userEvent.click(

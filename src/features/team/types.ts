@@ -37,6 +37,8 @@ export interface TechnicianSettings {
   alternance: 'A' | 'B' | null;
   /** Badge à la borne (sinon ni absence, ni retard, ni alerte). */
   clock_required: boolean;
+  /** Jours de congés payés acquis à la fin de chaque mois (2,5 par défaut). */
+  leave_days_per_month: number;
 }
 
 export type ScheduleException = Database['public']['Tables']['technician_schedule_exceptions']['Row'];

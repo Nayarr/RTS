@@ -54,6 +54,7 @@ describe('rôles multiples : cases à cocher', () => {
       clock_required: true,
       salary: '',
       salary_from: '2026-12-01',
+      leave_days_per_month: 2.5,
     };
     expect(editAccountSchema.safeParse({ ...base, roles: ['direction', 'reception'] }).success).toBe(false);
     expect(editAccountSchema.safeParse({ ...base, roles: [] }).success).toBe(false);

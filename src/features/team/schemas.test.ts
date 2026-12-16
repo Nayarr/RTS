@@ -94,6 +94,7 @@ describe('editAccountSchema', () => {
       clock_required: true,
       salary: '',
       salary_from: '2026-12-01',
+      leave_days_per_month: 2.5,
     });
     expect(result.success).toBe(true);
   });

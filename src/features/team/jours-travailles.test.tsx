@@ -59,6 +59,7 @@ const nicolas: TeamMember = {
     work_days: [1, 2, 3, 4, 5, 6],
     alternance: null,
     clock_required: true,
+    leave_days_per_month: 2.5,
     is_active: true,
     sort_order: 0,
     legacy_email: null,
@@ -116,5 +117,60 @@ describe('compte : jours travaillés et badgeage', () => {
         expect.objectContaining({ work_days: [1, 2, 3, 4, 5], clock_required: false, alternance: null }),
       ),
     );
+  });
+});
+
+describe('compte : congés acquis par mois', () => {
+  const openDialog = async () => {
+    vi.mocked(fetchProfile).mockResolvedValue(direction);
+    vi.mocked(fetchTeam).mockResolvedValue([
+      { ...direction, technician: null, pinSetAt: null, salaries: [] },
+      nicolas,
+    ]);
+    vi.mocked(fetchRestReferenceMonday).mockResolvedValue('2026-11-02');
+    vi.mocked(fetchScheduleExceptions).mockResolvedValue([]);
+    vi.mocked(updateProfile).mockResolvedValue();
+    vi.mocked(saveTechnician).mockReset().mockResolvedValue();
+    renderRoutes(
+      [
+        {
+          element: <RequireRole roles={['direction']} />,
+          children: [{ path: '/equipe', element: <TeamPage /> }],
+        },
+      ],
+      { initialPath: '/equipe', auth: { session: fakeSession() } },
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions pour Nicolas Martin' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Modifier/ }));
+    return screen.findByRole('dialog');
+  };
+
+  it('2,5 j par défaut, modifié dans la fiche de l’employé', async () => {
+    const dialog = await openDialog();
+    const field = within(dialog).getByLabelText('Congés acquis par mois (jours)');
+    expect(field).toHaveValue(2.5);
+    await userEvent.clear(field);
+    await userEvent.type(field, '2.08');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() =>
+      expect(saveTechnician).toHaveBeenCalledWith(
+        'n1',
+        't1',
+        expect.objectContaining({ leave_days_per_month: 2.08 }),
+      ),
+    );
+  });
+
+  it('valeur hors limites ou vide refusée', async () => {
+    const dialog = await openDialog();
+    const field = within(dialog).getByLabelText('Congés acquis par mois (jours)');
+    await userEvent.clear(field);
+    await userEvent.type(field, '12');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(dialog).findByText('Entre 0 et 10 jours')).toBeInTheDocument();
+    await userEvent.clear(field);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(dialog).findByText('Indique un nombre de jours')).toBeInTheDocument();
+    expect(saveTechnician).not.toHaveBeenCalled();
   });
 });
