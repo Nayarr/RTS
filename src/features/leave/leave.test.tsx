@@ -14,6 +14,7 @@ import {
   type LeaveRequest,
 } from './api';
 import type * as LeaveApi from './api';
+import type * as LeaveBalance from './balance';
 import { leaveDays, leavePeriod } from './domain';
 import { LeavePage } from './LeavePage';
 import { MyLeaveSection } from './MyLeaveSection';
@@ -28,6 +29,12 @@ vi.mock('./api', async (importOriginal) => ({
 vi.mock('@/features/repair-orders/api', async (importOriginal) => ({
   ...(await importOriginal<typeof RepairOrdersApi>()),
   fetchActiveTechnicians: vi.fn(),
+}));
+// Soldes rechargés après chaque décision : simulés, sinon la requête attend un serveur absent en CI
+vi.mock('./balance', async (importOriginal) => ({
+  ...(await importOriginal<typeof LeaveBalance>()),
+  fetchLeaveBalances: vi.fn().mockResolvedValue([]),
+  fetchLeaveLedger: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
