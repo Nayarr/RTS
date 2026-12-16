@@ -46,7 +46,7 @@ async function newPage(browser: Browser, { project }: TestInfo) {
 /** Deux forfaits poids lourds propres au test (180 et 270 € HT), désactivés à la fin. */
 async function testPackages(id: string) {
   const direction = await api('direction@rts.local');
-  const names = [`Forfait barre E2E ${id}`, `Forfait kit E2E ${id}`];
+  const names = [`Forfait barre E2E ${id}`, `Forfait kit E2E ${id}`] as const;
   const { data, error } = await direction
     .from('service_packages')
     .insert([
