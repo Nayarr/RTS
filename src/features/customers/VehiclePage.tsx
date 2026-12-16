@@ -1,5 +1,6 @@
 import { DeclaredOilChangesCard } from './DeclaredOilChangesCard';
 import { DeadlineRenewalsCard } from './DeadlineRenewalsCard';
+import { RefusedWorkCard } from './RefusedWorkCard';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -362,6 +363,7 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
           </section>
           <DeadlineRenewalsCard vehicleId={vehicle.id} />
           {vehicle.vehicle_type !== 'remorque' && <DeclaredOilChangesCard vehicleId={vehicle.id} />}
+          <RefusedWorkCard vehicleId={vehicle.id} />
         </div>
 
         <div className="col gap-5">

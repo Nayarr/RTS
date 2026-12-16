@@ -467,6 +467,13 @@ export type Database = {
             foreignKeyName: 'appointments_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'appointments_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -851,11 +858,25 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'client_messages_quote_id_fkey';
+            columns: ['quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['quote_id'];
+          },
+          {
             foreignKeyName: 'client_messages_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_messages_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'client_messages_repair_order_id_fkey';
@@ -1253,6 +1274,13 @@ export type Database = {
             foreignKeyName: 'consumable_movements_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'consumable_movements_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -1515,6 +1543,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'diagnostic_requests_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'diagnostic_requests_repair_order_id_fkey';
@@ -2514,6 +2549,13 @@ export type Database = {
             foreignKeyName: 'inspections_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: true;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'inspections_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: true;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -2870,6 +2912,13 @@ export type Database = {
             foreignKeyName: 'invoice_lines_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'invoice_lines_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -2886,6 +2935,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'quote_lines';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invoice_lines_source_quote_line_id_fkey';
+            columns: ['source_quote_line_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['quote_line_id'];
           },
           {
             foreignKeyName: 'invoice_lines_source_ro_consumable_id_fkey';
@@ -3025,6 +3081,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invoice_repair_orders_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'invoice_repair_orders_repair_order_id_fkey';
@@ -3770,6 +3833,13 @@ export type Database = {
             foreignKeyName: 'notifications_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'notifications_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -3842,6 +3912,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_cores_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'part_cores_repair_order_id_fkey';
@@ -4306,6 +4383,7 @@ export type Database = {
         Row: {
           billed_hours: number | null;
           brand: string | null;
+          client_decision: string | null;
           created_at: string;
           description: string;
           discount_percent: number;
@@ -4336,6 +4414,7 @@ export type Database = {
         Insert: {
           billed_hours?: number | null;
           brand?: string | null;
+          client_decision?: string | null;
           created_at?: string;
           description?: string;
           discount_percent?: number;
@@ -4366,6 +4445,7 @@ export type Database = {
         Update: {
           billed_hours?: number | null;
           brand?: string | null;
+          client_decision?: string | null;
           created_at?: string;
           description?: string;
           discount_percent?: number;
@@ -4437,6 +4517,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'quote_lines_quote_id_fkey';
+            columns: ['quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['quote_id'];
+          },
+          {
             foreignKeyName: 'quote_lines_source_ro_line_id_fkey';
             columns: ['source_ro_line_id'];
             isOneToOne: false;
@@ -4457,6 +4544,7 @@ export type Database = {
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;
+          complement_repair_order_id: string | null;
           created_at: string;
           created_by: string | null;
           id: string;
@@ -4465,10 +4553,14 @@ export type Database = {
           merged_into_repair_order_id: string | null;
           notes: string | null;
           number: string | null;
+          parent_quote_id: string | null;
           public_token: string | null;
           refused_at: string | null;
           removed_ro_line_ids: string[];
           repair_order_id: string | null;
+          responded_at: string | null;
+          responded_by_name: string | null;
+          response_channel: string | null;
           response_processed_at: string | null;
           resulting_repair_order_id: string | null;
           roadside_address: string | null;
@@ -4488,6 +4580,7 @@ export type Database = {
           accepted_at?: string | null;
           accepted_by_name?: string | null;
           client_id?: string | null;
+          complement_repair_order_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           id?: string;
@@ -4496,10 +4589,14 @@ export type Database = {
           merged_into_repair_order_id?: string | null;
           notes?: string | null;
           number?: string | null;
+          parent_quote_id?: string | null;
           public_token?: string | null;
           refused_at?: string | null;
           removed_ro_line_ids?: string[];
           repair_order_id?: string | null;
+          responded_at?: string | null;
+          responded_by_name?: string | null;
+          response_channel?: string | null;
           response_processed_at?: string | null;
           resulting_repair_order_id?: string | null;
           roadside_address?: string | null;
@@ -4519,6 +4616,7 @@ export type Database = {
           accepted_at?: string | null;
           accepted_by_name?: string | null;
           client_id?: string | null;
+          complement_repair_order_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           id?: string;
@@ -4527,10 +4625,14 @@ export type Database = {
           merged_into_repair_order_id?: string | null;
           notes?: string | null;
           number?: string | null;
+          parent_quote_id?: string | null;
           public_token?: string | null;
           refused_at?: string | null;
           removed_ro_line_ids?: string[];
           repair_order_id?: string | null;
+          responded_at?: string | null;
+          responded_by_name?: string | null;
+          response_channel?: string | null;
           response_processed_at?: string | null;
           resulting_repair_order_id?: string | null;
           roadside_address?: string | null;
@@ -4562,6 +4664,34 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'quotes_complement_repair_order_id_fkey';
+            columns: ['complement_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'repair_orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_complement_repair_order_id_fkey';
+            columns: ['complement_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'quotes_complement_repair_order_id_fkey';
+            columns: ['complement_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_repair_order_time';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'quotes_complement_repair_order_id_fkey';
+            columns: ['complement_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_repair_orders_overview';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'quotes_created_by_fkey';
             columns: ['created_by'];
             isOneToOne: false;
@@ -4579,6 +4709,13 @@ export type Database = {
             foreignKeyName: 'quotes_merged_into_repair_order_id_fkey';
             columns: ['merged_into_repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'quotes_merged_into_repair_order_id_fkey';
+            columns: ['merged_into_repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -4590,11 +4727,46 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'quotes_parent_quote_id_fkey';
+            columns: ['parent_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'quotes';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_parent_quote_id_fkey';
+            columns: ['parent_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_quote_totals';
+            referencedColumns: ['quote_id'];
+          },
+          {
+            foreignKeyName: 'quotes_parent_quote_id_fkey';
+            columns: ['parent_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_quotes_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_parent_quote_id_fkey';
+            columns: ['parent_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['quote_id'];
+          },
+          {
             foreignKeyName: 'quotes_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'quotes_repair_order_id_fkey';
@@ -4616,6 +4788,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_resulting_repair_order_id_fkey';
+            columns: ['resulting_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'quotes_resulting_repair_order_id_fkey';
@@ -5095,6 +5274,13 @@ export type Database = {
             foreignKeyName: 'rentals_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'rentals_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -5149,6 +5335,13 @@ export type Database = {
             foreignKeyName: 'repair_order_seen_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'repair_order_seen_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -5165,6 +5358,7 @@ export type Database = {
         Row: {
           appointment_id: string | null;
           assignment_changed_at: string;
+          awaiting_approval_since: string | null;
           client_id: string | null;
           completed_at: string | null;
           created_at: string;
@@ -5202,6 +5396,7 @@ export type Database = {
         Insert: {
           appointment_id?: string | null;
           assignment_changed_at?: string;
+          awaiting_approval_since?: string | null;
           client_id?: string | null;
           completed_at?: string | null;
           created_at?: string;
@@ -5239,6 +5434,7 @@ export type Database = {
         Update: {
           appointment_id?: string | null;
           assignment_changed_at?: string;
+          awaiting_approval_since?: string | null;
           client_id?: string | null;
           completed_at?: string | null;
           created_at?: string;
@@ -5359,11 +5555,25 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'repair_orders_origin_quote_fk';
+            columns: ['origin_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['quote_id'];
+          },
+          {
             foreignKeyName: 'repair_orders_origin_repair_order_id_fkey';
             columns: ['origin_repair_order_id'];
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'repair_orders_origin_repair_order_id_fkey';
+            columns: ['origin_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'repair_orders_origin_repair_order_id_fkey';
@@ -5385,6 +5595,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'repair_orders_sav_of_repair_order_id_fkey';
+            columns: ['sav_of_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'repair_orders_sav_of_repair_order_id_fkey';
@@ -5497,6 +5714,13 @@ export type Database = {
             foreignKeyName: 'ro_consumables_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'ro_consumables_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -5545,6 +5769,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ro_events_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'ro_events_repair_order_id_fkey';
@@ -5606,6 +5837,13 @@ export type Database = {
             foreignKeyName: 'ro_free_consumables_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'ro_free_consumables_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -5620,6 +5858,8 @@ export type Database = {
       };
       ro_lines: {
         Row: {
+          approval_photo_file_id: string | null;
+          approval_requested_at: string | null;
           billed_hours: number | null;
           brand: string | null;
           created_at: string;
@@ -5653,6 +5893,8 @@ export type Database = {
           visibility: string;
         };
         Insert: {
+          approval_photo_file_id?: string | null;
+          approval_requested_at?: string | null;
           billed_hours?: number | null;
           brand?: string | null;
           created_at?: string;
@@ -5686,6 +5928,8 @@ export type Database = {
           visibility?: string;
         };
         Update: {
+          approval_photo_file_id?: string | null;
+          approval_requested_at?: string | null;
           billed_hours?: number | null;
           brand?: string | null;
           created_at?: string;
@@ -5719,6 +5963,13 @@ export type Database = {
           visibility?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'ro_lines_approval_photo_file_id_fkey';
+            columns: ['approval_photo_file_id'];
+            isOneToOne: false;
+            referencedRelation: 'files';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'ro_lines_created_by_fkey';
             columns: ['created_by'];
@@ -5758,6 +6009,13 @@ export type Database = {
             foreignKeyName: 'ro_lines_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'ro_lines_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -5774,6 +6032,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'quote_lines';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ro_lines_source_quote_line_fk';
+            columns: ['source_quote_line_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['quote_line_id'];
           },
           {
             foreignKeyName: 'ro_lines_supplier_id_fkey';
@@ -5837,6 +6102,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ro_photos_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'ro_photos_repair_order_id_fkey';
@@ -5979,6 +6251,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'signature_requests_quote_id_fkey';
+            columns: ['quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['quote_id'];
+          },
+          {
             foreignKeyName: 'signature_requests_rental_id_fkey';
             columns: ['rental_id'];
             isOneToOne: false;
@@ -5998,6 +6277,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'signature_requests_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'signature_requests_repair_order_id_fkey';
@@ -6075,6 +6361,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'subcontracts_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'subcontracts_repair_order_id_fkey';
@@ -6305,6 +6598,13 @@ export type Database = {
             foreignKeyName: 'time_entries_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'time_entries_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -6476,6 +6776,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tire_movements_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'tire_movements_repair_order_id_fkey';
@@ -6728,6 +7035,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'vehicle_deadline_renewals_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'vehicle_deadline_renewals_repair_order_id_fkey';
@@ -7100,6 +7414,13 @@ export type Database = {
             foreignKeyName: 'warranty_claims_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'warranty_claims_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -7225,6 +7546,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'appointments_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'appointments_repair_order_id_fkey';
@@ -7504,6 +7832,13 @@ export type Database = {
             foreignKeyName: 'invoice_lines_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'invoice_lines_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -7638,6 +7973,13 @@ export type Database = {
             foreignKeyName: 'notifications_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'notifications_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -7688,6 +8030,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_cores_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'part_cores_repair_order_id_fkey';
@@ -7848,6 +8197,13 @@ export type Database = {
             foreignKeyName: 'quotes_merged_into_repair_order_id_fkey';
             columns: ['merged_into_repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'quotes_merged_into_repair_order_id_fkey';
+            columns: ['merged_into_repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -7869,6 +8225,13 @@ export type Database = {
             foreignKeyName: 'quotes_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'quotes_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -7885,6 +8248,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_resulting_repair_order_id_fkey';
+            columns: ['resulting_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'quotes_resulting_repair_order_id_fkey';
@@ -7923,6 +8293,73 @@ export type Database = {
           },
           {
             foreignKeyName: 'quotes_vehicle_id_fkey';
+            columns: ['vehicle_id'];
+            isOneToOne: false;
+            referencedRelation: 'vehicles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      v_refused_work: {
+        Row: {
+          description: string | null;
+          line_type: Database['public']['Enums']['line_type'] | null;
+          parent_quote_id: string | null;
+          quote_id: string | null;
+          quote_line_id: string | null;
+          quote_number: string | null;
+          repair_order_id: string | null;
+          repair_order_number: string | null;
+          responded_at: string | null;
+          responded_by_name: string | null;
+          response_channel: string | null;
+          vehicle_id: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'quotes_parent_quote_id_fkey';
+            columns: ['parent_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'quotes';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_parent_quote_id_fkey';
+            columns: ['parent_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_quote_totals';
+            referencedColumns: ['quote_id'];
+          },
+          {
+            foreignKeyName: 'quotes_parent_quote_id_fkey';
+            columns: ['parent_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_quotes_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_parent_quote_id_fkey';
+            columns: ['parent_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['quote_id'];
+          },
+          {
+            foreignKeyName: 'repair_orders_vehicle_id_fkey';
+            columns: ['vehicle_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_vehicle_deadlines';
+            referencedColumns: ['vehicle_id'];
+          },
+          {
+            foreignKeyName: 'repair_orders_vehicle_id_fkey';
+            columns: ['vehicle_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_vehicles_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'repair_orders_vehicle_id_fkey';
             columns: ['vehicle_id'];
             isOneToOne: false;
             referencedRelation: 'vehicles';
@@ -8083,6 +8520,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rentals_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'rentals_repair_order_id_fkey';
@@ -8251,11 +8695,25 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'repair_orders_origin_quote_fk';
+            columns: ['origin_quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['quote_id'];
+          },
+          {
             foreignKeyName: 'repair_orders_origin_repair_order_id_fkey';
             columns: ['origin_repair_order_id'];
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'repair_orders_origin_repair_order_id_fkey';
+            columns: ['origin_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'repair_orders_origin_repair_order_id_fkey';
@@ -8277,6 +8735,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'repair_orders_sav_of_repair_order_id_fkey';
+            columns: ['sav_of_repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'repair_orders_sav_of_repair_order_id_fkey';
@@ -8559,6 +9024,13 @@ export type Database = {
             foreignKeyName: 'warranty_claims_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'warranty_claims_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -8793,11 +9265,19 @@ export type Database = {
       };
       client_vat_exemption: { Args: { p_client_id: string }; Returns: string };
       close_rental: { Args: { p_lines: Json; p_rental_id: string }; Returns: string };
+      complement_line_decision: {
+        Args: {
+          p_line: Database['public']['Tables']['quote_lines']['Row'];
+          p_status: Database['public']['Enums']['quote_status'];
+        };
+        Returns: string;
+      };
       complete_repair_order: {
         Args: { p_quote_needed?: boolean; p_repair_order_id: string };
         Returns: {
           appointment_id: string | null;
           assignment_changed_at: string;
+          awaiting_approval_since: string | null;
           client_id: string | null;
           completed_at: string | null;
           created_at: string;
@@ -8845,6 +9325,7 @@ export type Database = {
         Returns: undefined;
       };
       correct_tire_stock: { Args: { p_counted: number; p_note: string; p_tire_id: string }; Returns: number };
+      create_complementary_quote: { Args: { p_repair_order_id: string }; Returns: string };
       create_fiscal_archive: { Args: { p_from: string; p_to: string }; Returns: string };
       create_formal_notice: {
         Args: { p_client_id: string; p_file_id: string; p_intro: string; p_invoice_ids: string[] };
@@ -8860,6 +9341,7 @@ export type Database = {
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;
+          complement_repair_order_id: string | null;
           created_at: string;
           created_by: string | null;
           id: string;
@@ -8868,10 +9350,14 @@ export type Database = {
           merged_into_repair_order_id: string | null;
           notes: string | null;
           number: string | null;
+          parent_quote_id: string | null;
           public_token: string | null;
           refused_at: string | null;
           removed_ro_line_ids: string[];
           repair_order_id: string | null;
+          responded_at: string | null;
+          responded_by_name: string | null;
+          response_channel: string | null;
           response_processed_at: string | null;
           resulting_repair_order_id: string | null;
           roadside_address: string | null;
@@ -8899,6 +9385,7 @@ export type Database = {
           p_client_name: string;
           p_inspection_required?: boolean;
           p_mileage?: number;
+          p_package_ids?: string[];
           p_planned_date?: string;
           p_planned_end?: string;
           p_planned_end_date?: string;
@@ -8912,6 +9399,7 @@ export type Database = {
         Returns: {
           appointment_id: string | null;
           assignment_changed_at: string;
+          awaiting_approval_since: string | null;
           client_id: string | null;
           completed_at: string | null;
           created_at: string;
@@ -9295,6 +9783,7 @@ export type Database = {
         Returns: {
           appointment_id: string | null;
           assignment_changed_at: string;
+          awaiting_approval_since: string | null;
           client_id: string | null;
           completed_at: string | null;
           created_at: string;
@@ -9362,6 +9851,7 @@ export type Database = {
         Returns: {
           appointment_id: string | null;
           assignment_changed_at: string;
+          awaiting_approval_since: string | null;
           client_id: string | null;
           completed_at: string | null;
           created_at: string;
@@ -9431,6 +9921,10 @@ export type Database = {
       next_document_number: { Args: { p_key: string }; Returns: string };
       normalize_key: { Args: { p_value: string }; Returns: string };
       normalize_match_text: { Args: { p_text: string }; Returns: string };
+      notify_complement_technician: {
+        Args: { p_body: string; p_ro: Database['public']['Tables']['repair_orders']['Row'] };
+        Returns: undefined;
+      };
       office_dashboard: { Args: Record<PropertyKey, never>; Returns: Json };
       orders_out_of_stats: { Args: Record<PropertyKey, never>; Returns: string[] };
       overdue_reminder_candidates: {
@@ -9621,6 +10115,57 @@ export type Database = {
         };
         Returns: undefined;
       };
+      record_complementary_response: {
+        Args: {
+          p_channel: string;
+          p_decisions: Json;
+          p_quote_id: string;
+          p_responded_at: string;
+          p_responded_by: string;
+        };
+        Returns: {
+          accepted_at: string | null;
+          accepted_by_name: string | null;
+          client_id: string | null;
+          complement_repair_order_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          issued_at: string | null;
+          legacy_id: string | null;
+          merged_into_repair_order_id: string | null;
+          notes: string | null;
+          number: string | null;
+          parent_quote_id: string | null;
+          public_token: string | null;
+          refused_at: string | null;
+          removed_ro_line_ids: string[];
+          repair_order_id: string | null;
+          responded_at: string | null;
+          responded_by_name: string | null;
+          response_channel: string | null;
+          response_processed_at: string | null;
+          resulting_repair_order_id: string | null;
+          roadside_address: string | null;
+          roadside_km: number | null;
+          roadside_line_removed: boolean;
+          roadside_minutes: number | null;
+          roadside_price_ht: number | null;
+          sent_at: string | null;
+          signature_file_id: string | null;
+          status: Database['public']['Enums']['quote_status'];
+          updated_at: string;
+          valid_until: string | null;
+          vehicle_id: string | null;
+          vehicle_type: Database['public']['Enums']['vehicle_type'];
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'quotes';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       record_deadline_reminders: { Args: { p_items: Json; p_source?: string }; Returns: number };
       record_deadline_renewal: {
         Args: { p_file_id: string; p_kind: string; p_new_due: string; p_repair_order_id: string };
@@ -9663,6 +10208,7 @@ export type Database = {
         Args: { p_delivered: string[]; p_gone: string[]; p_retry: string[] };
         Returns: undefined;
       };
+      refused_work_mention: { Args: { p_repair_order_id: string }; Returns: string };
       register_file: {
         Args: {
           p_bucket: string;
@@ -9699,12 +10245,57 @@ export type Database = {
       rental_unit_label: { Args: { p_rate_period: string }; Returns: string };
       reorder_invoice_lines: { Args: { p_invoice_id: string; p_line_ids: string[] }; Returns: undefined };
       reorder_quote_lines: { Args: { p_line_ids: string[]; p_quote_id: string }; Returns: undefined };
+      repair_order_packages_summary: { Args: { p_repair_order_id: string }; Returns: Json };
       repair_order_planned_hours: { Args: { p_end: string; p_id: string; p_start: string }; Returns: number };
       repair_order_renewal_kinds: { Args: { p_repair_order_id: string }; Returns: string[] };
       repair_order_signature_request: { Args: { p_repair_order_id: string }; Returns: Json };
       repair_order_status_label: {
         Args: { p_status: Database['public']['Enums']['repair_order_status'] };
         Returns: string;
+      };
+      request_client_approval: {
+        Args: { p_line_id: string; p_photo_file_id: string };
+        Returns: {
+          approval_photo_file_id: string | null;
+          approval_requested_at: string | null;
+          billed_hours: number | null;
+          brand: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          discount_percent: number;
+          estimate_is_minimum: boolean;
+          estimated_hours: number | null;
+          hours_declared_at: string | null;
+          id: string;
+          kind: Database['public']['Enums']['ro_line_kind'];
+          labor_category: Database['public']['Enums']['labor_category'] | null;
+          labor_rate_id: string | null;
+          line_type: Database['public']['Enums']['line_type'];
+          manufacturer_ref: string | null;
+          oem_ref: string | null;
+          order_status: Database['public']['Enums']['part_order_status'] | null;
+          package_id: string | null;
+          part_id: string | null;
+          position: number;
+          purchase_price: number | null;
+          quantity: number;
+          repair_order_id: string;
+          shipping_cost: number | null;
+          source_quote_line_id: string | null;
+          standard_hours: number | null;
+          supplier_id: string | null;
+          technician_id: string | null;
+          unit_price: number | null;
+          updated_at: string;
+          visibility: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'ro_lines';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       request_quote_signature: { Args: { p_quote_id: string }; Returns: Json };
       request_rental_signature: { Args: { p_rental_id: string }; Returns: Json };
@@ -9717,6 +10308,7 @@ export type Database = {
         Returns: string[];
       };
       reset_client_portal: { Args: { p_client_id: string }; Returns: string };
+      resume_without_client_approval: { Args: { p_repair_order_id: string }; Returns: undefined };
       retry_inbox_triage: { Args: Record<PropertyKey, never>; Returns: number };
       return_rental: { Args: { p_rental_id: string; p_returned_at: string }; Returns: undefined };
       roadside_summary: { Args: { p_repair_order_id: string }; Returns: Json };
@@ -9924,6 +10516,7 @@ export type Database = {
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;
+          complement_repair_order_id: string | null;
           created_at: string;
           created_by: string | null;
           id: string;
@@ -9932,10 +10525,14 @@ export type Database = {
           merged_into_repair_order_id: string | null;
           notes: string | null;
           number: string | null;
+          parent_quote_id: string | null;
           public_token: string | null;
           refused_at: string | null;
           removed_ro_line_ids: string[];
           repair_order_id: string | null;
+          responded_at: string | null;
+          responded_by_name: string | null;
+          response_channel: string | null;
           response_processed_at: string | null;
           resulting_repair_order_id: string | null;
           roadside_address: string | null;
@@ -10038,6 +10635,7 @@ export type Database = {
         Returns: {
           appointment_id: string | null;
           assignment_changed_at: string;
+          awaiting_approval_since: string | null;
           client_id: string | null;
           completed_at: string | null;
           created_at: string;

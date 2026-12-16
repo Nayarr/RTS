@@ -13,6 +13,9 @@ export const STATUS_META: Record<RepairOrderStatus, { label: string; color: stri
   invoiced: { label: 'Facturé', color: '#1F4D3D' },
 };
 
+/** OR en pause : accord du client demandé pour un travail en plus (devis complémentaire). */
+export const CLIENT_APPROVAL_META = { label: 'Accord client', color: '#4750B5' };
+
 /** OR créé sans technicien : « Non assigné » au lieu de « Assigné ». */
 export const UNASSIGNED_META = { label: 'Non assigné', color: '#B45309' };
 

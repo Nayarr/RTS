@@ -22,6 +22,9 @@ type Guaranteed =
 /** Ligne de la vue des OR ; les colonnes toujours renseignées sont typées non nulles. */
 export type RepairOrderOverview = Omit<OverviewRow, Guaranteed> & {
   [K in Guaranteed]: NonNullable<OverviewRow[K]>;
+} & {
+  /** OR en pause : accord du client demandé pour un travail en plus (fiche de l'OR seulement). */
+  awaiting_approval_since?: string | null;
 };
 
 export type RoLine = Tables<'ro_lines'>;
@@ -61,7 +64,7 @@ export async function fetchRepairOrders(): Promise<RepairOrderOverview[]> {
 }
 
 export async function fetchRepairOrder(id: string): Promise<RepairOrderDetail | null> {
-  const [order, lines, photos, inspection, timeEntries] = await Promise.all([
+  const [order, lines, photos, inspection, timeEntries, pause] = await Promise.all([
     supabase.from('v_repair_orders_overview').select('*').eq('id', id).maybeSingle(),
     supabase.from('ro_lines').select('*').eq('repair_order_id', id).order('kind').order('position'),
     supabase
@@ -71,11 +74,16 @@ export async function fetchRepairOrder(id: string): Promise<RepairOrderDetail | 
       .order('taken_at'),
     supabase.from('inspections').select('data').eq('repair_order_id', id).maybeSingle(),
     supabase.from('time_entries').select('*').eq('repair_order_id', id).order('started_at'),
+    supabase.from('repair_orders').select('awaiting_approval_since').eq('id', id).maybeSingle(),
   ]);
-  for (const result of [order, lines, photos, inspection, timeEntries]) if (result.error) throw result.error;
+  for (const result of [order, lines, photos, inspection, timeEntries, pause])
+    if (result.error) throw result.error;
   if (!order.data) return null;
   return {
-    order: order.data as RepairOrderOverview,
+    order: {
+      ...(order.data as RepairOrderOverview),
+      awaiting_approval_since: pause.data?.awaiting_approval_since ?? null,
+    },
     lines: lines.data ?? [],
     photos: (photos.data ?? []).map(({ author, file, ...photo }) => ({
       ...photo,

@@ -70,6 +70,7 @@ export function OrderHeader({
                 status={order.status}
                 technicianId={order.technician_id}
                 quoteSent={order.quote_sent}
+                awaitingApproval={Boolean(order.awaiting_approval_since) && order.status !== 'invoiced'}
                 className="lg solid"
               />
               <SavBadge order={order} className="h-7" />
