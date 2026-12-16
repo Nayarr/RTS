@@ -202,9 +202,7 @@ export function PartsPage() {
         )}
 
         {stats.data?.length === 0 && (
-          <p className="empty">
-            Aucune pièce : elles s’ajoutent ici dès qu’une pièce est saisie sur un devis ou une facture.
-          </p>
+          <p className="empty">Aucune pièce : elles s’ajoutent ici dès qu’une pièce est posée sur un OR.</p>
         )}
         {stats.data && stats.data.length > 0 && (
           <div className="card tbl-wrap overflow-x-auto!">

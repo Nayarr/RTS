@@ -76,7 +76,7 @@ test('devis d’un OR : chiffrage, pièce, PDF, accord du client, OR des travaux
     .getByRole('list', { name: 'Pièces de la base' })
     .getByRole('button', { name: /Filtre à huile/ })
     .click();
-  await partDialog.getByRole('button', { name: 'Ajouter la pièce' }).click();
+  await partDialog.getByRole('button', { name: 'Ajouter au devis' }).click();
   await expect(totals).toContainText('302,00 €');
   await expect(totals).toContainText('362,40 €');
 

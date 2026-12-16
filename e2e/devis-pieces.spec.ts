@@ -12,7 +12,7 @@ async function loginAs(page: Page, email: string) {
 
 const uid = (project: string) => `${String(Date.now()).slice(-7)}${project.includes('mobile') ? 'M' : 'D'}`;
 
-test('pièce saisie sur le devis avec sa marge, gardée dans la base ; prestation offerte', async ({
+test('pièce saisie sur le devis avec sa marge, jamais achetée donc absente de la base ; prestation offerte', async ({
   page,
 }, testInfo) => {
   test.slow(); // deux comptes successifs, PDF généré
@@ -37,14 +37,14 @@ test('pièce saisie sur le devis avec sa marge, gardée dans la base ; prestatio
   await dialog.getByLabel('Frais de port HT (€)').fill('10');
   await dialog.getByLabel('Marge (%)').fill('50');
   await expect(dialog.getByLabel('Prix de vente HT (€)')).toHaveValue('60');
-  await dialog.getByRole('button', { name: 'Ajouter la pièce' }).click();
+  await dialog.getByRole('button', { name: 'Ajouter au devis' }).click();
   await expect(dialog).toBeHidden();
   await expect(totals).toContainText('60,00 €');
 
-  // Proposée ensuite par la base
+  // Jamais achetée : la référence est signalée sans achat, la base ne la propose pas
   await page.getByRole('button', { name: 'Ajouter une pièce' }).click();
-  await dialog.getByLabel('Désignation').fill(ref);
-  await expect(dialog.getByRole('list', { name: 'Pièces de la base' })).toContainText(part);
+  await dialog.getByLabel('Référence', { exact: true }).fill(ref);
+  await expect(dialog.getByText(`« ${ref} » : aucun achat.`, { exact: false })).toBeVisible();
   await dialog.getByRole('button', { name: 'Annuler' }).click();
 
   // Geste commercial : main d'œuvre offerte
@@ -65,16 +65,13 @@ test('pièce saisie sur le devis avec sa marge, gardée dans la base ; prestatio
   await expect(preview.getByText(/^Devis_DV\d{5}\.pdf$/)).toBeVisible();
   await preview.getByRole('button', { name: 'Fermer' }).click();
 
-  // La direction retrouve la pièce et sa marge dans la page Pièces
+  // Un devis n'est pas un achat : la pièce n'entre dans la base que posée sur un OR
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByLabel('E-mail')).toBeVisible();
   await loginAs(page, 'direction@rts.local');
   await page.goto('/stock/pieces');
   await page.getByRole('searchbox', { name: 'Rechercher une pièce' }).fill(ref);
-  const row = page.getByRole('row', { name: part });
-  // Liste des pièces par références et par achats (maquettes du 15/12) : prix de vente gardé
-  await expect(row).toContainText(ref);
-  await expect(row).toContainText('60,00 €');
+  await expect(page.getByText('Aucune pièce correspondante.')).toBeVisible();
 });
 
 test('SIRET contrôlé sur la fiche client (14 chiffres et clé)', async ({ page }, testInfo) => {

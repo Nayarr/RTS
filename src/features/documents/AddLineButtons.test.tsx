@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
-import { fetchParts, saveCatalogPart, type Part } from '@/features/catalogs/api';
+import { fetchParts, savePartSalePrice, type Part } from '@/features/catalogs/api';
 import type * as CatalogApi from '@/features/catalogs/api';
 import { renderRoutes } from '@/test/render';
 import { AddLineButtons } from './AddLineButtons';
@@ -12,7 +12,9 @@ import { computeTotals, offeredTotal, type EditableLine } from './lines';
 vi.mock('@/features/catalogs/api', async (importOriginal) => ({
   ...(await importOriginal<typeof CatalogApi>()),
   fetchParts: vi.fn(),
-  saveCatalogPart: vi.fn(),
+  fetchPartReferences: vi.fn().mockResolvedValue([]),
+  fetchPartFigures: vi.fn().mockResolvedValue([]),
+  savePartSalePrice: vi.fn(),
 }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('./hooks', () => ({
@@ -70,9 +72,8 @@ const renderButtons = (onAdd = vi.fn().mockResolvedValue(undefined)) => {
 };
 
 describe('ajout d’une pièce', () => {
-  it('saisie directe : marge liée au prix de vente, total de la ligne, pièce gardée au catalogue', async () => {
+  it('saisie directe : marge liée au prix de vente, total de la ligne, pièce créée seulement sur un OR', async () => {
     vi.mocked(fetchParts).mockResolvedValue([]);
-    vi.mocked(saveCatalogPart).mockResolvedValue('new-part');
     const onAdd = renderButtons();
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une pièce' }));
     const dialog = screen.getByRole('dialog', { name: 'Ajouter une pièce' });
@@ -97,14 +98,7 @@ describe('ajout d’une pièce', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ajouter la pièce' }));
 
     await waitFor(() => expect(onAdd).toHaveBeenCalled());
-    expect(saveCatalogPart).toHaveBeenCalledWith(
-      expect.objectContaining({
-        designation: 'Disque de frein',
-        manufacturer_ref: 'DF-22',
-        sale_price: 100,
-        margin_value: 25,
-      }),
-    );
+    expect(savePartSalePrice).not.toHaveBeenCalled();
     expect(onAdd).toHaveBeenCalledWith(
       expect.objectContaining({
         line_type: 'part',
@@ -115,14 +109,13 @@ describe('ajout d’une pièce', () => {
         shipping_cost: 10,
         manufacturer_ref: 'DF-22',
         oem_ref: '21 456 789',
-        part_id: 'new-part',
+        part_id: null,
       }),
     );
   });
 
   it('pièce proposée par la base : fenêtre remplie, modèle modifiable avant l’ajout', async () => {
     vi.mocked(fetchParts).mockResolvedValue([basePart]);
-    vi.mocked(saveCatalogPart).mockResolvedValue('p2');
     const onAdd = renderButtons();
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une pièce' }));
     const dialog = screen.getByRole('dialog', { name: 'Ajouter une pièce' });
@@ -132,18 +125,13 @@ describe('ajout d’une pièce', () => {
     expect(within(dialog).getByLabelText('Référence véhicule')).toHaveValue('Volvo FH 500');
     expect(within(dialog).getByLabelText('Prix de vente HT (€)')).toHaveValue('137,5');
     expect(within(dialog).getByLabelText('Marge (%)')).toHaveValue('37,5');
-    // Autre marque : la base en fera une nouvelle pièce
+    // Autre marque : la ligne reste sur la même pièce (jamais de doublon)
     const brand = within(dialog).getByLabelText('Marque');
     await userEvent.clear(brand);
     await userEvent.type(brand, 'Textar');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ajouter la pièce' }));
-    await waitFor(() => expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ part_id: 'p2' })));
-    expect(saveCatalogPart).toHaveBeenCalledWith(
-      expect.objectContaining({
-        designation: 'Plaquettes de frein avant',
-        brand: 'Textar',
-        manufacturer_ref: 'K-1137',
-      }),
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ part_id: 'p1', brand: 'Textar' })),
     );
   });
 
@@ -187,7 +175,6 @@ describe('ajout d’une pièce', () => {
 
   it('pièce hors de la base sans prix de vente : ajoutée, le prix se complète sur la ligne', async () => {
     vi.mocked(fetchParts).mockResolvedValue([]);
-    vi.mocked(saveCatalogPart).mockResolvedValue('new-part');
     const onAdd = renderButtons();
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une pièce' }));
     const dialog = screen.getByRole('dialog', { name: 'Ajouter une pièce' });
@@ -199,7 +186,7 @@ describe('ajout d’une pièce', () => {
           line_type: 'part',
           description: 'Durite spéciale',
           unit_price: null,
-          part_id: 'new-part',
+          part_id: null,
         }),
       ),
     );
@@ -207,13 +194,19 @@ describe('ajout d’une pièce', () => {
   });
 
   it('refus de la base : sa raison est affichée, la fenêtre reste ouverte', async () => {
-    vi.mocked(fetchParts).mockResolvedValue([]);
+    vi.mocked(fetchParts).mockResolvedValue([basePart]);
     // Erreur de la base : un objet avec un message, pas une Error
-    vi.mocked(saveCatalogPart).mockRejectedValue({ code: '42501', message: 'Accès refusé par la base' });
+    vi.mocked(savePartSalePrice).mockRejectedValue({ code: '42501', message: 'Accès refusé par la base' });
     const onAdd = renderButtons();
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une pièce' }));
     const dialog = screen.getByRole('dialog', { name: 'Ajouter une pièce' });
-    await userEvent.type(within(dialog).getByLabelText('Désignation'), 'Durite');
+    await userEvent.type(within(dialog).getByLabelText('Désignation'), 'plaq');
+    const suggestions = await within(dialog).findByRole('list', { name: 'Pièces de la base' });
+    await userEvent.click(within(suggestions).getByRole('button', { name: /Plaquettes de frein avant/ }));
+    const sale = within(dialog).getByLabelText('Prix de vente HT (€)');
+    await userEvent.clear(sale);
+    await userEvent.type(sale, '150');
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /comme prix de vente de la pièce/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ajouter la pièce' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Accès refusé par la base'));
     expect(onAdd).not.toHaveBeenCalled();

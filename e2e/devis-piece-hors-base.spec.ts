@@ -37,7 +37,7 @@ test('devis créé sans OR : pièce hors de la base sans prix puis complétée, 
   await page.getByRole('button', { name: 'Ajouter une pièce' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Ajouter une pièce' });
   await dialog.getByLabel('Désignation').fill(designation);
-  await dialog.getByRole('button', { name: 'Ajouter la pièce' }).click();
+  await dialog.getByRole('button', { name: 'Ajouter au devis' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: `Modifier la fiche de ${designation}` })).toBeVisible();
 
@@ -53,7 +53,7 @@ test('devis créé sans OR : pièce hors de la base sans prix puis complétée, 
   await dialog.getByLabel('Désignation').fill(below);
   await dialog.getByLabel('Prix d’achat HT (€)').fill('50');
   await dialog.getByLabel('Prix de vente HT (€)').fill('30');
-  await dialog.getByRole('button', { name: 'Ajouter la pièce' }).click();
+  await dialog.getByRole('button', { name: 'Ajouter au devis' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: `Modifier la fiche de ${below}` })).toBeVisible();
   await expect(page.getByLabel('Totaux')).toContainText(/Total HT\s*75,00\s€/);

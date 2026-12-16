@@ -70,11 +70,13 @@ test('pièce : mêmes champs sur l’OR et sur le devis, réf. constructeur gard
   await page.getByRole('button', { name: 'Ajouter une pièce' }).click();
   const quoteDialog = page.getByRole('dialog', { name: 'Ajouter une pièce' });
   await expectSameFields(quoteDialog);
+  // Devis : la référence cherchée montre l'historique des achats
+  await expect(quoteDialog.getByLabel('Référence', { exact: true })).toBeVisible();
   await quoteDialog.getByLabel('Désignation').fill(`Tambour de frein ${id}`);
   await quoteDialog.getByLabel('Réf. fabricant').fill(`TF-${id}`);
   await quoteDialog.getByLabel('Réf. constructeur').fill(`OE-${id}`);
   await quoteDialog.getByLabel('Prix de vente HT (€)').fill('120');
-  await quoteDialog.getByRole('button', { name: 'Ajouter la pièce' }).click();
+  await quoteDialog.getByRole('button', { name: 'Ajouter au devis' }).click();
   await expect(quoteDialog).toBeHidden();
   await expect
     .poll(() => sql(`select oem_ref from public.quote_lines where description = 'Tambour de frein ${id}'`))
