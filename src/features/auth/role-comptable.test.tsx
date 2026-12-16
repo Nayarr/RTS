@@ -4,7 +4,7 @@ import { GROUPS, SECTION_ROLES } from '@/app/nav';
 import { mustBeTechnician } from '@/features/team/schemas';
 import { renderRoutes } from '@/test/render';
 import { OfficeLink } from './OfficeLink';
-import { canEditAttendance } from './roles';
+import { canEditAttendance, canEditClients, canOpenOfficePath } from './roles';
 import { useProfile } from './useProfile';
 
 vi.mock('./useProfile', () => ({ useProfile: vi.fn() }));
@@ -44,6 +44,38 @@ describe('rôle comptable', () => {
   it('pointages et absences en lecture seule', () => {
     expect(canEditAttendance('accountant')).toBe(false);
     expect(canEditAttendance('direction')).toBe(true);
+  });
+
+  it('fiches clients en lecture seule ; le rôle actif décide', () => {
+    expect(canEditClients('accountant')).toBe(false);
+    expect(canEditClients('reception')).toBe(true);
+    expect(canEditClients('direction')).toBe(true);
+  });
+
+  it('il ouvre les fiches clients et véhicules, pas le reste du bureau', () => {
+    expect(canOpenOfficePath('accountant', '/clients')).toBe(true);
+    expect(canOpenOfficePath('accountant', '/clients/c1')).toBe(true);
+    expect(canOpenOfficePath('accountant', '/vehicules/v1')).toBe(true);
+    expect(canOpenOfficePath('accountant', '/clients/nouveau')).toBe(false);
+    expect(canOpenOfficePath('accountant', '/vehicules')).toBe(false);
+    expect(canOpenOfficePath('accountant', '/vehicules/echeances')).toBe(false);
+    expect(canOpenOfficePath('accountant', '/or/1')).toBe(false);
+    expect(canOpenOfficePath('reception', '/or/1')).toBe(true);
+  });
+
+  it('lien vers une fiche client : lien cliquable pour lui aussi', () => {
+    asRole('accountant');
+    renderRoutes([
+      {
+        path: '/',
+        element: (
+          <OfficeLink to="/clients/c1" className="b" linkClassName="ul">
+            Transports Martin
+          </OfficeLink>
+        ),
+      },
+    ]);
+    expect(screen.getByRole('link', { name: 'Transports Martin' })).toHaveAttribute('href', '/clients/c1');
   });
 
   it('la fiche technicien est imposée : il badge', () => {

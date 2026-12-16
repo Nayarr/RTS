@@ -630,3 +630,57 @@ describe('clients et véhicules : écrans', () => {
     expect(within(dialog).getByLabelText('Immatriculation')).toHaveValue('GE-781-UV');
   });
 });
+
+describe('clients et véhicules : comptable en lecture seule', () => {
+  const CLIENT_DETAIL_FOR_ACCOUNTANT: ClientDetail = {
+    client: client(),
+    vehicles: [vehicle()],
+    orders: [order({ id: 'ro2', number: 'OR00002', status: 'work_done' })],
+    invoices: [],
+    quotes: [],
+    transferred: [],
+  };
+
+  it('liste des clients : pas de création, onglet Clients seul', async () => {
+    vi.mocked(fetchClients).mockResolvedValue([client()]);
+    renderAs('accountant', '/clients', <ClientsPage />, '/clients');
+    expect(await screen.findByRole('row', { name: /Transports Martin/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Nouveau client/ })).toBeNull());
+    const tabs = screen.getByRole('navigation', { name: 'Clients et véhicules' });
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/clients']);
+  });
+
+  it('fiche client : tout se lit, rien ne se modifie ni ne s’envoie', async () => {
+    vi.mocked(fetchClient).mockResolvedValue(CLIENT_DETAIL_FOR_ACCOUNTANT);
+    renderAs('accountant', '/clients/c1', <ClientPage />, '/clients/:id');
+    expect(await screen.findByRole('heading', { name: /Transports Martin/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull());
+    expect(screen.getByLabelText('Contact de référence')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Ajouter un numéro' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Prendre rendez-vous/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Nouvel OR/ })).toBeNull();
+    expect(screen.queryByText('Espace client en ligne')).toBeNull();
+    // Véhicules ouverts depuis la fiche ; OR lisibles sans lien (écran du bureau)
+    expect(screen.getByRole('link', { name: /^GH-512-RT/ })).toHaveAttribute('href', '/vehicules/v1');
+    expect(screen.getByText(/OR00002/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /OR00002/ })).toBeNull();
+    expect(updateClient).not.toHaveBeenCalled();
+  });
+
+  it('fiche véhicule : lecture seule, sans transfert ni rendez-vous', async () => {
+    vi.mocked(fetchVehicle).mockResolvedValue(VEHICLE_DETAIL);
+    renderAs('accountant', '/vehicules/v1', <VehiclePage />, '/vehicules/:id');
+    expect(await screen.findByRole('heading', { name: /GH-512-RT/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull());
+    expect(screen.queryByRole('button', { name: /Transférer à un autre client/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Prendre rendez-vous/ })).toBeNull();
+    expect(screen.getByLabelText('Contrôle hayon : mois')).toBeDisabled();
+    const history = screen.getByRole('region', { name: /Historique/ });
+    expect(within(history).queryAllByRole('link')).toHaveLength(0);
+    expect(within(history).getByText('Vidange moteur · Filtre à huile')).toBeInTheDocument();
+  });
+});

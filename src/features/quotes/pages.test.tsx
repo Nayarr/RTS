@@ -457,3 +457,67 @@ describe('devis depuis la fiche OR', () => {
     expect(await screen.findByRole('heading', { name: 'DEVIS' })).toBeInTheDocument();
   });
 });
+
+describe('devis du comptable : fiches clients en lecture seule', () => {
+  const asAccountant = () =>
+    vi.mocked(fetchProfile).mockResolvedValue({
+      id: 'u2',
+      email: 'comptable@test.fr',
+      full_name: 'Comptable',
+      role: 'accountant',
+      roles: ['accountant'],
+      home_role: null,
+      is_active: true,
+      created_at: '2026-09-27T00:00:00Z',
+      updated_at: '2026-09-27T00:00:00Z',
+    });
+  /** Comme setup, avec le profil du comptable chargé dès l'ouverture. */
+  const setupAsAccountant = (path: string) => {
+    mockData();
+    asAccountant();
+    return renderRoutes(
+      [
+        { path: '/devis/nouveau', element: <NewQuotePage /> },
+        { path: '/devis/:id', element: <QuotePage /> },
+      ],
+      { initialPath: path, auth: { session: fakeSession() } },
+    );
+  };
+
+  it('client inconnu : pas de fiche à créer, devis refusé', async () => {
+    vi.mocked(findClientByName).mockResolvedValue(null);
+    vi.mocked(createClient).mockClear();
+    vi.mocked(createQuote).mockClear();
+    setupAsAccountant('/devis/nouveau');
+    await userEvent.type(await screen.findByLabelText('Client'), 'Martine Roux');
+    expect(
+      await screen.findByText(/Client inconnu : sa fiche est créée par la réception ou la direction/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Nouveau client : fiche à compléter')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Créer le devis' }));
+    expect(createClient).not.toHaveBeenCalled();
+    expect(createQuote).not.toHaveBeenCalled();
+  });
+
+  it('envoi : les coordonnées saisies servent à l’envoi sans toucher la fiche', async () => {
+    vi.mocked(shareQuote).mockResolvedValue('b'.repeat(64));
+    vi.mocked(fetchClientContact).mockResolvedValue({ email: null, phone: '0612345678' });
+    vi.mocked(updateClientContact).mockClear();
+    setupAsAccountant('/devis/q1');
+    vi.mocked(fetchQuote).mockResolvedValue({
+      quote: quote({ number: 'DV00012', status: 'sent' }),
+      lines: [line()],
+      laborRate: 90,
+      clientDiscount: 10,
+    });
+    await userEvent.click(await screen.findByRole('button', { name: /Envoyer au client/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Devis DV00012 prêt à envoyer' });
+    await userEvent.type(within(dialog).getByLabelText('E-mail du client'), 'compta@martin.fr');
+    await userEvent.tab();
+    expect(updateClientContact).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole('link', { name: /Envoyer par e-mail/ })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^mailto:compta@martin\.fr/),
+    );
+  });
+});
