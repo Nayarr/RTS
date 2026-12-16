@@ -3,11 +3,14 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router';
 import { CircleCheck } from 'lucide-react';
+import { toast } from 'sonner';
 import { PageHeader } from '@/app/PageHeader';
 import { z } from 'zod';
 import { FormField } from '@/components/FormField';
 import { SuggestField } from '@/components/SuggestField';
 import { Button } from '@/components/ui/button';
+import { canEditClients } from '@/features/auth/roles';
+import { useProfile } from '@/features/auth/useProfile';
 import { formatPlate } from '@/features/repair-orders/constants';
 import type { NewClientValues } from '@/features/customers/domain';
 import { useKnownVehicle } from '@/features/repair-orders/hooks';
@@ -30,9 +33,14 @@ const newQuoteSchema = z.object({
 });
 type NewQuoteValues = z.infer<typeof newQuoteSchema>;
 
+const NO_NEW_RECORD = 'sa fiche est créée par la réception ou la direction.';
+
 /** Devis sans OR (demande de prix) : client obligatoire, véhicule facultatif. */
 export function NewQuotePage() {
   const navigate = useNavigate();
+  // Comptable : devis pour un client (et un véhicule) déjà en base, il ne crée pas de fiche
+  const { data: profile } = useProfile();
+  const canCreateClient = canEditClients(profile?.role);
   const {
     control,
     handleSubmit,
@@ -46,7 +54,9 @@ export function NewQuotePage() {
 
   const plate = useWatch({ control, name: 'plate' });
   const clientName = useWatch({ control, name: 'client_name' });
-  const knownVehicle = useKnownVehicle(plate).data ?? null;
+  const vehicleLookup = useKnownVehicle(plate);
+  const knownVehicle = vehicleLookup.data ?? null;
+  const unknownVehicle = !canCreateClient && vehicleLookup.isSuccess && vehicleLookup.data === null;
   const clientEntry = useClientEntry(clientName, { label: 'créer le devis' });
 
   useEffect(() => {
@@ -89,6 +99,10 @@ export function NewQuotePage() {
           className="card w-full max-w-[640px] overflow-hidden"
           onSubmit={handleSubmit(
             async (values) => {
+              if (!canCreateClient && (clientEntry.isNewClient || unknownVehicle)) {
+                toast.error(`${clientEntry.isNewClient ? 'Client' : 'Véhicule'} inconnu : ${NO_NEW_RECORD}`);
+                return;
+              }
               const result = await clientEntry.check(values.client_name);
               if (result.ok) create.mutate({ values, client: result.client });
             },
@@ -132,9 +146,12 @@ export function NewQuotePage() {
                 </span>
               )}
             </div>
-            {clientEntry.isNewClient && (
-              <NewClientFields form={clientEntry.form} onKindChange={clientEntry.changeKind} />
-            )}
+            {clientEntry.isNewClient &&
+              (canCreateClient ? (
+                <NewClientFields form={clientEntry.form} onKindChange={clientEntry.changeKind} />
+              ) : (
+                <span className="hint text-destructive!">Client inconnu : {NO_NEW_RECORD}</span>
+              ))}
             <Controller
               control={control}
               name="plate"
@@ -151,6 +168,9 @@ export function NewQuotePage() {
                 />
               )}
             />
+            {unknownVehicle && (
+              <span className="hint -mt-3 text-destructive!">Véhicule inconnu : {NO_NEW_RECORD}</span>
+            )}
             <Controller
               control={control}
               name="vehicle_type"

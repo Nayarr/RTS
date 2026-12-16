@@ -60,13 +60,15 @@ export const GROUPS: NavGroup[] = [
   {
     id: 'clients',
     section: 'ops',
+    // Le comptable lit les fiches clients (et leurs véhicules), sans rien modifier
+    roles: ['direction', 'reception', 'accountant'],
     label: 'Clients',
     icon: Users,
     items: [
       { to: '/clients', label: 'Clients' },
-      { to: '/vehicules', label: 'Véhicules' },
-      { to: '/vehicules/echeances', label: 'Échéances' },
-      { to: '/contrats', label: 'Contrats' },
+      { to: '/vehicules', label: 'Véhicules', roles: ['direction', 'reception'] },
+      { to: '/vehicules/echeances', label: 'Échéances', roles: ['direction', 'reception'] },
+      { to: '/contrats', label: 'Contrats', roles: ['direction', 'reception'] },
     ],
   },
   {

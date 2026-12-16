@@ -9,6 +9,8 @@ import {
   publicDocumentUrl,
   updateClientContact,
 } from '@/features/documents/client-contact';
+import { canEditClients } from '@/features/auth/roles';
+import { useProfile } from '@/features/auth/useProfile';
 import { fetchSettings } from '@/features/settings/api';
 import { fetchMailSettings, sendMail } from '@/lib/mail';
 import { bodyWithoutLink } from '@/lib/mail-text';
@@ -47,6 +49,7 @@ export function ShareInvoiceButtons({
 }) {
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [sending, setSending] = useState(autoSend);
+  const { data: profile } = useProfile();
   const started = useRef(false);
 
   useEffect(() => {
@@ -117,6 +120,8 @@ export function ShareInvoiceButtons({
   );
 
   const saveContact = (contact: ContactValues) => {
+    // Comptable : coordonnées utilisées pour cet envoi, la fiche client reste telle quelle
+    if (!canEditClients(profile?.role)) return;
     updateClientContact(invoice.client_id, {
       email: contact.email.trim() || null,
       phone: contact.phone.trim() || null,

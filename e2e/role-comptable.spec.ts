@@ -3,7 +3,6 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { loadEnv } from 'vite';
 import type { Database } from '../src/types/database';
 import { sql } from './support/db';
-import { fillNewProClient } from './support/new-client';
 
 // Fausse caméra : la borne prend une photo à chaque pointage.
 test.use({
@@ -47,7 +46,7 @@ async function orderToInvoice(id: string) {
   if (error) throw error;
   await api
     .from('clients')
-    .update({ billing_address: '12 rue des Transporteurs, 95190 Goussainville' })
+    .update({ billing_address: '12 rue des Transporteurs, 95190 Goussainville', siret: '12345678900015' })
     .eq('id', order.client_id ?? '');
   await api.from('ro_lines').insert({
     repair_order_id: order.id,
@@ -77,9 +76,11 @@ test('le comptable arrive sur les factures et ne voit que ses menus', async ({ p
   await expect(page).toHaveURL(/\/factures$/);
 
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+  await nav.getByRole('button', { name: 'Clients' }).click();
   await nav.getByRole('button', { name: 'Équipe' }).click();
   await nav.getByRole('button', { name: 'Pilotage' }).click();
   for (const label of [
+    'Clients',
     'Devis',
     'Factures',
     'Avoirs',
@@ -95,7 +96,9 @@ test('le comptable arrive sur les factures et ne voit que ses menus', async ({ p
   for (const label of [
     'Ordres de réparation',
     'Planning',
-    'Clients',
+    'Véhicules',
+    'Échéances',
+    'Contrats',
     'Comptes et rôles',
     'Performance',
     'Consommables',
@@ -107,7 +110,17 @@ test('le comptable arrive sur les factures et ne voit que ses menus', async ({ p
 
 test('les écrans du bureau et de la direction lui restent fermés', async ({ page }) => {
   await loginAs(page, 'comptable@rts.local');
-  for (const path of ['/or', '/planning', '/clients', '/equipe', '/reglages', '/pilotage/performance']) {
+  for (const path of [
+    '/or',
+    '/planning',
+    '/clients/nouveau',
+    '/vehicules',
+    '/vehicules/echeances',
+    '/contrats',
+    '/equipe',
+    '/reglages',
+    '/pilotage/performance',
+  ]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: 'Accès refusé' })).toBeVisible();
   }
@@ -118,6 +131,7 @@ test('ses écrans se chargent sans refus de la base', async ({ page }) => {
   const refused = watchRefusals(page);
   await loginAs(page, 'comptable@rts.local');
   for (const [path, heading] of [
+    ['/clients', 'Clients'],
     ['/devis', 'Devis'],
     ['/factures', 'Factures'],
     ['/factures/avoirs', 'Avoirs'],
@@ -154,10 +168,9 @@ test('il prépare et émet la facture d’un OR ; paiements, avoirs et relances 
   await expect(page.getByRole('link', { name: /Retour à l’OR/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: order.number })).toHaveCount(0);
 
-  // Coordonnées de facturation complétées depuis la facture
-  await page.getByLabel('SIRET').fill('123 456 789 00015');
-  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await expect(page.getByText('Coordonnées du client enregistrées')).toBeVisible();
+  // Coordonnées de facturation lues sur la facture, complétées sur la fiche par le bureau
+  await expect(page.getByLabel('SIRET')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Émettre la facture' }).click();
   const confirm = page.getByRole('dialog', { name: 'Émettre définitivement cette facture ?' });
@@ -195,14 +208,20 @@ test('il prépare et émet la facture d’un OR ; paiements, avoirs et relances 
   expect(refused).toEqual([]);
 });
 
-test('il crée un devis pour un nouveau client', async ({ page }, testInfo) => {
+test('il crée un devis pour un client connu, pas de fiche client', async ({ page }, testInfo) => {
   const id = suffix(testInfo);
+  const order = await orderToInvoice(id);
   const refused = watchRefusals(page);
   await loginAs(page, 'comptable@rts.local');
+
+  // Client inconnu : pas de fiche à compléter, le devis attend la réception
   await page.goto('/devis/nouveau');
-  await page.getByLabel(/^Client/).fill(`Client devis ${id}`);
-  await page.getByRole('button', { name: 'Créer le devis' }).click();
-  await fillNewProClient(page, `devis-${id.toLowerCase()}@exemple.fr`);
+  await page.getByLabel(/^Client/).fill(`Client inconnu ${id}`);
+  await expect(page.getByText(/Client inconnu : sa fiche est créée par la réception/)).toBeVisible();
+  await expect(page.getByText('Nouveau client : fiche à compléter')).toHaveCount(0);
+
+  await page.getByLabel(/^Client/).fill(`Client comptable ${id}`);
+  await expect(page.getByText(/Client inconnu/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Créer le devis' }).click();
   await expect(page).toHaveURL(/\/devis\/[0-9a-f-]{36}$/, { timeout: 15_000 });
 
@@ -210,6 +229,18 @@ test('il crée un devis pour un nouveau client', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { name: 'Actions' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Transformer en OR/ })).toHaveCount(0);
   await page.waitForLoadState('networkidle');
+  expect(refused).toEqual([]);
+
+  // Fiche client lue sans rien modifier ; le véhicule s'ouvre depuis la fiche
+  await page.goto(`/clients/${order.client_id}`);
+  await expect(page.getByRole('heading', { name: new RegExp(`Client comptable ${id}`) })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Prendre rendez-vous/ })).toHaveCount(0);
+  await page.getByRole('link', { name: new RegExp(`^CP${id}`) }).click();
+  await expect(page).toHaveURL(/\/vehicules\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('button', { name: /Transférer à un autre client/ })).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByText(/^Impossible de charger/)).toHaveCount(0);
   expect(refused).toEqual([]);
 });
 

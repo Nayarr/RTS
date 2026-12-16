@@ -9,6 +9,8 @@ import {
   publicDocumentUrl,
   updateClientContact,
 } from '@/features/documents/client-contact';
+import { canEditClients } from '@/features/auth/roles';
+import { useProfile } from '@/features/auth/useProfile';
 import { clientMessage } from '@/features/repair-orders/client-messages';
 import { formatDate } from '@/features/repair-orders/constants';
 import { repairOrdersKey } from '@/features/repair-orders/hooks';
@@ -57,6 +59,7 @@ export function InvoiceClientMessagesCard({ invoice }: { invoice: InvoiceOvervie
   const choices = invoiceMessageChoices(orderIds.length > 0, messages);
   const suggestion = suggestedInvoiceMessage(issued, messages, invoice.id);
   const [prepared, setPrepared] = useState<Prepared | null>(null);
+  const { data: profile } = useProfile();
 
   const prepare = useMutation({
     mutationFn: async (type: InvoiceMessageType) => {
@@ -96,6 +99,8 @@ export function InvoiceClientMessagesCard({ invoice }: { invoice: InvoiceOvervie
   });
 
   const saveContact = (contact: ContactValues) => {
+    // Comptable : coordonnées utilisées pour cet envoi, la fiche client reste telle quelle
+    if (!canEditClients(profile?.role)) return;
     updateClientContact(invoice.client_id, {
       email: contact.email.trim() || null,
       phone: contact.phone.trim() || null,

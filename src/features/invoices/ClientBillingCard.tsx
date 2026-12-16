@@ -5,6 +5,8 @@ import { FormField } from '@/components/FormField';
 import { SectionCard } from '@/components/SectionCard';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { canEditClients } from '@/features/auth/roles';
+import { useProfile } from '@/features/auth/useProfile';
 import { updateClientBilling, type ClientBilling } from './api';
 import { useInvoiceMutation } from './hooks';
 import { countryName, foreignIdField, isForeign } from '@/lib/countries';
@@ -29,6 +31,9 @@ const toForm = (client: ClientBilling): BillingValues => ({
 export function ClientBillingCard({ clientId, client }: { clientId: string; client: ClientBilling }) {
   // Client étranger : n° d'entreprise de son pays à la place du SIRET
   const foreign = isForeign(client.country);
+  // Comptable : coordonnées lues ici, complétées sur la fiche par la réception ou la direction
+  const { data: profile } = useProfile();
+  const readOnly = !canEditClients(profile?.role);
   const {
     register,
     handleSubmit,
@@ -55,6 +60,7 @@ export function ClientBillingCard({ clientId, client }: { clientId: string; clie
       dirty={isDirty}
       pending={save.isPending}
       onCancel={() => reset()}
+      readOnly={readOnly}
     >
       <div className="grid gap-3.5 sm:grid-cols-[2fr_1fr_1fr]">
         <div className="field">

@@ -31,3 +31,20 @@ export const isOfficeRole = (role: AppRole) => role === 'direction' || role === 
 
 /** Pointages et absences : la direction les modifie, le comptable (seul autre à y accéder) les lit. */
 export const canEditAttendance = (role: AppRole | undefined) => role !== 'accountant';
+
+/**
+ * Fiches clients et véhicules (écrans du bureau et du comptable) : la direction et la réception les
+ * créent et les modifient ; le comptable les lit seulement. Rôle actif : un compte comptable et
+ * direction, passé en direction, modifie.
+ */
+export const canEditClients = (role: AppRole | undefined) => role !== 'accountant';
+
+/** Écrans du bureau que le comptable ouvre en lecture : fiches clients et véhicules. */
+const ACCOUNTANT_READABLE = [/^\/clients(\/[^/]+)?$/, /^\/vehicules\/[^/]+$/];
+
+/** Le rôle peut-il ouvrir cet écran du bureau (lien cliquable plutôt que simple texte) ? */
+export const canOpenOfficePath = (role: AppRole | undefined, path: string) =>
+  role !== 'accountant' ||
+  (path !== '/clients/nouveau' &&
+    path !== '/vehicules/echeances' &&
+    ACCOUNTANT_READABLE.some((pattern) => pattern.test(path)));

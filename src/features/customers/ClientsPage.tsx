@@ -5,6 +5,8 @@ import { initials } from '@/app/nav';
 import { PageHeader } from '@/app/PageHeader';
 import { FilterChips, Pager, SearchField, TableFooterBar } from '@/components/ListControls';
 import { Button } from '@/components/ui/button';
+import { canEditClients } from '@/features/auth/roles';
+import { useProfile } from '@/features/auth/useProfile';
 import { nameRank, normalizeKey } from '@/features/repair-orders/constants';
 import { formatEuro } from '@/lib/numbers';
 import { usePagination } from '@/lib/use-pagination';
@@ -41,6 +43,8 @@ const matches = (client: ClientOverview, search: string) => {
 /** Liste des clients : véhicules, OR, chiffre d'affaires, impayés, dernière visite. */
 export function ClientsPage() {
   const clients = useClients();
+  const { data: profile } = useProfile();
+  const canEdit = canEditClients(profile?.role);
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -69,11 +73,13 @@ export function ClientsPage() {
             <span className="sub hidden md:inline">
               Fiches clients, historique, impayés et échéances des véhicules
             </span>
-            <Button asChild>
-              <Link to="/clients/nouveau">
-                <Plus /> Nouveau client
-              </Link>
-            </Button>
+            {canEdit && (
+              <Button asChild>
+                <Link to="/clients/nouveau">
+                  <Plus /> Nouveau client
+                </Link>
+              </Button>
+            )}
           </>
         }
       />

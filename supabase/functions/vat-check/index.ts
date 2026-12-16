@@ -71,6 +71,9 @@ export default {
       : { vat_number: vat, status: formatOk(vat) ? 'format' : 'invalid', name: null };
 
     if (parsed.data.client_id) {
+      // Résultat gardé sur la fiche : réservé à qui modifie les clients (pas le comptable)
+      const { data: isOffice } = await ctx.supabase.rpc('is_office');
+      if (isOffice !== true) return fail(403, 'Fiche client modifiable par la réception ou la direction');
       // Fiche lue avec les droits de l'appelant (client existant et visible du bureau)
       const { data: client } = await ctx.supabase
         .from('clients')
