@@ -30,7 +30,7 @@ async function reception() {
 const uid = (testInfo: TestInfo) =>
   `${testInfo.project.name.includes('mobile') ? 'M' : 'D'}${String(Date.now()).slice(-6)}`;
 
-test('pièce de l’OR : marge liée au prix, catalogue mis à jour ou complété selon la pièce', async ({
+test('pièce de l’OR : marge liée au prix, même pièce pour une autre marque, achats enregistrés', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name.includes('mobile'), 'Fiche OR du bureau');
@@ -65,7 +65,7 @@ test('pièce de l’OR : marge liée au prix, catalogue mis à jour ou complét�
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
 
-  // Même pièce reprise de la base, nouveau prix : la pièce du catalogue est mise à jour
+  // Même pièce reprise de la base, autre prix sur la ligne : le prix de vente de la pièce est gardé
   await parts.getByRole('button', { name: 'Ajouter une pièce' }).click();
   await dialog.getByLabel('Désignation').fill(designation);
   await dialog
@@ -79,9 +79,9 @@ test('pièce de l’OR : marge liée au prix, catalogue mis à jour ou complét�
   await expect(dialog).toBeHidden();
   await expect
     .poll(async () => (await api.from('parts').select('sale_price').eq('designation', designation)).data)
-    .toEqual([{ sale_price: 64 }]);
+    .toEqual([{ sale_price: 60 }]);
 
-  // Autre marque : nouvelle pièce au catalogue, la première est gardée
+  // Autre marque, même référence fabricant : même pièce (jamais de doublon), sa marque est apprise
   await parts.getByRole('button', { name: 'Ajouter une pièce' }).click();
   await dialog.getByLabel('Désignation').fill(designation);
   await dialog
@@ -92,9 +92,33 @@ test('pièce de l’OR : marge liée au prix, catalogue mis à jour ou complét�
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
   await expect
+    .poll(async () => (await api.from('parts').select('id').eq('designation', designation)).data?.length)
+    .toBe(1);
+  const { data: piece } = await api.from('parts').select('id').eq('designation', designation).single();
+  await expect
     .poll(
       async () =>
-        (await api.from('parts').select('brand').eq('designation', designation).order('brand')).data,
+        (
+          await api
+            .from('part_purchases')
+            .select('unit_price')
+            .eq('part_id', piece?.id ?? '')
+        ).data,
     )
-    .toEqual([{ brand: 'Dayco' }, { brand: 'Gates' }]);
+    .toHaveLength(3);
+  await expect
+    .poll(
+      async () =>
+        (
+          await api
+            .from('part_references')
+            .select('brand, ref')
+            .eq('part_id', piece?.id ?? '')
+            .order('brand')
+        ).data,
+    )
+    .toEqual([
+      { brand: 'Dayco', ref: `G-${id}` },
+      { brand: 'Gates', ref: `G-${id}` },
+    ]);
 });

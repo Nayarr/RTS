@@ -72,8 +72,8 @@ export function PartLineDialog({
     defaultValues: partLineToForm(line, supplierName),
   });
 
-  // Pièce reprise de la base : plus de propositions pendant la saisie
-  const [picked, setPicked] = useState(false);
+  // Pièce reprise de la base : plus de propositions pendant la saisie, la ligne reste sur cette pièce
+  const [picked, setPicked] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const [description, quantity, unitPrice, purchasePrice] = useWatch({
     control,
@@ -95,20 +95,23 @@ export function PartLineDialog({
       // Pneu du stock : la ligne reste celle du lot (réservé, sorti du stock à la facture), hors catalogue
       const linked = line?.part_id ? await fetchPart(line.part_id) : null;
       if (line && linked?.is_tire) return updatePartLine(line.id, { ...input, part_id: linked.id });
-      // Gardée au catalogue : même désignation, référence et marque → prix mis à jour ; sinon nouvelle pièce
-      const partId = await saveCatalogPart({
-        designation: input.description,
-        manufacturer_ref: input.manufacturer_ref,
-        oem_ref: input.oem_ref,
-        brand: input.brand,
-        supplier_name: input.supplier_name,
-        // Référence véhicule laissée vide : celle de la base est gardée
-        ...(values.vehicle_ref.trim() ? { vehicle_ref: values.vehicle_ref.trim() } : {}),
-        purchase_price: input.purchase_price,
-        sale_price: input.unit_price,
-        margin_kind: 'percent',
-        margin_value: marginPercent(input.purchase_price, input.unit_price),
-      });
+      // Pièce retrouvée par ses références (ou celle reprise de la base) : jamais de doublon
+      const partId = await saveCatalogPart(
+        {
+          designation: input.description,
+          manufacturer_ref: input.manufacturer_ref,
+          oem_ref: input.oem_ref,
+          brand: input.brand,
+          supplier_name: input.supplier_name,
+          // Référence véhicule laissée vide : celle de la base est gardée
+          ...(values.vehicle_ref.trim() ? { vehicle_ref: values.vehicle_ref.trim() } : {}),
+          purchase_price: input.purchase_price,
+          sale_price: input.unit_price,
+          margin_kind: 'percent',
+          margin_value: marginPercent(input.purchase_price, input.unit_price),
+        },
+        { partId: picked ?? line?.part_id ?? null },
+      );
       // Nouvelle pièce ou nouveaux prix : proposés tout de suite à la prochaine saisie
       await queryClient.invalidateQueries({ queryKey: partsKey });
       const withPart = { ...input, part_id: partId };
@@ -145,9 +148,9 @@ export function PartLineDialog({
             />
             <PartSuggestions
               text={description}
-              hidden={picked || line !== null}
+              hidden={picked !== null || line !== null}
               onPick={(part) => {
-                setPicked(true);
+                setPicked(part.id);
                 reset(partFromCatalog(part, getValues()));
               }}
             />

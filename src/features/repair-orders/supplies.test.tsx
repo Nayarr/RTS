@@ -323,6 +323,8 @@ describe('fiche OR : pièces', () => {
         manufacturer_ref: 'HU 12 140 x',
         sale_price: 32,
       }),
+      // Pièce reprise de la base : la ligne reste dessus
+      { partId: 'p1' },
     );
   });
 
