@@ -172,7 +172,7 @@ export function LeaveDialog({ technicians, onClose }: LeaveDialogProps) {
         >
           {forDirection && (
             <div className="space-y-2">
-              <Label htmlFor="leave-technician">Technicien</Label>
+              <Label htmlFor="leave-technician">Personne</Label>
               <select id="leave-technician" className={selectClass} {...register('technician_id')}>
                 {technicians.map((technician) => (
                   <option key={technician.id} value={technician.id}>

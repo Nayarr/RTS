@@ -16,6 +16,18 @@ export async function fetchLeaveRequests(): Promise<LeaveRequest[]> {
   return data.map(({ technician, ...leave }) => ({ ...leave, technician_name: technician.display_name }));
 }
 
+/** Toutes les fiches actives, au planning ou non (comptable, réception) : chacune peut avoir une absence. */
+export async function fetchLeavePeople(): Promise<{ id: string; display_name: string }[]> {
+  const { data, error } = await supabase
+    .from('technicians')
+    .select('id, display_name')
+    .eq('is_active', true)
+    .order('sort_order')
+    .order('display_name');
+  if (error) throw error;
+  return data;
+}
+
 export interface LeaveInput {
   /** Absent pour la demande du technicien lui-même. */
   technician_id: string | null;

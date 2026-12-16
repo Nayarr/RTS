@@ -1,12 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { fetchLeaveRequests } from './api';
+import { fetchLeavePeople, fetchLeaveRequests } from './api';
 import { fetchLeaveBalances, fetchLeaveLedger } from './balance';
 
 export const leaveKey = ['leave-requests'] as const;
 
 export function useLeaveRequests() {
   return useQuery({ queryKey: leaveKey, queryFn: fetchLeaveRequests, refetchOnWindowFocus: true });
+}
+
+/** Personnes qui peuvent recevoir une absence : toutes les fiches actives. */
+export function useLeavePeople() {
+  return useQuery({ queryKey: ['leave-people'], queryFn: fetchLeavePeople, staleTime: 5 * 60_000 });
 }
 
 /** Soldes de congés (rechargés avec les congés après chaque saisie). */

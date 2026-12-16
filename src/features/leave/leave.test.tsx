@@ -1,14 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchActiveTechnicians } from '@/features/repair-orders/api';
-import type * as RepairOrdersApi from '@/features/repair-orders/api';
 import { addDays } from '@/features/planning/domain';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { renderRoutes } from '@/test/render';
 import {
   decideLeaveRequest,
   deleteLeaveRequest,
+  fetchLeavePeople,
   fetchLeaveRequests,
   saveLeaveRequest,
   type LeaveRequest,
@@ -21,14 +20,11 @@ import { MyLeaveSection } from './MyLeaveSection';
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof LeaveApi>()),
+  fetchLeavePeople: vi.fn(),
   fetchLeaveRequests: vi.fn(),
   saveLeaveRequest: vi.fn(),
   decideLeaveRequest: vi.fn(),
   deleteLeaveRequest: vi.fn(),
-}));
-vi.mock('@/features/repair-orders/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof RepairOrdersApi>()),
-  fetchActiveTechnicians: vi.fn(),
 }));
 // Soldes rechargés après chaque décision : simulés, sinon la requête attend un serveur absent en CI
 vi.mock('./balance', async (importOriginal) => ({
@@ -53,9 +49,9 @@ const leave = (overrides: Partial<LeaveRequest> = {}): LeaveRequest =>
   }) as LeaveRequest;
 
 beforeEach(() => {
-  vi.mocked(fetchActiveTechnicians).mockResolvedValue([
-    { id: 't1', display_name: 'Alice', color: null },
-    { id: 't2', display_name: 'Bruno', color: null },
+  vi.mocked(fetchLeavePeople).mockResolvedValue([
+    { id: 't1', display_name: 'Alice' },
+    { id: 't2', display_name: 'Bruno' },
   ]);
   vi.mocked(saveLeaveRequest).mockResolvedValue(undefined);
   vi.mocked(decideLeaveRequest).mockResolvedValue(undefined);
@@ -146,7 +142,7 @@ describe('congés : direction', () => {
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une absence' }));
     const dialog = screen.getByRole('dialog', { name: 'Ajouter une absence' });
-    await userEvent.selectOptions(within(dialog).getByLabelText('Technicien'), 't2');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Personne'), 't2');
     await userEvent.selectOptions(within(dialog).getByLabelText('Type'), 'sick');
     await userEvent.clear(within(dialog).getByLabelText('Du'));
     await userEvent.type(within(dialog).getByLabelText('Du'), '2026-10-14');
@@ -195,7 +191,7 @@ describe('congés : technicien', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Demander un congé' }));
     const dialog = screen.getByRole('dialog', { name: 'Demande de congé' });
-    expect(within(dialog).queryByLabelText('Technicien')).toBeNull();
+    expect(within(dialog).queryByLabelText('Personne')).toBeNull();
     await userEvent.type(within(dialog).getByLabelText('Commentaire'), ' Mariage ');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Envoyer la demande' }));
     await waitFor(() =>

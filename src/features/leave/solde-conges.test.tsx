@@ -4,10 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchProfile } from '@/features/auth/api';
 import type * as AuthApi from '@/features/auth/api';
 import type { Profile } from '@/features/auth/roles';
-import { fetchActiveTechnicians } from '@/features/repair-orders/api';
-import type * as RepairOrdersApi from '@/features/repair-orders/api';
 import { fakeSession, renderRoutes } from '@/test/render';
-import { fetchLeaveRequests } from './api';
+import { fetchLeavePeople, fetchLeaveRequests } from './api';
 import type * as LeaveApi from './api';
 import {
   fetchLeaveBalances,
@@ -26,6 +24,7 @@ vi.mock('@/features/auth/api', async (importOriginal) => ({
 }));
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof LeaveApi>()),
+  fetchLeavePeople: vi.fn(),
   fetchLeaveRequests: vi.fn(),
 }));
 vi.mock('./balance', async (importOriginal) => ({
@@ -33,10 +32,6 @@ vi.mock('./balance', async (importOriginal) => ({
   fetchLeaveBalances: vi.fn(),
   fetchLeaveLedger: vi.fn(),
   setLeaveBalance: vi.fn(),
-}));
-vi.mock('@/features/repair-orders/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof RepairOrdersApi>()),
-  fetchActiveTechnicians: vi.fn(),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -129,7 +124,7 @@ const renderPage = (role: Profile['role'] = 'direction') => {
 
 beforeEach(() => {
   vi.mocked(fetchLeaveRequests).mockResolvedValue([]);
-  vi.mocked(fetchActiveTechnicians).mockResolvedValue([{ id: 't1', display_name: 'Alice', color: null }]);
+  vi.mocked(fetchLeavePeople).mockResolvedValue([{ id: 't1', display_name: 'Alice' }]);
   vi.mocked(fetchLeaveBalances).mockResolvedValue([
     balance(),
     balance({
