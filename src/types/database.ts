@@ -4087,6 +4087,13 @@ export type Database = {
             foreignKeyName: 'part_purchases_repair_order_id_fkey';
             columns: ['repair_order_id'];
             isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
             referencedRelation: 'v_repair_order_time';
             referencedColumns: ['repair_order_id'];
           },
@@ -8424,6 +8431,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'repair_orders';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_refused_work';
+            referencedColumns: ['repair_order_id'];
           },
           {
             foreignKeyName: 'part_purchases_repair_order_id_fkey';
