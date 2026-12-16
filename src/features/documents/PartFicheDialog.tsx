@@ -90,7 +90,7 @@ export function PartFicheDialog({
     const input = partFromForm(submitted);
     setSaving(true);
     try {
-      const partId = await saveCatalogPart(input);
+      const partId = await saveCatalogPart(input, { partId: line.part_id });
       await queryClient.invalidateQueries({ queryKey: partsKey });
       await onSave(partLinePatch(input, decimalValue(submitted.quantity) ?? 1, partId));
       toast.success(
@@ -112,8 +112,8 @@ export function PartFicheDialog({
         <DialogHeader>
           <DialogTitle>Fiche de la pièce</DialogTitle>
           <DialogDescription>
-            Une autre référence, marque ou un autre fournisseur crée une nouvelle pièce dans la base, rangée
-            sous la même référence constructeur : la fiche d’origine ne change pas.
+            Une référence déjà connue (constructeur ou de marque) garde la ligne sur sa pièce et lui ajoute
+            les nouvelles références ; rien de connu : nouvelle pièce dans la base.
           </DialogDescription>
         </DialogHeader>
         <form id="part-fiche-form" noValidate className="space-y-4" onSubmit={(event) => void submit(event)}>

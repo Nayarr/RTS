@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { Tables, TablesInsert } from '@/types/database';
+import type { Tables, TablesInsert, TablesUpdate } from '@/types/database';
 
 export type Consumable = Tables<'consumables'>;
 export type Part = Tables<'parts'> & { supplier_name: string | null };
@@ -119,12 +119,16 @@ export async function ensureSupplier(name: string): Promise<string | null> {
 }
 
 export type PartInput = Omit<TablesInsert<'parts'>, 'supplier_id'> & { supplier_name: string };
+type PartUpdate = Omit<TablesUpdate<'parts'>, 'supplier_id'> & { supplier_name: string };
 
 /**
  * Enregistre la pièce dans la base (création ou mise à jour) et renvoie son identifiant.
  * Vendue sous son prix d'achat : la base n'accepte pas de marge négative, le prix saisi est gardé sans marge.
  */
-export async function savePart(id: string | null, { supplier_name, ...input }: PartInput): Promise<string> {
+export async function savePart(
+  id: string | null,
+  { supplier_name, ...input }: PartInput | PartUpdate,
+): Promise<string> {
   const row = {
     ...input,
     ...((input.margin_value ?? 0) < 0 ? { margin_value: null } : {}),
@@ -132,34 +136,56 @@ export async function savePart(id: string | null, { supplier_name, ...input }: P
   };
   const { data, error } = id
     ? await supabase.from('parts').update(row).eq('id', id).select('id')
-    : await supabase.from('parts').insert(row).select('id');
+    : await supabase
+        .from('parts')
+        .insert(row as TablesInsert<'parts'>)
+        .select('id');
   if (error) throw error;
   const saved = data[0];
   if (!saved) throw new Error('Base de pièces modifiable par le bureau seulement');
   return saved.id;
 }
 
+export interface CatalogPartOptions {
+  /** Pièce déjà choisie (reprise de la base) : ses nouvelles références y sont ajoutées. */
+  partId?: string | null;
+  /** Prix de vente saisi gardé sur une pièce existante (case « Enregistrer … comme prix de vente »). */
+  saveSalePrice?: boolean;
+}
+
 /**
- * Pièce ajoutée à un devis ou un OR, gardée au catalogue : mêmes désignation, références, marque et
- * fournisseur qu'une fiche existante → ses prix sont mis à jour ; sinon nouvelle fiche, l'ancienne ne change pas.
- * Ajoutée sans prix de vente : la fiche existante garde le sien.
+ * Pièce ajoutée à un devis, une facture ou un OR, retrouvée dans la base par l'une de ses références
+ * (constructeur ou de marque, sans casse ni séparateurs) : jamais de doublon pour une autre désignation,
+ * marque ou un autre fournisseur. Rien de connu : nouvelle pièce, enregistrée avec tout ce qui est saisi.
+ * Pièce existante : ses nouvelles références sont apprises, son dernier prix d'achat et fournisseur
+ * mis à jour ; sa désignation et son prix de vente sont gardés (sauf saveSalePrice).
  */
-export async function saveCatalogPart(input: PartInput): Promise<string> {
-  const { data: existing, error } = await supabase.rpc('find_catalog_part', {
+export async function saveCatalogPart(
+  input: PartInput,
+  { partId = null, saveSalePrice = false }: CatalogPartOptions = {},
+): Promise<string> {
+  const { data, error } = await supabase.rpc('resolve_part', {
     p_designation: input.designation,
-    p_manufacturer_ref: input.manufacturer_ref ?? '',
-    p_brand: input.brand ?? '',
     p_oem_ref: input.oem_ref ?? '',
-    p_supplier_name: input.supplier_name,
+    p_brand: input.brand ?? '',
+    p_manufacturer_ref: input.manufacturer_ref ?? '',
+    ...(partId ? { p_part_id: partId } : {}),
   });
   if (error) throw error;
-  const fields: PartInput = { ...input, is_active: true };
-  if (existing && (input.sale_price === null || input.sale_price === undefined)) {
-    delete fields.sale_price;
-    delete fields.margin_kind;
-    delete fields.margin_value;
-  }
-  return savePart(existing ?? null, fields);
+  const resolved = data[0];
+  if (!resolved) throw new Error('Base de pièces modifiable par le bureau seulement');
+  if (resolved.created) return savePart(resolved.part_id, { ...input, is_active: true });
+  // La désignation et les références de la pièce sont gardées
+  return savePart(resolved.part_id, {
+    supplier_name: input.supplier_name,
+    purchase_price: input.purchase_price,
+    is_active: true,
+    ...(input.shipping_cost !== undefined ? { shipping_cost: input.shipping_cost } : {}),
+    ...(input.vehicle_ref ? { vehicle_ref: input.vehicle_ref } : {}),
+    ...(saveSalePrice
+      ? { sale_price: input.sale_price, margin_kind: input.margin_kind, margin_value: input.margin_value }
+      : {}),
+  });
 }
 
 /** Pièce de la base avec ses chiffres (factures émises) : utilisations, ventes, marge. */

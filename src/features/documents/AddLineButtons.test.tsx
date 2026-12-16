@@ -48,6 +48,7 @@ const basePart: Part = {
   oem_ref: null,
   oem_key: null,
   manufacturer_key: null,
+  merged_into_id: null,
   vehicle_ref: 'Volvo FH 500',
   supplier_id: null,
   supplier_name: null,

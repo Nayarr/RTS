@@ -3924,6 +3924,152 @@ export type Database = {
           },
         ];
       };
+      part_purchases: {
+        Row: {
+          brand: string | null;
+          created_at: string;
+          id: string;
+          manufacturer_ref: string | null;
+          oem_ref: string | null;
+          part_id: string;
+          purchased_on: string;
+          quantity: number;
+          repair_order_id: string;
+          ro_line_id: string;
+          supplier_id: string | null;
+          unit_price: number;
+          updated_at: string;
+        };
+        Insert: {
+          brand?: string | null;
+          created_at?: string;
+          id?: string;
+          manufacturer_ref?: string | null;
+          oem_ref?: string | null;
+          part_id: string;
+          purchased_on: string;
+          quantity: number;
+          repair_order_id: string;
+          ro_line_id: string;
+          supplier_id?: string | null;
+          unit_price: number;
+          updated_at?: string;
+        };
+        Update: {
+          brand?: string | null;
+          created_at?: string;
+          id?: string;
+          manufacturer_ref?: string | null;
+          oem_ref?: string | null;
+          part_id?: string;
+          purchased_on?: string;
+          quantity?: number;
+          repair_order_id?: string;
+          ro_line_id?: string;
+          supplier_id?: string | null;
+          unit_price?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'part_purchases_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
+            referencedRelation: 'parts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_part_stats';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'repair_orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_repair_order_time';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_repair_orders_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_ro_line_id_fkey';
+            columns: ['ro_line_id'];
+            isOneToOne: true;
+            referencedRelation: 'ro_lines';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_supplier_id_fkey';
+            columns: ['supplier_id'];
+            isOneToOne: false;
+            referencedRelation: 'suppliers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      part_references: {
+        Row: {
+          brand: string | null;
+          brand_key: string | null;
+          created_at: string;
+          id: string;
+          kind: string;
+          part_id: string;
+          ref: string;
+          ref_key: string | null;
+        };
+        Insert: {
+          brand?: string | null;
+          brand_key?: never;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          part_id: string;
+          ref: string;
+          ref_key?: never;
+        };
+        Update: {
+          brand?: string | null;
+          brand_key?: never;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          part_id?: string;
+          ref?: string;
+          ref_key?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'part_references_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
+            referencedRelation: 'parts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_references_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_part_stats';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       parts: {
         Row: {
           brand: string | null;
@@ -3937,6 +4083,7 @@ export type Database = {
           manufacturer_ref: string | null;
           margin_kind: Database['public']['Enums']['margin_kind'];
           margin_value: number | null;
+          merged_into_id: string | null;
           oem_key: string | null;
           oem_ref: string | null;
           purchase_price: number | null;
@@ -3958,6 +4105,7 @@ export type Database = {
           manufacturer_ref?: string | null;
           margin_kind?: Database['public']['Enums']['margin_kind'];
           margin_value?: number | null;
+          merged_into_id?: string | null;
           oem_key?: never;
           oem_ref?: string | null;
           purchase_price?: number | null;
@@ -3979,6 +4127,7 @@ export type Database = {
           manufacturer_ref?: string | null;
           margin_kind?: Database['public']['Enums']['margin_kind'];
           margin_value?: number | null;
+          merged_into_id?: string | null;
           oem_key?: never;
           oem_ref?: string | null;
           purchase_price?: number | null;
@@ -3989,6 +4138,20 @@ export type Database = {
           vehicle_ref?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'parts_merged_into_id_fkey';
+            columns: ['merged_into_id'];
+            isOneToOne: false;
+            referencedRelation: 'parts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parts_merged_into_id_fkey';
+            columns: ['merged_into_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_part_stats';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'parts_supplier_id_fkey';
             columns: ['supplier_id'];
@@ -9549,6 +9712,22 @@ export type Database = {
       package_name_case: { Args: { p_name: string }; Returns: string };
       package_names_to_case: { Args: Record<PropertyKey, never>; Returns: number };
       paris_date: { Args: { p_at: string }; Returns: string };
+      part_add_references: {
+        Args: { p_brand: string; p_manufacturer_ref: string; p_oem_ref: string; p_part_id: string };
+        Returns: undefined;
+      };
+      part_link: {
+        Args: {
+          p_brand: string;
+          p_designation: string;
+          p_manufacturer_ref: string;
+          p_oem_ref: string;
+          p_part_id: string;
+        };
+        Returns: string;
+      };
+      part_ref_key: { Args: { p_ref: string }; Returns: string };
+      part_root: { Args: { p_part_id: string }; Returns: string };
       part_sale_price: {
         Args: {
           p_kind: Database['public']['Enums']['margin_kind'];
@@ -9805,6 +9984,19 @@ export type Database = {
         Returns: string[];
       };
       reset_client_portal: { Args: { p_client_id: string }; Returns: string };
+      resolve_part: {
+        Args: {
+          p_brand?: string;
+          p_designation: string;
+          p_manufacturer_ref?: string;
+          p_oem_ref?: string;
+          p_part_id?: string;
+        };
+        Returns: {
+          created: boolean;
+          part_id: string;
+        }[];
+      };
       retry_inbox_triage: { Args: Record<PropertyKey, never>; Returns: number };
       return_rental: { Args: { p_rental_id: string; p_returned_at: string }; Returns: undefined };
       roadside_summary: { Args: { p_repair_order_id: string }; Returns: Json };
@@ -9951,6 +10143,7 @@ export type Database = {
           manufacturer_ref: string | null;
           margin_kind: Database['public']['Enums']['margin_kind'];
           margin_value: number | null;
+          merged_into_id: string | null;
           oem_key: string | null;
           oem_ref: string | null;
           purchase_price: number | null;
