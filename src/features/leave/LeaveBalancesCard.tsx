@@ -13,7 +13,7 @@ export function LeaveBalancesCard({ canEdit }: { canEdit: boolean }) {
   const open: LeaveBalance | undefined = balances.data?.find((row) => row.technician_id === openId);
 
   return (
-    <section data-slot="card" className="card" aria-label="Soldes de congés">
+    <section data-slot="card" className="card tbl-wrap" aria-label="Soldes de congés">
       <div className="card-h">
         <h2 className="h2">Soldes de congés</h2>
       </div>
