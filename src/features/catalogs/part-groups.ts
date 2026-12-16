@@ -1,4 +1,4 @@
-import type { PartStats } from './api';
+import type { PartReference, PartStats } from './api';
 
 /** Références comparées sans casse ni séparateurs : « 5010-477 842 » = « 5010477842 ». */
 export const refKey = (value: string | null | undefined) =>
@@ -6,42 +6,19 @@ export const refKey = (value: string | null | undefined) =>
 
 const plainText = (value: string | null) => (value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Une pièce : les fiches (références fabricant / fournisseur) de même référence constructeur. */
-export interface PartGroup {
-  key: string;
-  oemRef: string | null;
-  designation: string;
-  variants: PartStats[];
-  quantitySold: number;
-  quotesCount: number;
-  revenue: number;
-  margin: number;
+/** Une pièce de la liste : sa fiche et toutes ses références (constructeur et marques achetées). */
+export interface PieceRow {
+  part: PartStats;
+  references: PartReference[];
 }
 
-function partGroup(key: string, variants: PartStats[]): PartGroup {
-  const [first] = variants as [PartStats, ...PartStats[]];
-  const total = (pick: (part: PartStats) => number | null) =>
-    variants.reduce((sum, part) => sum + (pick(part) ?? 0), 0);
-  return {
-    key,
-    oemRef: first.oem_ref,
-    designation: first.designation,
-    variants,
-    quantitySold: total((part) => part.quantity_sold),
-    quotesCount: total((part) => part.quotes_count),
-    revenue: total((part) => part.revenue_ht),
-    margin: total((part) => part.margin_ht),
-  };
-}
-
-/** Fiches regroupées par référence constructeur ; sans référence constructeur : pièce à part entière. */
-export function groupParts(parts: PartStats[]): PartGroup[] {
-  const byOem = new Map<string, PartStats[]>();
-  for (const part of parts) {
-    const key = refKey(part.oem_ref) || `id:${part.id}`;
-    byOem.set(key, [...(byOem.get(key) ?? []), part]);
+/** Une ligne par pièce, ses références rattachées. */
+export function buildPieces(parts: PartStats[], references: PartReference[]): PieceRow[] {
+  const byPart = new Map<string, PartReference[]>();
+  for (const reference of references) {
+    byPart.set(reference.part_id, [...(byPart.get(reference.part_id) ?? []), reference]);
   }
-  return [...byOem].map(([key, variants]) => partGroup(key, variants));
+  return parts.map((part) => ({ part, references: byPart.get(part.id) ?? [] }));
 }
 
 /**
@@ -69,6 +46,24 @@ export function partMatches(part: PartStats, search: string) {
   );
 }
 
-/** Pièces dont au moins une référence correspond : toutes ses références équivalentes restent affichées. */
-export const filterGroups = (groups: PartGroup[], search: string) =>
-  groups.filter((group) => group.variants.some((part) => partMatches(part, search)));
+/** Pièce trouvée par sa fiche ou l'une de ses références (constructeur ou de marque). */
+export function pieceMatches(piece: PieceRow, search: string) {
+  if (partMatches(piece.part, search)) return true;
+  const term = plainText(search.trim());
+  const key = refKey(search);
+  return piece.references.some(
+    (reference) =>
+      (key !== '' && refKey(reference.ref).includes(key)) || plainText(reference.brand).includes(term),
+  );
+}
+
+/** Texte d'une référence : « Const. 5010477842 » ou « Mann HU 711 ». */
+export const referenceLabel = (reference: Pick<PartReference, 'kind' | 'ref' | 'brand'>) =>
+  reference.kind === 'oem'
+    ? `Const. ${reference.ref}`
+    : [reference.brand, reference.ref].filter(Boolean).join(' ');
+
+export const hasOemReference = (references: PartReference[]) =>
+  references.some((reference) => reference.kind === 'oem');
+
+export const hasOem = (piece: PieceRow) => hasOemReference(piece.references);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PartStats } from './api';
-import { filterGroups, groupParts, refKey } from './part-groups';
+import type { PartReference, PartStats } from './api';
+import { buildPieces, hasOem, pieceMatches, refKey } from './part-groups';
 
 const part = (patch: Partial<PartStats>) =>
   ({
@@ -18,23 +18,16 @@ const part = (patch: Partial<PartStats>) =>
     ...patch,
   }) as PartStats;
 
-const mann = part({
-  id: 'a',
-  oem_ref: '5010-477 842',
-  manufacturer_ref: 'HU 12 140 x',
-  brand: 'Mann',
-  quantity_sold: 2,
-  revenue_ht: 60,
-});
-const hengst = part({
-  id: 'b',
-  oem_ref: '5010477842',
-  manufacturer_ref: 'E 340 H',
-  supplier_name: 'Autodistribution',
-  quantity_sold: 3,
-  revenue_ht: 90,
-});
+const reference = (patch: Partial<PartReference>) =>
+  ({ id: patch.ref, kind: 'brand', brand: null, ...patch }) as PartReference;
+
+const filtre = part({ id: 'a', designation: 'Filtre à huile', supplier_name: 'Autodistribution' });
 const seule = part({ id: 'c', designation: 'Ampoule H7' });
+const refs = [
+  reference({ part_id: 'a', kind: 'oem', ref: '5010-477 842' }),
+  reference({ part_id: 'a', ref: 'HU 12 140 x', brand: 'Mann' }),
+  reference({ part_id: 'a', ref: 'E 340 H', brand: 'Hengst' }),
+];
 
 describe('références des pièces', () => {
   it('compare sans casse ni séparateurs', () => {
@@ -42,23 +35,17 @@ describe('références des pièces', () => {
     expect(refKey('hu 12.140/x')).toBe('HU12140X');
   });
 
-  it('même référence constructeur : une seule pièce, chiffres additionnés', () => {
-    const groups = groupParts([mann, hengst, seule]);
-    expect(groups).toHaveLength(2);
-    expect(groups[0]).toMatchObject({ quantitySold: 5, revenue: 150 });
-    expect(groups[0]?.variants.map((variant) => variant.id)).toEqual(['a', 'b']);
+  it('une ligne par pièce, ses références rattachées', () => {
+    const pieces = buildPieces([filtre, seule], refs);
+    expect(pieces.map((piece) => piece.references.length)).toEqual([3, 0]);
+    expect(pieces.map(hasOem)).toEqual([true, false]);
   });
 
-  it('sans référence constructeur : pièces séparées', () => {
-    expect(groupParts([seule, part({ id: 'd', designation: 'Courroie' })])).toHaveLength(2);
-  });
-
-  it.each(['e340h', 'E 340 H', '5010 477 842', 'mann', 'autodistribution', 'filtre a huile'])(
-    'recherche « %s » : la pièce et toutes ses références équivalentes',
+  it.each(['e340h', 'E 340 H', '5010 477 842', 'hengst', 'autodistribution', 'filtre a huile'])(
+    'recherche « %s » : la pièce, par l’une de ses références ou sa fiche',
     (search) => {
-      const [found, ...others] = filterGroups(groupParts([mann, hengst, seule]), search);
-      expect(others).toEqual([]);
-      expect(found?.variants).toHaveLength(2);
+      const found = buildPieces([filtre, seule], refs).filter((piece) => pieceMatches(piece, search));
+      expect(found.map((piece) => piece.part.id)).toEqual(['a']);
     },
   );
 });
@@ -71,7 +58,9 @@ describe('recherche par référence avec ou sans espaces', () => {
   const autre = part({ id: 'i', designation: 'Filtre gasoil', manufacturer_ref: 'K-77' });
   const all = [collee, espacee, enDesignation, enVehicule, autre];
   const found = (search: string) =>
-    filterGroups(groupParts(all), search).flatMap((group) => group.variants.map((variant) => variant.id));
+    buildPieces(all, [])
+      .filter((piece) => pieceMatches(piece, search))
+      .map((piece) => piece.part.id);
 
   it.each(['Rx9767 BF', 'Rx9767BF', 'rx-9767.bf', 'RX 9767/BF'])(
     '« %s » trouve la référence, collée ou espacée, et dans la désignation',
