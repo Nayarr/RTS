@@ -6,7 +6,8 @@
 import { execFileSync } from 'node:child_process';
 
 const CONTAINER = 'rts-storage';
-const IMAGE = 'versity/versitygw:v1.8.0';
+// Image de GitHub (ghcr.io) : Docker Hub refuse les téléchargements anonymes des machines de la CI
+const IMAGE = 'ghcr.io/versity/versitygw:v1.8.0';
 const NETWORK = 'supabase_network_rts-atelier';
 // Identifiants de développement, sans valeur réelle (identiques à supabase/config.toml).
 const ACCESS_KEY = 'rts-local-access';
