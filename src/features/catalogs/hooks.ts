@@ -1,6 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { fetchConsumables, fetchPackages, fetchPartReferences, fetchParts, fetchPartStats } from './api';
+import {
+  fetchConsumables,
+  fetchPackages,
+  fetchPart,
+  fetchPartFigures,
+  fetchPartPurchases,
+  fetchPartReferences,
+  fetchParts,
+  fetchPartStats,
+} from './api';
 
 export const consumablesKey = ['consumables'] as const;
 export const partsKey = ['parts'] as const;
@@ -22,6 +31,27 @@ export function usePartStats() {
 /** Toutes les références des pièces (puces de la liste, recherche par référence). */
 export function usePartReferences() {
   return useQuery({ queryKey: [...partsKey, 'references'], queryFn: fetchPartReferences });
+}
+
+/** Chiffres des achats de toutes les pièces (liste, fiche, devis). */
+export function usePartFigures() {
+  return useQuery({ queryKey: [...partsKey, 'figures'], queryFn: fetchPartFigures });
+}
+
+export function usePart(partId: string | null) {
+  return useQuery({
+    queryKey: [...partsKey, 'part', partId],
+    queryFn: () => fetchPart(partId ?? ''),
+    enabled: partId !== null,
+  });
+}
+
+export function usePartPurchases(partId: string | null) {
+  return useQuery({
+    queryKey: [...partsKey, 'purchases', partId],
+    queryFn: () => fetchPartPurchases(partId ?? ''),
+    enabled: partId !== null,
+  });
 }
 
 export function useParts(search: string) {
