@@ -189,17 +189,21 @@ function LaborDialog({
   );
 }
 
-function PackageDialog({
+/** Forfaits du catalogue pour ce type de véhicule (devis, OR, création d'OR). */
+export function PackageDialog({
   vehicleType,
   onAdd,
   onClose,
+  filter,
 }: {
   vehicleType: VehicleType;
   onAdd: (item: ServicePackage) => void;
   onClose: () => void;
+  /** Forfaits proposés en plus du type de véhicule (création d'OR : prix connu, pas déjà choisi). */
+  filter?: (item: ServicePackage) => boolean;
 }) {
   const packages = useServicePackages();
-  const list = packagesFor(packages.data ?? [], vehicleType);
+  const list = packagesFor(packages.data ?? [], vehicleType).filter((item) => filter?.(item) ?? true);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
