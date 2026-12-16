@@ -111,6 +111,8 @@ describe('congés : direction', () => {
     const request = await screen.findByRole('article', { name: 'Alice · Congés payés' });
     await userEvent.click(within(request).getByRole('button', { name: 'Valider' }));
     await waitFor(() => expect(decideLeaveRequest).toHaveBeenCalledWith('l1', true));
+    // Boutons de nouveau actifs une fois la validation terminée (rechargement des listes)
+    await waitFor(() => expect(within(request).getByRole('button', { name: 'Refuser' })).toBeEnabled());
     await userEvent.click(within(request).getByRole('button', { name: 'Refuser' }));
     await waitFor(() => expect(decideLeaveRequest).toHaveBeenLastCalledWith('l1', false));
 
