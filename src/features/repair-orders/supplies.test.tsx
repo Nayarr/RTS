@@ -145,6 +145,7 @@ const subcontract = (overrides: Partial<Subcontract> = {}): Subcontract =>
 const catalogPart: Part = {
   oem_key: null,
   manufacturer_key: null,
+  merged_into_id: null,
   id: 'p1',
   designation: 'Filtre à huile',
   brand: 'Mann-Filter',
