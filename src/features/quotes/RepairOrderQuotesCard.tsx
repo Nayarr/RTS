@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { buildQuoteFromRepairOrder } from './api';
 import { useQuoteMutation, useRepairOrderQuotes } from './hooks';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
+import { ComplementaryQuotesList } from './ComplementaryQuote';
 
 /** « Préparer le devis » (ou le reprendre) : travaux de l'OR chiffrés dans un devis. */
 export function PrepareQuoteButton({
@@ -74,6 +75,7 @@ export function RepairOrderQuotesCard({ order }: { order: RepairOrderOverview })
             ))}
           </ul>
         )}
+        <ComplementaryQuotesList repairOrderId={order.id} />
         {order.status !== 'invoiced' && <PrepareQuoteButton order={order} className={cn('w-full')} />}
       </div>
     </section>

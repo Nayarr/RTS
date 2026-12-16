@@ -1,5 +1,6 @@
 import { DeclaredOilChangesCard } from './DeclaredOilChangesCard';
 import { DeadlineRenewalsCard } from './DeadlineRenewalsCard';
+import { RefusedWorkCard } from './RefusedWorkCard';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -380,6 +381,7 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
           {vehicle.vehicle_type !== 'remorque' && (
             <DeclaredOilChangesCard vehicleId={vehicle.id} readOnly={!canEdit} />
           )}
+          <RefusedWorkCard vehicleId={vehicle.id} />
         </fieldset>
 
         <fieldset disabled={!canEdit} className="col min-w-0 gap-5">

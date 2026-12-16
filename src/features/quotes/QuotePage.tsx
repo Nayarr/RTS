@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router';
 import { OfficeLink } from '@/features/auth/OfficeLink';
 import { useProfile } from '@/features/auth/useProfile';
@@ -30,6 +30,8 @@ import { QuoteActions, QuoteDocumentActions } from './editor/QuoteActions';
 import { QuoteRoadsideSection } from './editor/QuoteRoadsideSection';
 import { useQuote, useQuoteMutation } from './hooks';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
+import { complementResponseEvent, useQuoteComplement } from './complementary';
+import { ComplementaryQuoteNotice } from './ComplementaryQuote';
 
 /** Ligne du devis : enregistrement et suppression immédiats. */
 function QuoteLineItem({
@@ -120,6 +122,8 @@ export function QuotePage() {
   const { data: profile } = useProfile();
   const { id = '' } = useParams();
   const detail = useQuote(id);
+  // Devis complémentaire : travaux en plus d'un OR en cours (devis d'origine déjà accepté)
+  const complement = useQuoteComplement(id).data ?? null;
   const settings = useSettings();
   const addLine = useQuoteMutation((line: NewQuoteLine) => addQuoteLine(id, line), null);
 
@@ -153,24 +157,44 @@ export function QuotePage() {
       date: quote.accepted_at,
     },
     quote.refused_at && { tone: 's-bad', label: 'Refusé', date: quote.refused_at },
+    complementResponseEvent(complement),
   ].filter((event): event is { tone: string; label: string; date: string } => Boolean(event));
 
   return (
     <>
       <PageHeader
         back={{
-          to: quote.repair_order_id ? `/or/${quote.repair_order_id}` : '/devis',
-          label: quote.repair_order_id ? 'Retour à l’OR' : 'Retour aux devis',
+          to: quote.repair_order_id
+            ? `/or/${quote.repair_order_id}`
+            : complement
+              ? `/or/${complement.repairOrderId}`
+              : '/devis',
+          label: quote.repair_order_id || complement ? 'Retour à l’OR' : 'Retour aux devis',
         }}
         crumbs={[{ label: 'Devis', to: '/devis' }, { label: quote.number ?? 'Brouillon' }]}
         title={
           <>
-            <span>Devis{quote.plate ? ` · ${quote.plate}` : ''}</span>
+            <span>
+              {complement ? 'Devis complémentaire' : 'Devis'}
+              {quote.plate ? ` · ${quote.plate}` : ''}
+            </span>
+            {complement && (
+              <span className="badge" style={{ '--c': '#4750B5' } as CSSProperties}>
+                Complémentaire
+              </span>
+            )}
             <QuoteStatusBadge status={quote.status} orderCreated={quote.order_created} />
           </>
         }
         actions={
           <>
+            {complement && profile?.role !== 'accountant' && (
+              <Button variant="ghost" asChild>
+                <Link to={`/or/${complement.repairOrderId}`}>
+                  <Wrench /> Retour à l’OR {complement.repairOrderNumber ?? ''}
+                </Link>
+              </Button>
+            )}
             {quote.repair_order_id && profile?.role !== 'accountant' && (
               <Button variant="ghost" asChild>
                 <Link to={`/or/${quote.repair_order_id}`}>
@@ -187,7 +211,9 @@ export function QuotePage() {
         <section data-slot="card" className="card min-w-0 overflow-hidden" aria-label="Éditeur de devis">
           <div className="row top flex-wrap justify-between gap-5 border-b px-6 py-[22px]">
             <div className="col gap-1">
-              <h2 className="disp text-[30px] leading-none font-bold tracking-[.06em]">DEVIS</h2>
+              <h2 className="disp text-[30px] leading-none font-bold tracking-[.06em]">
+                {complement ? 'DEVIS COMPLÉMENTAIRE' : 'DEVIS'}
+              </h2>
               <span className="hint">{quote.number ?? 'Numéro attribué à la génération'}</span>
               {quote.valid_until && (
                 <span className="hint">Valable jusqu’au {formatDate(quote.valid_until)}</span>
@@ -235,7 +261,8 @@ export function QuotePage() {
             </div>
           )}
 
-          <QuoteRoadsideSection quote={quote} locked={locked} />
+          {complement && <ComplementaryQuoteNotice complement={complement} />}
+          {!complement && <QuoteRoadsideSection quote={quote} locked={locked} />}
 
           {done.length > 0 && (
             <LinesSection
@@ -304,7 +331,7 @@ export function QuotePage() {
         </section>
 
         <div className="col gap-5">
-          <QuoteActions quote={quote} hasLines={hasLines} />
+          <QuoteActions quote={quote} hasLines={hasLines} lines={lines} complement={complement} />
           <section data-slot="card" className="card" aria-labelledby="quote-history">
             <div className="card-h">
               <h2 className="h2" id="quote-history">

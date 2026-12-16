@@ -61,7 +61,15 @@ export async function buildQuotePdf({
 }: QuotePdfInput) {
   const kit = await createPdf();
   const { doc } = kit;
-  drawDocumentHeader(doc, company, logo, 'Devis', quote.number ?? 'Brouillon');
+  // Devis complémentaire : numéro du devis d'origine suivi de -1, -2… (DV00049-1)
+  const complementary = /^[A-Z]+\d+-\d+$/.test(quote.number ?? '');
+  drawDocumentHeader(
+    doc,
+    company,
+    logo,
+    complementary ? 'Devis complémentaire' : 'Devis',
+    quote.number ?? 'Brouillon',
+  );
 
   const validUntil = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`) : null;
   const meta: [string, string][] = [['Établi le', pdfDate(now)]];

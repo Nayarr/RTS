@@ -274,3 +274,12 @@ export async function removeConsumable(repairOrderId: string, id: string) {
   });
   if (error) throw error;
 }
+
+/** Travail en plus sur un OR venu d'un devis : accord du client demandé, l'OR passe en pause. */
+export async function requestClientApproval(lineId: string, photoFileId: string) {
+  const { error } = await supabase.rpc('request_client_approval', {
+    p_line_id: lineId,
+    p_photo_file_id: photoFileId,
+  });
+  if (error) throw error;
+}

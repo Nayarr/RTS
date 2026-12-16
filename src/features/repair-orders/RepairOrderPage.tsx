@@ -25,6 +25,7 @@ import { SubcontractsCard } from './detail/SubcontractsCard';
 import { TimeCard } from './detail/TimeCard';
 import { useRepairOrder, useRepairOrderMutation, useRepairOrderSupplies } from './hooks';
 import { PreQuoteWorkCard } from './PreQuoteWorkCard';
+import { ClientApprovalBanner } from '@/features/quotes/ComplementaryQuote';
 import { SavButton, SavCard } from './sav';
 import { canOpenSav } from './sav-rules';
 import type { SignatureChannel } from '@/features/signature/api';
@@ -134,6 +135,7 @@ export function RepairOrderPage() {
       <OfficeInfoForm order={order} />
       <div className="split grid-cols-1! xl:grid-cols-[minmax(0,1fr)_380px]!">
         <div className="col gap-5">
+          <ClientApprovalBanner order={order} lines={lines} />
           <PreQuoteWorkCard repairOrderId={order.id} />
           <LinesCard lines={lines} repairOrderId={order.id} editable={editable} />
           <PartsCard
