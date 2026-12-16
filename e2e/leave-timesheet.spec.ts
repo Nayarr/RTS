@@ -104,7 +104,7 @@ test('la direction saisit une absence puis la supprime', async ({ page }, testIn
   await page.goto('/pointages/conges');
   await page.getByRole('button', { name: 'Ajouter une absence' }).click();
   const dialog = page.getByRole('dialog', { name: 'Ajouter une absence' });
-  await dialog.getByLabel('Technicien').selectOption({ label: 'Bruno' });
+  await dialog.getByLabel('Personne').selectOption({ label: 'Bruno' });
   await dialog.getByLabel('Type').selectOption({ label: 'Maladie' });
   await dialog.getByLabel('Du', { exact: true }).fill(day);
   await dialog.getByLabel('Au (inclus)').fill(day);

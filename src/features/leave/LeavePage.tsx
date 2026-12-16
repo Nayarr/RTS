@@ -7,12 +7,11 @@ import { Button } from '@/components/ui/button';
 import { AttendanceTabs } from '@/features/attendance/AttendanceTabs';
 import { canEditAttendance } from '@/features/auth/roles';
 import { useProfile } from '@/features/auth/useProfile';
-import { useActiveTechnicians } from '@/features/repair-orders/hooks';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { cn } from '@/lib/utils';
 import { decideLeaveRequest, deleteLeaveRequest, type LeaveRequest } from './api';
 import { LEAVE_LABELS, LEAVE_STATUS_META, leaveDays, leaveHours, leavePeriod } from './domain';
-import { useLeaveMutation, useLeaveRequests } from './hooks';
+import { useLeaveMutation, useLeavePeople, useLeaveRequests } from './hooks';
 import { LeaveBalancesCard } from './LeaveBalancesCard';
 import { LeaveDialog } from './LeaveDialog';
 
@@ -23,7 +22,7 @@ export function LeavePage() {
   const { data: profile } = useProfile();
   const canEdit = canEditAttendance(profile?.role);
   const leaves = useLeaveRequests();
-  const technicians = useActiveTechnicians();
+  const technicians = useLeavePeople();
   const [adding, setAdding] = useState(false);
   const [toDelete, setToDelete] = useState<LeaveRequest | null>(null);
   const decide = useLeaveMutation(
@@ -160,7 +159,7 @@ export function LeavePage() {
                   <table className="tbl">
                     <thead>
                       <tr>
-                        <th>Technicien</th>
+                        <th>Personne</th>
                         <th>Type</th>
                         <th>Période</th>
                         <th className="r">Jours</th>
