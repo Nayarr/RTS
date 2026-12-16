@@ -23,6 +23,8 @@ import { formatDate, formatPlate, VEHICLE_TYPES } from '@/features/repair-orders
 import { todayIso } from '@/features/repair-orders/schemas';
 import { StatusBadge } from '@/features/repair-orders/StatusBadge';
 import { taskSummary } from '@/features/repair-orders/tasks';
+import { OfficeLink } from '@/features/auth/OfficeLink';
+import { canEditClients } from '@/features/auth/roles';
 import { useProfile } from '@/features/auth/useProfile';
 import { deleteVehicle, updateVehicle, type VehicleDetail, type VehicleOwnerChange } from './api';
 import { ArchiveButton, ArchivedBanner } from './ArchiveControls';
@@ -66,6 +68,8 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
   const [transferring, setTransferring] = useState(false);
   const { data: profile } = useProfile();
   const isDirection = profile?.role === 'direction';
+  // Comptable : fiche en lecture seule (ni modification, ni transfert, ni rendez-vous, ni OR)
+  const canEdit = canEditClients(profile?.role);
   const navigate = useNavigate();
   const remove = useCustomerMutation((vehicleId: string) => deleteVehicle(vehicleId), 'Véhicule supprimé');
   const {
@@ -118,11 +122,15 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
   return (
     <>
       <PageHeader
-        back={{
-          to: vehicle.client_id ? `/clients/${vehicle.client_id}` : '/vehicules',
-          label: vehicle.client_id ? 'Retour au client' : 'Retour aux véhicules',
-        }}
-        crumbs={[{ label: 'Véhicules', to: '/vehicules' }, { label: 'Fiche véhicule' }]}
+        back={
+          vehicle.client_id
+            ? { to: `/clients/${vehicle.client_id}`, label: 'Retour au client' }
+            : canEdit
+              ? { to: '/vehicules', label: 'Retour aux véhicules' }
+              : { to: '/clients', label: 'Retour aux clients' }
+        }
+        // Le comptable n'a pas la liste des véhicules : fil d'Ariane sans lien
+        crumbs={[{ label: 'Véhicules', ...(canEdit && { to: '/vehicules' }) }, { label: 'Fiche véhicule' }]}
         title={
           <>
             <span className="plate-tag h-8 text-xl">{vehicle.plate}</span>
@@ -146,17 +154,23 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
             >
               <Download /> Carnet d’entretien (PDF)
             </Button>
-            <Button variant="outline" onClick={() => setTransferring(true)}>
-              <ArrowRightLeft /> Transférer à un autre client
-            </Button>
-            <Button variant="outline" onClick={() => setAppointment(true)}>
-              <CalendarDays /> Prendre rendez-vous
-            </Button>
-            <Button asChild>
-              <Link to="/or/nouveau">
-                <Plus /> Nouvel OR
-              </Link>
-            </Button>
+            {canEdit && (
+              <Button variant="outline" onClick={() => setTransferring(true)}>
+                <ArrowRightLeft /> Transférer à un autre client
+              </Button>
+            )}
+            {canEdit && (
+              <Button variant="outline" onClick={() => setAppointment(true)}>
+                <CalendarDays /> Prendre rendez-vous
+              </Button>
+            )}
+            {canEdit && (
+              <Button asChild>
+                <Link to="/or/nouveau">
+                  <Plus /> Nouvel OR
+                </Link>
+              </Button>
+            )}
           </>
         }
       />
@@ -191,15 +205,17 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
         className="split grid-cols-1! lg:grid-cols-[minmax(0,1fr)_420px]!"
         onSubmit={handleSubmit((values) => save.mutate(values, { onSuccess: () => reset(values) }))}
       >
-        <div className="col gap-5">
+        <fieldset disabled={!canEdit} className="col min-w-0 gap-5">
           <section data-slot="card" className="card" aria-labelledby="vehicle-identification">
             <div className="card-h">
               <h2 className="h2" id="vehicle-identification">
                 Identification
               </h2>
-              <Button type="submit" size="sm" disabled={!isDirty || save.isPending}>
-                Enregistrer
-              </Button>
+              {canEdit && (
+                <Button type="submit" size="sm" disabled={!isDirty || save.isPending}>
+                  Enregistrer
+                </Button>
+              )}
             </div>
             <div className="card-b col gap-3.5">
               <div className="grid gap-3.5 sm:grid-cols-3">
@@ -325,9 +341,9 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
                       return (
                         <tr key={order.id}>
                           <td>
-                            <Link className="b ul" to={`/or/${order.id}`}>
+                            <OfficeLink className="b" linkClassName="ul" to={`/or/${order.id}`}>
                               {order.number}
-                            </Link>
+                            </OfficeLink>
                           </td>
                           <td className="num">{formatDate(order.created_at)}</td>
                           {owners.length > 0 && (
@@ -361,10 +377,12 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
             )}
           </section>
           <DeadlineRenewalsCard vehicleId={vehicle.id} />
-          {vehicle.vehicle_type !== 'remorque' && <DeclaredOilChangesCard vehicleId={vehicle.id} />}
-        </div>
+          {vehicle.vehicle_type !== 'remorque' && (
+            <DeclaredOilChangesCard vehicleId={vehicle.id} readOnly={!canEdit} />
+          )}
+        </fieldset>
 
-        <div className="col gap-5">
+        <fieldset disabled={!canEdit} className="col min-w-0 gap-5">
           <section data-slot="card" className="card" aria-labelledby="vehicle-deadlines">
             <div className="card-h">
               <h2 className="h2" id="vehicle-deadlines">
@@ -409,18 +427,20 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
                       <span className="muted mb-2">-</span>
                     )}
                     {/* Contrôle refait ce mois-ci : prochain dans 6 mois (aussi automatique au devis) */}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="mb-0.5 shrink-0"
-                      title="Contrôle hayon refait ce mois-ci : prochain dans 6 mois"
-                      onClick={() =>
-                        setValue('tailgate_due_date', addMonths(today, 6), { shouldDirty: true })
-                      }
-                    >
-                      Renouvelé (+6 mois)
-                    </Button>
+                    {canEdit && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mb-0.5 shrink-0"
+                        title="Contrôle hayon refait ce mois-ci : prochain dans 6 mois"
+                        onClick={() =>
+                          setValue('tailgate_due_date', addMonths(today, 6), { shouldDirty: true })
+                        }
+                      >
+                        Renouvelé (+6 mois)
+                      </Button>
+                    )}
                   </div>
                 ) : (
                   <div key={kind} className="field">
@@ -450,12 +470,14 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
               <h2 className="h2" id="vehicle-registration">
                 Carte grise
               </h2>
-              <ImageUploadButton
-                category="registration_doc"
-                onUploaded={(fileId) => saveDocument.mutate(fileId)}
-              >
-                {vehicle.registration_doc_file_id ? 'Remplacer la carte grise' : 'Ajouter la carte grise'}
-              </ImageUploadButton>
+              {canEdit && (
+                <ImageUploadButton
+                  category="registration_doc"
+                  onUploaded={(fileId) => saveDocument.mutate(fileId)}
+                >
+                  {vehicle.registration_doc_file_id ? 'Remplacer la carte grise' : 'Ajouter la carte grise'}
+                </ImageUploadButton>
+              )}
             </div>
             <div className="card-b">
               {vehicle.registration_doc_file_id ? (
@@ -486,7 +508,7 @@ function VehicleView({ detail }: { detail: VehicleDetail }) {
               <Textarea id="vehicle-notes" rows={4} {...register('notes')} />
             </div>
           </section>
-        </div>
+        </fieldset>
       </form>
 
       {appointment && (

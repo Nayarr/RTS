@@ -1,5 +1,6 @@
 -- =============================================================================
--- Rôle Comptable : devis et factures en écriture, stats financières et RH en lecture, badgeage
+-- Rôle Comptable : devis et factures en écriture, stats financières et RH en lecture, fiches
+-- clients en lecture, badgeage
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -48,7 +49,7 @@ values ('60000000-0000-0000-0000-000000000124', '10000000-0000-0000-0000-0000000
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000f1');  -- comptable
 
 -- Devis : création, lignes, envoi
-select (public.create_quote('AB-123-CD', 'Transports Dupont', 'pl')).id as quote \gset
+select (public.create_quote('Transports Dupont', 'AB-123-CD', 'pl')).id as quote \gset
 select is((select count(*) from public.quotes where id = :'quote'), 1::bigint, 'Le comptable crée un devis');
 select lives_ok(
   format($$ insert into public.quote_lines (quote_id, section, line_type, description, unit_price, quantity)
@@ -94,11 +95,14 @@ select throws_ok(
   $$ select public.cancel_payment((select id from public.payments limit 1), 'Essai') $$,
   '42501', null, 'L''annulation d''un paiement reste à la direction');
 
--- Client : création et coordonnées de facturation, sans les tarifs
-select lives_ok($$ insert into public.clients (name) values ('Nouveau client comptable') $$, 'Il crée un client');
-select lives_ok(
-  $$ update public.clients set billing_address = '2 rue du Test' where id = '20000000-0000-0000-0000-000000000002' $$,
-  'Il complète une adresse de facturation');
+-- Client : lecture seule (création et coordonnées réservées à la direction et à la réception)
+select throws_ok($$ insert into public.clients (name) values ('Nouveau client comptable') $$,
+                 '42501', null, 'Il ne crée pas de client');
+with u as (
+  update public.clients set billing_address = '2 rue du Test'
+  where id = '20000000-0000-0000-0000-000000000002' returning 1
+)
+select is(count(*), 0::bigint, 'Il ne modifie pas les coordonnées d''un client') from u;
 
 -- Stats financières : lecture
 select lives_ok($$ select public.monthly_statistics(12) $$, 'Statistiques lues');

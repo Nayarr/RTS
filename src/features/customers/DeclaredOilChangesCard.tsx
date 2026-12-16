@@ -14,7 +14,13 @@ const frenchDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${is
  * Historique de la fiche véhicule : vidanges faites hors atelier, dites par le client (à la création
  * de l'OR ou ici). Elles comptent pour proposer la prochaine vidange.
  */
-export function DeclaredOilChangesCard({ vehicleId }: { vehicleId: string }) {
+export function DeclaredOilChangesCard({
+  vehicleId,
+  readOnly = false,
+}: {
+  vehicleId: string;
+  readOnly?: boolean;
+}) {
   const queryClient = useQueryClient();
   const key = ['vehicles', vehicleId, 'oil-changes'];
   const changes = useQuery({ queryKey: key, queryFn: () => fetchOilChanges(vehicleId) });
@@ -47,9 +53,11 @@ export function DeclaredOilChangesCard({ vehicleId }: { vehicleId: string }) {
         <h2 className="h2" id="vehicle-oil-changes">
           <Droplet className="i" /> Vidanges hors atelier
         </h2>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(!adding)}>
-          <Plus /> Ajouter
-        </Button>
+        {!readOnly && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(!adding)}>
+            <Plus /> Ajouter
+          </Button>
+        )}
       </div>
       <div className="card-b col gap-3">
         {list.length === 0 && !adding && (
@@ -66,16 +74,18 @@ export function DeclaredOilChangesCard({ vehicleId }: { vehicleId: string }) {
                   {change.mileage !== null && ` · ${change.mileage.toLocaleString('fr-FR')} km`}
                   <span className="hint"> · dite par le client</span>
                 </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Supprimer la vidange du ${frenchDate(change.date)}`}
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate(change.id)}
-                >
-                  <Trash2 />
-                </Button>
+                {!readOnly && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Supprimer la vidange du ${frenchDate(change.date)}`}
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate(change.id)}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

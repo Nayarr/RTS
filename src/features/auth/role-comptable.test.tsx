@@ -19,8 +19,9 @@ const menuOf = (role: 'accountant' | 'reception') =>
   );
 
 describe('rôle comptable', () => {
-  it('menu limité à la facturation, à la RH et aux statistiques financières', () => {
+  it('menu limité aux clients, à la facturation, à la RH et aux statistiques financières', () => {
     expect(menuOf('accountant')).toEqual([
+      '/clients',
       '/devis',
       '/factures',
       '/factures/avoirs',

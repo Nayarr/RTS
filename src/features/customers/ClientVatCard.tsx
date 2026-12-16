@@ -40,7 +40,8 @@ async function fetchClientVat(clientId: string): Promise<ClientVat> {
  * N° de TVA du client (intracommunautaire ou étranger) et sa vérification. Client étranger au
  * numéro vérifié : ses factures partent sans TVA, avec la mention réglée dans Réglages › Facturation.
  */
-export function ClientVatCard({ clientId }: { clientId: string }) {
+/** `readOnly` : le comptable lit le n° et son statut, sans le modifier ni le vérifier. */
+export function ClientVatCard({ clientId, readOnly = false }: { clientId: string; readOnly?: boolean }) {
   const queryClient = useQueryClient();
   const key = ['clients', clientId, 'vat'];
   const vat = useQuery({ queryKey: key, queryFn: () => fetchClientVat(clientId) });
@@ -76,7 +77,7 @@ export function ClientVatCard({ clientId }: { clientId: string }) {
         className="card-b col gap-2.5"
         onSubmit={(event) => {
           event.preventDefault();
-          check.mutate();
+          if (!readOnly) check.mutate();
         }}
       >
         <p className="hint">
@@ -90,11 +91,14 @@ export function ClientVatCard({ clientId }: { clientId: string }) {
             placeholder="DE123456789, BE0123456789, CHE-123.456.789"
             value={value}
             disabled={!vat.isSuccess}
+            readOnly={readOnly}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <Button type="submit" variant="outline" disabled={!vat.isSuccess || check.isPending}>
-            <BadgeCheck /> {check.isPending ? 'Vérification…' : 'Vérifier'}
-          </Button>
+          {!readOnly && (
+            <Button type="submit" variant="outline" disabled={!vat.isSuccess || check.isPending}>
+              <BadgeCheck /> {check.isPending ? 'Vérification…' : 'Vérifier'}
+            </Button>
+          )}
         </div>
         {status && draft === null && (
           <p className="row wrap gap-2 text-[13px]" role="status">

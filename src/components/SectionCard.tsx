@@ -35,6 +35,7 @@ export function SectionCard({
   onCancel,
   compact = false,
   autoSave,
+  readOnly = false,
   children,
 }: {
   id: string;
@@ -46,9 +47,11 @@ export function SectionCard({
   onCancel?: () => void;
   compact?: boolean;
   autoSave?: AutoSaveState;
+  /** Lecture seule (comptable) : champs désactivés, sans bouton d'enregistrement. */
+  readOnly?: boolean;
   children: ReactNode;
 }) {
-  const buttons = autoSave ? (
+  const buttons = readOnly ? null : autoSave ? (
     <AutoSaveStatus state={autoSave} />
   ) : (
     <>
@@ -95,9 +98,15 @@ export function SectionCard({
         noValidate
         className={cn(compact ? 'card-b space-y-4' : 'form')}
       >
-        {children}
+        {readOnly ? (
+          <fieldset disabled className="contents">
+            {children}
+          </fieldset>
+        ) : (
+          children
+        )}
       </form>
-      {!compact && <div className="save">{buttons}</div>}
+      {!compact && buttons && <div className="save">{buttons}</div>}
     </section>
   );
 }

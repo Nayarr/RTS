@@ -103,16 +103,8 @@ export const routes: RouteObject[] = [
                     lazy: page(() => import('@/features/planning/AppointmentsPage'), 'AppointmentsPage'),
                   },
                   {
-                    path: '/clients',
-                    lazy: page(() => import('@/features/customers/ClientsPage'), 'ClientsPage'),
-                  },
-                  {
                     path: '/clients/nouveau',
                     lazy: page(() => import('@/features/customers/NewClientPage'), 'NewClientPage'),
-                  },
-                  {
-                    path: '/clients/:id',
-                    lazy: page(() => import('@/features/customers/ClientPage'), 'ClientPage'),
                   },
                   {
                     path: '/vehicules',
@@ -121,10 +113,6 @@ export const routes: RouteObject[] = [
                   {
                     path: '/vehicules/echeances',
                     lazy: page(() => import('@/features/customers/DeadlinesPage'), 'DeadlinesPage'),
-                  },
-                  {
-                    path: '/vehicules/:id',
-                    lazy: page(() => import('@/features/customers/VehiclePage'), 'VehiclePage'),
                   },
                   {
                     path: '/location',
@@ -193,10 +181,23 @@ export const routes: RouteObject[] = [
                   },
                 ],
               },
-              // Devis et factures : le bureau et le comptable
+              // Devis et factures : le bureau et le comptable ; fiches clients et véhicules, que le
+              // comptable lit sans les modifier
               {
                 element: <RequireRole roles={['direction', 'reception', 'accountant']} />,
                 children: [
+                  {
+                    path: '/clients',
+                    lazy: page(() => import('@/features/customers/ClientsPage'), 'ClientsPage'),
+                  },
+                  {
+                    path: '/clients/:id',
+                    lazy: page(() => import('@/features/customers/ClientPage'), 'ClientPage'),
+                  },
+                  {
+                    path: '/vehicules/:id',
+                    lazy: page(() => import('@/features/customers/VehiclePage'), 'VehiclePage'),
+                  },
                   {
                     path: '/clients/:id/extrait',
                     lazy: page(() => import('@/features/invoices/StatementPage'), 'StatementPage'),

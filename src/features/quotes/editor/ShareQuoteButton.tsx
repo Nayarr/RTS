@@ -10,6 +10,8 @@ import {
   updateClientContact,
   type ClientContact,
 } from '@/features/documents/client-contact';
+import { canEditClients } from '@/features/auth/roles';
+import { useProfile } from '@/features/auth/useProfile';
 import { fetchSettings } from '@/features/settings/api';
 import { fetchQuote, shareQuote, type QuoteOverview } from '../api';
 import { quoteShareMessage } from '../domain';
@@ -27,6 +29,7 @@ interface Prepared {
 /** « Envoyer au client » : lien à signer en ligne, message prêt pour e-mail ou SMS. */
 export function ShareQuoteButton({ quote, disabled }: { quote: QuoteOverview; disabled: boolean }) {
   const [prepared, setPrepared] = useState<Prepared | null>(null);
+  const { data: profile } = useProfile();
 
   const share = useQuoteMutation(async () => {
     const token = await shareQuote(quote.id);
@@ -50,6 +53,8 @@ export function ShareQuoteButton({ quote, disabled }: { quote: QuoteOverview; di
 
   const saveContact = (contact: ContactValues) => {
     if (!quote.client_id) return;
+    // Comptable : coordonnées utilisées pour cet envoi, la fiche client reste telle quelle
+    if (!canEditClients(profile?.role)) return;
     updateClientContact(quote.client_id, {
       email: contact.email.trim() || null,
       phone: contact.phone.trim() || null,

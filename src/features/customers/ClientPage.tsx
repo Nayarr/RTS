@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,6 +21,7 @@ import { FormField } from '@/components/FormField';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { canEditClients, canOpenOfficePath } from '@/features/auth/roles';
 import { useProfile } from '@/features/auth/useProfile';
 import { ClientFormalNoticesCard } from '@/features/invoices/ClientFormalNoticesCard';
 import { GroupedInvoiceDialog } from '@/features/invoices/GroupedInvoiceDialog';
@@ -67,6 +68,9 @@ function ClientView({ detail }: { detail: ClientDetail }) {
   const { client, vehicles, orders, invoices, quotes, transferred } = detail;
   const { data: profile } = useProfile();
   const isDirection = profile?.role === 'direction';
+  // Comptable : fiche en lecture seule (ni modification, ni envoi, ni rendez-vous, ni OR)
+  const canEdit = canEditClients(profile?.role);
+  const canOpenOrders = canOpenOfficePath(profile?.role, '/or');
   const navigate = useNavigate();
   const [grouping, setGrouping] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -136,14 +140,18 @@ function ClientView({ detail }: { detail: ClientDetail }) {
                 <Receipt /> Facture groupée ({billable.length} OR)
               </Button>
             )}
-            <Button variant="outline" onClick={() => setBooking(true)}>
-              <CalendarDays /> Prendre rendez-vous
-            </Button>
-            <Button asChild>
-              <Link to="/or/nouveau">
-                <Plus /> Nouvel OR
-              </Link>
-            </Button>
+            {canEdit && (
+              <Button variant="outline" onClick={() => setBooking(true)}>
+                <CalendarDays /> Prendre rendez-vous
+              </Button>
+            )}
+            {canEdit && (
+              <Button asChild>
+                <Link to="/or/nouveau">
+                  <Plus /> Nouvel OR
+                </Link>
+              </Button>
+            )}
           </>
         }
       />
@@ -200,11 +208,13 @@ function ClientView({ detail }: { detail: ClientDetail }) {
               <h2 className="h2" id="client-form">
                 Fiche client
               </h2>
-              <Button type="submit" size="sm" disabled={!isDirty || save.isPending}>
-                Enregistrer
-              </Button>
+              {canEdit && (
+                <Button type="submit" size="sm" disabled={!isDirty || save.isPending}>
+                  Enregistrer
+                </Button>
+              )}
             </div>
-            <div className="card-b col gap-3.5">
+            <fieldset disabled={!canEdit} className="card-b col min-w-0 gap-3.5">
               {individual && (
                 <div className="grid gap-3.5 sm:grid-cols-3">
                   <div className="field">
@@ -290,16 +300,20 @@ function ClientView({ detail }: { detail: ClientDetail }) {
                         error={errors.other_emails?.[index]?.email?.message}
                         {...register(`other_emails.${index}.email`)}
                       />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="mt-[19px]"
-                        aria-label={`Retirer l’autre e-mail ${index + 1}`}
-                        onClick={() => emails.remove(index)}
-                      >
-                        <Trash2 />
-                      </Button>
+                      {canEdit ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="mt-[19px]"
+                          aria-label={`Retirer l’autre e-mail ${index + 1}`}
+                          onClick={() => emails.remove(index)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      ) : (
+                        <span />
+                      )}
                     </div>
                     <label className="row cursor-pointer gap-2.5 text-[13.5px]">
                       <input type="checkbox" {...register(`other_emails.${index}.billing_copy`)} />
@@ -307,7 +321,7 @@ function ClientView({ detail }: { detail: ClientDetail }) {
                     </label>
                   </div>
                 ))}
-                {emails.fields.length < MAX_OTHER_EMAILS && (
+                {canEdit && emails.fields.length < MAX_OTHER_EMAILS && (
                   <Button
                     type="button"
                     variant="outline"
@@ -366,19 +380,23 @@ function ClientView({ detail }: { detail: ClientDetail }) {
                       error={errors.other_phones?.[index]?.phone?.message}
                       {...register(`other_phones.${index}.phone`)}
                     />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="mt-[19px]"
-                      aria-label={`Retirer l’autre numéro ${index + 1}`}
-                      onClick={() => phones.remove(index)}
-                    >
-                      <Trash2 />
-                    </Button>
+                    {canEdit ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="mt-[19px]"
+                        aria-label={`Retirer l’autre numéro ${index + 1}`}
+                        onClick={() => phones.remove(index)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    ) : (
+                      <span />
+                    )}
                   </div>
                 ))}
-                {phones.fields.length < MAX_OTHER_PHONES && (
+                {canEdit && phones.fields.length < MAX_OTHER_PHONES && (
                   <Button
                     type="button"
                     variant="outline"
@@ -436,34 +454,39 @@ function ClientView({ detail }: { detail: ClientDetail }) {
                 <Label htmlFor="client-notes">Notes</Label>
                 <Textarea id="client-notes" rows={3} {...register('notes')} />
               </div>
-            </div>
+            </fieldset>
           </form>
         </section>
 
         <div className="col gap-5">
-          {client.kind !== 'individual' && <ClientVatCard clientId={client.id} />}
-          <ClientLicensesCard
-            client={{
-              id: client.id,
-              kind: client.kind ?? 'pro',
-              first_name: client.first_name,
-              last_name: client.last_name,
-            }}
-          />
-          <section data-slot="card" className="card" aria-labelledby="client-portal">
-            <div className="card-h">
-              <h2 className="h2" id="client-portal">
-                <Link2 className="i" /> Espace client en ligne
-              </h2>
-            </div>
-            <div className="card-b col gap-2.5">
-              <p className="hint">
-                Un lien sans mot de passe : le client y retrouve ses véhicules, ses devis à signer et ses
-                factures.
-              </p>
-              <ClientPortalButtons clientId={client.id} clientName={client.name} />
-            </div>
-          </section>
+          {client.kind !== 'individual' && <ClientVatCard clientId={client.id} readOnly={!canEdit} />}
+          {/* Permis (location) et espace client en ligne : réservés au bureau */}
+          {canEdit && (
+            <ClientLicensesCard
+              client={{
+                id: client.id,
+                kind: client.kind ?? 'pro',
+                first_name: client.first_name,
+                last_name: client.last_name,
+              }}
+            />
+          )}
+          {canEdit && (
+            <section data-slot="card" className="card" aria-labelledby="client-portal">
+              <div className="card-h">
+                <h2 className="h2" id="client-portal">
+                  <Link2 className="i" /> Espace client en ligne
+                </h2>
+              </div>
+              <div className="card-b col gap-2.5">
+                <p className="hint">
+                  Un lien sans mot de passe : le client y retrouve ses véhicules, ses devis à signer et ses
+                  factures.
+                </p>
+                <ClientPortalButtons clientId={client.id} clientName={client.name} />
+              </div>
+            </section>
+          )}
 
           <section data-slot="card" className="card" aria-labelledby="client-vehicles">
             <div className="card-h">
@@ -533,19 +556,25 @@ function ClientView({ detail }: { detail: ClientDetail }) {
             <ul className="max-h-[420px] overflow-y-auto">
               {orders.map((order) => (
                 <li key={order.id}>
-                  <Link to={`/or/${order.id}`} className="li hover:bg-hover">
-                    <span className="c2 min-w-0">
-                      <b>
-                        {order.number} · {order.plate}
-                      </b>
-                      <span>{formatDate(order.created_at)}</span>
-                    </span>
-                    <StatusBadge
-                      status={order.status}
-                      technicianId={order.technician_id}
-                      quoteSent={order.quote_sent}
-                    />
-                  </Link>
+                  {/* Le comptable n'ouvre pas les OR : la ligne reste lisible, sans lien */}
+                  <OrderRow
+                    to={canOpenOrders ? `/or/${order.id}` : null}
+                    content={
+                      <>
+                        <span className="c2 min-w-0">
+                          <b>
+                            {order.number} · {order.plate}
+                          </b>
+                          <span>{formatDate(order.created_at)}</span>
+                        </span>
+                        <StatusBadge
+                          status={order.status}
+                          technicianId={order.technician_id}
+                          quoteSent={order.quote_sent}
+                        />
+                      </>
+                    }
+                  />
                 </li>
               ))}
             </ul>
@@ -618,7 +647,7 @@ function ClientView({ detail }: { detail: ClientDetail }) {
             </ul>
           )}
         </section>
-        <ClientFormalNoticesCard clientId={client.id} canSend={profile?.role !== 'accountant'} />
+        <ClientFormalNoticesCard clientId={client.id} canSend={canEdit} />
       </div>
 
       {grouping && <GroupedInvoiceDialog clientId={client.id} onClose={() => setGrouping(false)} />}
@@ -642,5 +671,15 @@ function ClientView({ detail }: { detail: ClientDetail }) {
         />
       )}
     </>
+  );
+}
+
+/** Ligne d'OR de la fiche client : lien vers l'OR, ou simple ligne pour qui ne l'ouvre pas. */
+function OrderRow({ to, content }: { to: string | null; content: ReactNode }) {
+  if (!to) return <div className="li">{content}</div>;
+  return (
+    <Link to={to} className="li hover:bg-hover">
+      {content}
+    </Link>
   );
 }

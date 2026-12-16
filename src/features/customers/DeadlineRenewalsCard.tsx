@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { History, ImageIcon } from 'lucide-react';
-import { Link } from 'react-router';
+import { OfficeLink } from '@/features/auth/OfficeLink';
 import { useFileUrls } from '@/features/files/hooks';
 import { formatDate } from '@/features/repair-orders/constants';
 import { RENEWAL_LABELS, renewalDueLabel } from '@/features/workshop/domain';
@@ -55,9 +55,9 @@ export function DeadlineRenewalsCard({ vehicleId }: { vehicleId: string }) {
                   </td>
                   <td>
                     {renewal.repair_order_id && renewal.repair_orders ? (
-                      <Link className="b ul" to={`/or/${renewal.repair_order_id}`}>
+                      <OfficeLink className="b" linkClassName="ul" to={`/or/${renewal.repair_order_id}`}>
                         {renewal.repair_orders.number}
-                      </Link>
+                      </OfficeLink>
                     ) : (
                       '-'
                     )}
