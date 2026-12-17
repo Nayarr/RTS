@@ -10,6 +10,8 @@ import { LeavePage } from './LeavePage';
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof LeaveApi>()),
+  // Absences non justifiées : calculées sur la base, vides ici
+  fetchUnexcusedAbsences: vi.fn().mockResolvedValue([]),
   fetchLeavePeople: vi.fn(),
   fetchLeaveRequests: vi.fn(),
   saveLeaveRequest: vi.fn(),
