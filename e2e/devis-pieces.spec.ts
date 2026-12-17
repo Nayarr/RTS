@@ -72,10 +72,9 @@ test('pièce saisie sur le devis avec sa marge, gardée dans la base ; prestatio
   await page.goto('/stock/pieces');
   await page.getByRole('searchbox', { name: 'Rechercher une pièce' }).fill(ref);
   const row = page.getByRole('row', { name: part });
-  // Liste des pièces par références (maquettes du 15/12) : plus de colonne véhicule
+  // Liste des pièces par références et par achats (maquettes du 15/12) : prix de vente gardé
   await expect(row).toContainText(ref);
-  await expect(row).toContainText('50 %');
-  await expect(row).toContainText('Sur 1 devis');
+  await expect(row).toContainText('60,00 €');
 });
 
 test('SIRET contrôlé sur la fiche client (14 chiffres et clé)', async ({ page }, testInfo) => {

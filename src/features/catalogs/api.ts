@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { marginPercent } from '@/lib/margin';
 import type { Tables, TablesInsert, TablesUpdate } from '@/types/database';
 
 export type Consumable = Tables<'consumables'>;
@@ -233,6 +234,55 @@ export async function fetchPurchaseCounts(partIds: string[]): Promise<Record<str
   const counts: Record<string, number> = {};
   for (const { part_id } of data) counts[part_id] = (counts[part_id] ?? 0) + 1;
   return counts;
+}
+
+// ---------------------------------------------------------------- Achats
+
+/** Chiffres des achats d'une pièce : dernier achat, plus bas, alerte de hausse. */
+export type PartFigures = Tables<'v_part_figures'> & { part_id: string };
+
+export async function fetchPartFigures(): Promise<PartFigures[]> {
+  const { data, error } = await supabase.from('v_part_figures').select('*').limit(5000);
+  if (error) throw error;
+  return data as PartFigures[];
+}
+
+/** Achat d'une pièce : pièce posée sur un OR, avec son fournisseur, sa marque, sa référence et son prix. */
+export type PartPurchase = Tables<'v_part_purchases'> & {
+  id: string;
+  purchased_on: string;
+  unit_price: number;
+};
+
+export async function fetchPartPurchases(partId: string): Promise<PartPurchase[]> {
+  const { data, error } = await supabase
+    .from('v_part_purchases')
+    .select('*')
+    .eq('part_id', partId)
+    .order('purchased_on', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data as PartPurchase[];
+}
+
+/** Prix de vente gardé sur la pièce (modifiable depuis sa fiche). */
+export async function savePartSalePrice(
+  partId: string,
+  salePrice: number | null,
+  purchasePrice: number | null,
+) {
+  const margin = marginPercent(purchasePrice, salePrice);
+  const { data, error } = await supabase
+    .from('parts')
+    .update({
+      sale_price: salePrice,
+      margin_kind: 'percent',
+      margin_value: margin !== null && margin >= 0 ? margin : null,
+    })
+    .eq('id', partId)
+    .select('id');
+  if (error) throw error;
+  if (!data.length) throw new Error('Base de pièces modifiable par le bureau seulement');
 }
 
 /** Pièce de la base avec ses chiffres (factures émises) : utilisations, ventes, marge. */

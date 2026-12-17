@@ -26,6 +26,8 @@ vi.mock('./api', async (importOriginal) => ({
   setConsumableStock: vi.fn(),
   removeConsumable: vi.fn(),
   fetchPartStats: vi.fn(),
+  fetchPartFigures: vi.fn().mockResolvedValue([]),
+  fetchPartReferences: vi.fn().mockResolvedValue([]),
   savePart: vi.fn(),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -176,7 +178,7 @@ describe('consommables', () => {
 });
 
 describe('pièces', () => {
-  it('chiffres des ventes, pièces les plus utilisées en premier, recherche par référence véhicule', async () => {
+  it('pièces les plus utilisées en premier, chiffres des achats, recherche par référence véhicule', async () => {
     vi.mocked(fetchPartStats).mockResolvedValue([
       part({
         id: 'p2',
@@ -192,9 +194,11 @@ describe('pièces', () => {
     const rows = await screen.findAllByRole('row');
     expect(rows[1]).toHaveAccessibleName('Filtre à huile');
     const row = screen.getByRole('row', { name: 'Filtre à huile' });
-    expect(within(row).getByText('23 %')).toBeInTheDocument(); // 36 / 156
-    expect(within(row).getByText('30 %')).toBeInTheDocument(); // marge réglée
-    expect(within(row).getByText('Sur 4 devis')).toBeInTheDocument();
+    expect(within(row).getByText('Sans réf. constructeur')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: 'Filtre à huile' })).toHaveAttribute(
+      'href',
+      '/stock/pieces/p1',
+    );
     expect(screen.getByRole('list', { name: 'Chiffres des pièces' })).toHaveTextContent('Pièces vendues6');
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher une pièce' }), 'volvo');

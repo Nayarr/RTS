@@ -2856,6 +2856,13 @@ export type Database = {
             foreignKeyName: 'invoice_lines_part_id_fkey';
             columns: ['part_id'];
             isOneToOne: false;
+            referencedRelation: 'v_part_figures';
+            referencedColumns: ['part_id'];
+          },
+          {
+            foreignKeyName: 'invoice_lines_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
             referencedRelation: 'v_part_stats';
             referencedColumns: ['id'];
           },
@@ -3982,6 +3989,13 @@ export type Database = {
             foreignKeyName: 'part_purchases_part_id_fkey';
             columns: ['part_id'];
             isOneToOne: false;
+            referencedRelation: 'v_part_figures';
+            referencedColumns: ['part_id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
             referencedRelation: 'v_part_stats';
             referencedColumns: ['id'];
           },
@@ -4060,6 +4074,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'parts';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_references_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_part_figures';
+            referencedColumns: ['part_id'];
           },
           {
             foreignKeyName: 'part_references_part_id_fkey';
@@ -4144,6 +4165,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'parts';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parts_merged_into_id_fkey';
+            columns: ['merged_into_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_part_figures';
+            referencedColumns: ['part_id'];
           },
           {
             foreignKeyName: 'parts_merged_into_id_fkey';
@@ -4621,6 +4649,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'parts';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quote_lines_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_part_figures';
+            referencedColumns: ['part_id'];
           },
           {
             foreignKeyName: 'quote_lines_part_id_fkey';
@@ -5958,6 +5993,13 @@ export type Database = {
             foreignKeyName: 'ro_lines_part_id_fkey';
             columns: ['part_id'];
             isOneToOne: false;
+            referencedRelation: 'v_part_figures';
+            referencedColumns: ['part_id'];
+          },
+          {
+            foreignKeyName: 'ro_lines_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
             referencedRelation: 'v_part_stats';
             referencedColumns: ['id'];
           },
@@ -6855,6 +6897,13 @@ export type Database = {
             isOneToOne: true;
             referencedRelation: 'parts';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tires_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: true;
+            referencedRelation: 'v_part_figures';
+            referencedColumns: ['part_id'];
           },
           {
             foreignKeyName: 'tires_part_id_fkey';
@@ -7957,6 +8006,99 @@ export type Database = {
           },
         ];
       };
+      v_part_figures: {
+        Row: {
+          first_purchase_on: string | null;
+          last_brand: string | null;
+          last_on: string | null;
+          last_price: number | null;
+          last_ref: string | null;
+          last_supplier_id: string | null;
+          last_supplier_name: string | null;
+          lowest_brand: string | null;
+          lowest_on: string | null;
+          lowest_price: number | null;
+          lowest_ref: string | null;
+          lowest_supplier_name: string | null;
+          other_price: number | null;
+          other_supplier_name: string | null;
+          part_id: string | null;
+          previous_on: string | null;
+          previous_price: number | null;
+          purchases_count: number | null;
+          rise_percent: number | null;
+        };
+        Relationships: [];
+      };
+      v_part_purchases: {
+        Row: {
+          brand: string | null;
+          created_at: string | null;
+          id: string | null;
+          manufacturer_ref: string | null;
+          oem_ref: string | null;
+          part_id: string | null;
+          plate: string | null;
+          purchased_on: string | null;
+          quantity: number | null;
+          repair_order_id: string | null;
+          repair_order_number: string | null;
+          supplier_id: string | null;
+          supplier_name: string | null;
+          unit_price: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'part_purchases_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
+            referencedRelation: 'parts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_part_figures';
+            referencedColumns: ['part_id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_part_stats';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'repair_orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_repair_order_time';
+            referencedColumns: ['repair_order_id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_repair_order_id_fkey';
+            columns: ['repair_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_repair_orders_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'part_purchases_supplier_id_fkey';
+            columns: ['supplier_id'];
+            isOneToOne: false;
+            referencedRelation: 'suppliers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       v_part_stats: {
         Row: {
           brand: string | null;
@@ -8621,6 +8763,13 @@ export type Database = {
             isOneToOne: true;
             referencedRelation: 'parts';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tires_part_id_fkey';
+            columns: ['part_id'];
+            isOneToOne: true;
+            referencedRelation: 'v_part_figures';
+            referencedColumns: ['part_id'];
           },
           {
             foreignKeyName: 'tires_part_id_fkey';

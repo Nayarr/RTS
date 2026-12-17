@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { GitMerge, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/app/PageHeader';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Pager, SearchField, TableFooterBar } from '@/components/ListControls';
@@ -7,14 +8,12 @@ import { Button } from '@/components/ui/button';
 import { formatEuro } from '@/lib/numbers';
 import { usePagination } from '@/lib/use-pagination';
 import { cn } from '@/lib/utils';
-import { useProfile } from '@/features/auth/useProfile';
 import { deletePart, type Part, type PartStats } from './api';
 import { CatalogTabs } from './CatalogTabs';
-import { partsKey, useCatalogMutation, usePartReferences, usePartStats } from './hooks';
-import { MergePartDialog } from './MergePartDialog';
+import { partsKey, useCatalogMutation, usePartFigures, usePartReferences, usePartStats } from './hooks';
 import { PartDialog } from './PartDialog';
+import { percentLabel, risePercent, shortDate } from './part-figures';
 import { PartRefChips } from './PartRefChips';
-import { PartReferenceDialog } from './PartReferenceDialog';
 import { buildPieces, hasOem, pieceMatches, type PieceRow } from './part-groups';
 
 type Sort = 'used' | 'margin' | 'name';
@@ -23,22 +22,6 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'margin', label: 'Meilleure marge' },
   { value: 'name', label: 'A à Z' },
 ];
-
-/** Taux de marge réalisé sur les ventes : en vert à partir de 20 % (comme l'ancienne appli). */
-function MarginRate({ part }: { part: PartStats }) {
-  const revenue = part.revenue_ht ?? 0;
-  if (revenue <= 0) return <span className="muted">-</span>;
-  const rate = Math.round(((part.margin_ht ?? 0) / revenue) * 100);
-  return <span className={cn('badge', rate >= 20 ? 's-ok' : 's-bad')}>{rate} %</span>;
-}
-
-/** Marge réglée sur la pièce : « 30 % » ou « 25,00 € ». */
-const marginSetting = (part: PartStats) =>
-  part.margin_value === null
-    ? '-'
-    : part.margin_kind === 'amount'
-      ? formatEuro(part.margin_value)
-      : `${String(part.margin_value).replace('.', ',')} %`;
 
 const PAGE_SIZE = 25;
 
@@ -52,15 +35,17 @@ export function PartsPage() {
   const [withoutOem, setWithoutOem] = useState(false);
   const stats = usePartStats();
   const references = usePartReferences();
-  const isDirection = useProfile().data?.role === 'direction';
+  const figuresList = usePartFigures();
   const [editing, setEditing] = useState<PartStats | 'new' | null>(null);
   const [deleting, setDeleting] = useState<PartStats | null>(null);
-  const [addingRef, setAddingRef] = useState<PartStats | null>(null);
-  const [merging, setMerging] = useState<PieceRow | null>(null);
 
   const pieces = useMemo(
     () => buildPieces(stats.data ?? [], references.data ?? []),
     [stats.data, references.data],
+  );
+  const figuresById = useMemo(
+    () => new Map((figuresList.data ?? []).map((row) => [row.part_id, row])),
+    [figuresList.data],
   );
   const missingOem = useMemo(() => pieces.filter((piece) => !hasOem(piece)).length, [pieces]);
   const rows = useMemo(() => {
@@ -91,73 +76,68 @@ export function PartsPage() {
     };
   }, [stats.data, references.data]);
 
-  /** Une pièce : désignation et références, prix, chiffres, actions. */
-  const pieceRow = ({ part, references: refs }: PieceRow) => (
-    <tr key={part.id} aria-label={part.designation}>
-      <td className="b whitespace-normal">
-        {part.designation}
-        <PartRefChips references={refs} className="mt-1.5 font-normal" />
-        {(part.quotes_count ?? 0) > 0 && (
-          <span className="muted mt-1 block text-xs font-normal">Sur {part.quotes_count} devis</span>
-        )}
-      </td>
-      <td className="r num">
-        {part.purchase_price === null
-          ? '-'
-          : formatEuro((part.purchase_price ?? 0) + (part.shipping_cost ?? 0))}
-      </td>
-      <td className="r num">{marginSetting(part)}</td>
-      <td className="r num b">{formatEuro(part.sale_price)}</td>
-      <td className="r num">{String(part.quantity_sold ?? 0).replace('.', ',')}</td>
-      <td className="r num">{formatEuro(part.revenue_ht ?? 0)}</td>
-      <td className="r">
-        <span className="row justify-end gap-2">
-          <span className="num">{formatEuro(part.margin_ht ?? 0)}</span>
-          <MarginRate part={part} />
-        </span>
-      </td>
-      <td>
-        <div className="row justify-end gap-0.5">
-          <button
-            type="button"
-            className="ibtn sm ghost"
-            aria-label={`Ajouter une référence à ${part.designation}`}
-            title="Ajouter une référence"
-            onClick={() => setAddingRef(part)}
-          >
-            <Plus className="i s" />
-          </button>
-          {isDirection && (
+  /** Une pièce : désignation et références, achats, dernier achat, plus bas, vente, actions. */
+  const pieceRow = ({ part, references: refs }: PieceRow) => {
+    const figures = figuresById.get(part.id);
+    const rise = risePercent(figures);
+    return (
+      <tr key={part.id} aria-label={part.designation}>
+        <td className="b whitespace-normal">
+          <Link className="hover:underline" to={`/stock/pieces/${part.id}`}>
+            {part.designation}
+          </Link>
+          <PartRefChips references={refs} className="mt-1.5 font-normal" />
+        </td>
+        <td className="r num">{figures?.purchases_count ?? 0}</td>
+        <td className="r">
+          {figures?.last_price === null || figures?.last_price === undefined ? (
+            <span className="muted">-</span>
+          ) : (
+            <span className="c2 items-end">
+              <span className="row justify-end gap-1">
+                {rise !== null && <span className="badge s-bad">▲ {percentLabel(rise)}</span>}
+                <b className="num">{formatEuro(figures.last_price)}</b>
+              </span>
+              <span>
+                {[figures.last_supplier_name, shortDate(figures.last_on)].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+          )}
+        </td>
+        <td className="r">
+          {figures?.lowest_price === null || figures?.lowest_price === undefined ? (
+            <span className="muted">-</span>
+          ) : (
+            <span className="c2 items-end">
+              <b className="num font-medium">{formatEuro(figures.lowest_price)}</b>
+              {figures.lowest_supplier_name && <span>{figures.lowest_supplier_name}</span>}
+            </span>
+          )}
+        </td>
+        <td className="r num b">{formatEuro(part.sale_price)}</td>
+        <td>
+          <div className="row justify-end gap-0.5">
             <button
               type="button"
               className="ibtn sm ghost"
-              aria-label={`Fusionner ${part.designation} avec…`}
-              title="Fusionner avec…"
-              onClick={() => setMerging({ part, references: refs })}
+              aria-label={`Modifier ${part.designation}`}
+              onClick={() => setEditing(part)}
             >
-              <GitMerge className="i s" />
+              <Pencil className="i s" />
             </button>
-          )}
-          <button
-            type="button"
-            className="ibtn sm ghost"
-            aria-label={`Modifier ${part.designation}`}
-            onClick={() => setEditing(part)}
-          >
-            <Pencil className="i s" />
-          </button>
-          <button
-            type="button"
-            className="ibtn sm ghost text-destructive"
-            aria-label={`Supprimer ${part.designation}`}
-            onClick={() => setDeleting(part)}
-          >
-            <Trash2 className="i s" />
-          </button>
-        </div>
-      </td>
-    </tr>
-  );
+            <button
+              type="button"
+              className="ibtn sm ghost text-destructive"
+              aria-label={`Supprimer ${part.designation}`}
+              onClick={() => setDeleting(part)}
+            >
+              <Trash2 className="i s" />
+            </button>
+          </div>
+        </td>
+      </tr>
+    );
+  };
 
   const remove = useCatalogMutation(
     partsKey,
@@ -250,12 +230,10 @@ export function PartsPage() {
                 <thead>
                   <tr>
                     <th>Pièce et références</th>
-                    <th className="r">Achat + port</th>
-                    <th className="r">Marge</th>
+                    <th className="r">Achats</th>
+                    <th className="r">Dernier achat</th>
+                    <th className="r">Plus bas</th>
                     <th className="r">Vente HT</th>
-                    <th className="r">Vendues</th>
-                    <th className="r">Ventes HT</th>
-                    <th className="r">Marge réalisée</th>
                     <th className="w-[90px]">
                       <span className="sr-only">Actions</span>
                     </th>
@@ -292,14 +270,6 @@ export function PartsPage() {
           onClose={() => setEditing(null)}
         />
       )}
-      {addingRef && (
-        <PartReferenceDialog
-          partId={addingRef.id}
-          designation={addingRef.designation}
-          onClose={() => setAddingRef(null)}
-        />
-      )}
-      {merging && <MergePartDialog source={merging} pieces={pieces} onClose={() => setMerging(null)} />}
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}

@@ -89,9 +89,12 @@ test('base de pièces : ajout avec marge, recherche, modification, retrait', asy
   await page.getByRole('searchbox', { name: 'Rechercher une pièce' }).fill(designation);
   await expect(page.getByText('Filtre à huile')).toHaveCount(0);
   const item = page.getByRole('row', { name: designation });
-  await expect(item).toContainText('50,00 €'); // achat + port
-  await expect(item).toContainText('20 %');
+  // Jamais achetée : pas de dernier achat, prix de vente de la pièce
   await expect(item).toContainText('48,00 €');
+  await expect(item.getByRole('link', { name: designation })).toHaveAttribute(
+    'href',
+    /\/stock\/pieces\/[0-9a-f-]{36}$/,
+  );
 
   // Prix de vente modifié : marge recalculée, fournisseur gardé
   await page.getByRole('button', { name: `Modifier ${designation}` }).click();
@@ -101,7 +104,6 @@ test('base de pièces : ajout avec marge, recherche, modification, retrait', asy
   await expect(edit.getByLabel('Marge (%)')).toHaveValue('35');
   await edit.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(item).toContainText('54,00 €');
-  await expect(item).toContainText('35 %');
 
   await page.getByRole('button', { name: `Supprimer ${designation}` }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Retirer' }).click();
