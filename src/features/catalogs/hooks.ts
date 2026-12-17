@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { fetchConsumables, fetchPackages, fetchParts, fetchPartStats } from './api';
+import { fetchConsumables, fetchPackages, fetchPartReferences, fetchParts, fetchPartStats } from './api';
 
 export const consumablesKey = ['consumables'] as const;
 export const partsKey = ['parts'] as const;
@@ -17,6 +17,11 @@ export function usePackages() {
 
 export function usePartStats() {
   return useQuery({ queryKey: [...partsKey, 'stats'], queryFn: fetchPartStats });
+}
+
+/** Toutes les références des pièces (puces de la liste, recherche par référence). */
+export function usePartReferences() {
+  return useQuery({ queryKey: [...partsKey, 'references'], queryFn: fetchPartReferences });
 }
 
 export function useParts(search: string) {

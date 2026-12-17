@@ -72,7 +72,8 @@ test('pièce saisie sur le devis avec sa marge, gardée dans la base ; prestatio
   await page.goto('/stock/pieces');
   await page.getByRole('searchbox', { name: 'Rechercher une pièce' }).fill(ref);
   const row = page.getByRole('row', { name: part });
-  await expect(row).toContainText('Volvo FH 500');
+  // Liste des pièces par références (maquettes du 15/12) : plus de colonne véhicule
+  await expect(row).toContainText(ref);
   await expect(row).toContainText('50 %');
   await expect(row).toContainText('Sur 1 devis');
 });

@@ -8872,6 +8872,7 @@ export type Database = {
         };
       };
       add_mission_lines: { Args: { p_repair_order_id: string }; Returns: undefined };
+      add_part_reference: { Args: { p_brand?: string; p_part_id: string; p_ref: string }; Returns: string };
       add_tires: {
         Args: {
           p_brand: string;
@@ -9654,6 +9655,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      merge_parts: { Args: { p_kept: string; p_source: string }; Returns: undefined };
       merge_quote_into_repair_order: {
         Args: { p_quote_id: string; p_repair_order_id: string };
         Returns: undefined;
@@ -9947,6 +9949,7 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_user_agent?: string };
         Returns: undefined;
       };
+      remove_part_reference: { Args: { p_reference_id: string }; Returns: undefined };
       renew_overdue_rentals: { Args: { p_now?: string }; Returns: number };
       renewal_kinds_of: { Args: { p_texts: string[] }; Returns: string[] };
       rental_missing: {

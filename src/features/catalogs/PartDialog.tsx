@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { savePart, type Part } from './api';
+import { saveCatalogPart, savePart, type Part } from './api';
 import { partsKey, useCatalogMutation } from './hooks';
 import { PartFields } from './PartFields';
 import { partFromForm, partSchema, partToForm, type PartValues } from './schemas';
@@ -30,7 +30,11 @@ export function PartDialog({ part, template = null, onClose }: PartDialogProps) 
 
   const save = useCatalogMutation(
     partsKey,
-    (values: PartValues) => savePart(part?.id ?? null, partFromForm(values)),
+    // Nouvelle pièce : une référence déjà connue complète la pièce existante, jamais de doublon
+    (values: PartValues) =>
+      part
+        ? savePart(part.id, partFromForm(values))
+        : saveCatalogPart(partFromForm(values), { saveSalePrice: true }),
     part ? 'Pièce mise à jour' : 'Pièce ajoutée à la base',
   );
 

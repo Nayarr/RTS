@@ -188,6 +188,53 @@ export async function saveCatalogPart(
   });
 }
 
+// ---------------------------------------------------------------- Références et fusion
+
+/** Référence d'une pièce : constructeur (kind 'oem') ou d'une marque (kind 'brand'). */
+export type PartReference = Tables<'part_references'>;
+
+export async function fetchPartReferences(): Promise<PartReference[]> {
+  const { data, error } = await supabase
+    .from('part_references')
+    .select('*')
+    .order('kind', { ascending: false })
+    .order('created_at')
+    .limit(20000);
+  if (error) throw error;
+  return data;
+}
+
+/** Marque vide : référence constructeur ; sinon référence de cette marque. */
+export async function addPartReference(partId: string, ref: string, brand: string) {
+  const { error } = await supabase.rpc('add_part_reference', {
+    p_part_id: partId,
+    p_ref: ref,
+    ...(brand.trim() ? { p_brand: brand } : {}),
+  });
+  if (error) throw error;
+}
+
+export async function removePartReference(referenceId: string) {
+  const { error } = await supabase.rpc('remove_part_reference', { p_reference_id: referenceId });
+  if (error) throw error;
+}
+
+/** Fusion (direction) : références et achats de la source passent sur la pièce gardée. */
+export async function mergeParts(sourceId: string, keptId: string) {
+  const { error } = await supabase.rpc('merge_parts', { p_source: sourceId, p_kept: keptId });
+  if (error) throw error;
+}
+
+/** Nombre d'achats par pièce (pièces posées sur les OR). */
+export async function fetchPurchaseCounts(partIds: string[]): Promise<Record<string, number>> {
+  if (!partIds.length) return {};
+  const { data, error } = await supabase.from('part_purchases').select('part_id').in('part_id', partIds);
+  if (error) throw error;
+  const counts: Record<string, number> = {};
+  for (const { part_id } of data) counts[part_id] = (counts[part_id] ?? 0) + 1;
+  return counts;
+}
+
 /** Pièce de la base avec ses chiffres (factures émises) : utilisations, ventes, marge. */
 export type PartStats = Tables<'v_part_stats'> & { id: string; designation: string };
 
