@@ -12,6 +12,8 @@ import { fetchCompanyName } from '@/features/kiosk/api';
 import { ExitDialog } from '@/features/kiosk/ExitDialog';
 import { useKioskMode } from '@/features/kiosk/use-kiosk-mode';
 import { useNow } from '@/features/kiosk/use-now';
+import { packagesTotals } from '@/features/repair-orders/packages-summary';
+import { PackagesSummary } from '@/features/repair-orders/PackagesSummary';
 import { RoadsideSummary } from '@/features/repair-orders/RoadsideSummary';
 import { TaskList } from '@/features/repair-orders/TaskList';
 import { formatEuro } from '@/lib/numbers';
@@ -117,7 +119,16 @@ function SignatureForm({
           <b className="plate text-lg">{request.vehicle_plate ?? '-'}</b>
           <span className="muted">{request.client_name ?? ''}</span>
         </span>
-        <TaskList text={request.requested_work} className="text-[15px]" />
+        {request.packages ? (
+          <PackagesSummary
+            summary={request.packages}
+            roadsidePrice={request.roadside?.price ?? null}
+            big
+            className="pt-1 text-[15px]"
+          />
+        ) : (
+          <TaskList text={request.requested_work} className="text-[15px]" />
+        )}
         {request.kind === 'quote' && typeof request.total_ttc === 'number' && (
           <p className="row justify-between border-t pt-2 text-base">
             <span>Total TTC</span>
@@ -183,6 +194,24 @@ function SignatureForm({
   );
 }
 
+/** Travaux d'un OR avec forfaits, dans la liste : prix de chaque forfait, autres tâches au temps passé. */
+function PackageList({ packages }: { packages: NonNullable<KioskSignatureRequest['packages']> }) {
+  return (
+    <ul className="col list-disc gap-0.5 pl-5 text-[15px] marker:text-muted-foreground">
+      {packages.items.map((item, index) => (
+        <li key={`p${index}`}>
+          {item.name} <span className="muted">· forfait {formatEuro(item.price)} HT</span>
+        </li>
+      ))}
+      {packages.tasks.map((task, index) => (
+        <li key={`t${index}`}>
+          {task} <span className="muted">· au temps passé</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Une demande en attente : document, véhicule, travaux, temps restant et bouton « Signer ». */
 function RequestCard({
   request,
@@ -197,6 +226,10 @@ function RequestCard({
   // Minute écoulée : la demande disparaît de la liste (elle expire aussi côté serveur).
   if (seconds === 0) return null;
   const name = documentName(request);
+  // OR tout au forfait : total TTC à droite, comme un devis
+  const packagesTotal = request.packages
+    ? packagesTotals(request.packages, request.roadside?.price ?? null)
+    : null;
   return (
     <li className="card grid gap-5 p-6 md:grid-cols-[1fr_240px] md:items-center" aria-label={name}>
       <div className="col min-w-0 gap-2">
@@ -205,9 +238,19 @@ function RequestCard({
           <b className="plate text-base">{request.vehicle_plate ?? '-'}</b>
           <span className="muted">{request.client_name ?? ''}</span>
         </span>
-        <TaskList text={request.requested_work} className="text-[15px]" />
+        {request.packages ? (
+          <PackageList packages={request.packages} />
+        ) : (
+          <TaskList text={request.requested_work} className="text-[15px]" />
+        )}
       </div>
       <div className="col gap-2.5">
+        {packagesTotal && (
+          <p className="col gap-0 text-right">
+            <span className="hint">Total TTC</span>
+            <b className="num text-2xl">{formatEuro(packagesTotal.ttc)}</b>
+          </p>
+        )}
         {request.kind === 'quote' && typeof request.total_ttc === 'number' && (
           <p className="col gap-0 text-right">
             <span className="hint">Total TTC</span>

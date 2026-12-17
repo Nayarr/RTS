@@ -18,6 +18,7 @@ import {
 import { monthLabel } from '@/lib/month';
 import { PAYMENT_STATUS_META } from '@/features/invoices/domain';
 import { formatDate, formatDateTime } from '@/features/repair-orders/constants';
+import { PackagesSummary } from '@/features/repair-orders/PackagesSummary';
 import { RoadsideSummary } from '@/features/repair-orders/RoadsideSummary';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { TaskList } from '@/features/repair-orders/TaskList';
@@ -595,8 +596,19 @@ function SignatureDocument({ request, token }: { request: PublicSignature; token
             <RoadsideSummary roadside={request.roadside} className="border-b px-5 py-3.5 sm:px-7" />
           )}
           <div className="col gap-2 px-5 py-5 sm:px-7">
-            <span className="overline">Travaux demandés</span>
-            <TaskList text={request.requested_work} className="text-[15px] leading-normal" />
+            <span className="overline">
+              {request.packages && request.packages.tasks.length === 0 ? 'Forfaits' : 'Travaux demandés'}
+            </span>
+            {request.packages ? (
+              <PackagesSummary
+                summary={request.packages}
+                roadsidePrice={request.roadside?.price ?? null}
+                big
+                className="text-[15px]"
+              />
+            ) : (
+              <TaskList text={request.requested_work} className="text-[15px] leading-normal" />
+            )}
           </div>
         </article>
 

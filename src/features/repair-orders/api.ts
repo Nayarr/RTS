@@ -229,6 +229,8 @@ export interface NewRepairOrderInput {
   signature_file_id: string | null;
   /** Direction : fiche de contrôle complète exigée avant « Travaux terminés ». */
   inspection_required?: boolean;
+  /** Forfaits du catalogue : lignes « forfait » de l'OR, prix montré au client qui signe. */
+  package_ids?: string[];
 }
 
 export async function createRepairOrder(input: NewRepairOrderInput): Promise<Tables<'repair_orders'>> {
@@ -245,6 +247,7 @@ export async function createRepairOrder(input: NewRepairOrderInput): Promise<Tab
     p_planned_end_date: input.planned_end_date ?? undefined,
     p_signature_file_id: input.signature_file_id ?? undefined,
     p_inspection_required: input.inspection_required ?? false,
+    ...(input.package_ids?.length ? { p_package_ids: input.package_ids } : {}),
   });
   if (error) throw error;
   return data;

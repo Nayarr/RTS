@@ -1,4 +1,5 @@
 import { invokeFunction } from '@/lib/functions';
+import type { PackagesSummaryData } from '@/features/repair-orders/packages-summary';
 import type { RoadsideSummaryData } from '@/features/repair-orders/roadside';
 import { supabase } from '@/lib/supabase';
 
@@ -32,6 +33,8 @@ export interface KioskSignatureRequest extends SignatureRequest {
   requested_work: string;
   /** Dépannage extérieur : lieu et prix du déplacement. */
   roadside?: RoadsideSummaryData | null;
+  /** OR avec forfaits : intitulés et prix, total si tout est au forfait. */
+  packages?: PackagesSummaryData | null;
 }
 
 export const signatureRequestKey = (repairOrderId: string) => ['signature-request', repairOrderId] as const;

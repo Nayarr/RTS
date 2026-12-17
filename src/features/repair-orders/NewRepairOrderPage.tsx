@@ -12,9 +12,11 @@ import {
   ClipboardCheck,
   Info,
   MapPin,
+  Package,
   PenLine,
   StickyNote,
   Truck,
+  X,
 } from 'lucide-react';
 import { PageHeader } from '@/app/PageHeader';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -26,12 +28,17 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { NewClientValues } from '@/features/customers/domain';
+import { PackageDialog } from '@/features/documents/AddLineButtons';
+import { useServicePackages } from '@/features/documents/hooks';
+import { packageFitsVehicle } from '@/features/documents/lines';
 import { uploadFile } from '@/features/files/api';
 import { useSettings } from '@/features/settings/hooks';
 import { createRepairOrder, updateRepairOrder } from './api';
 import { TaskLinesInput } from './TaskLinesInput';
 import { NO_ROADSIDE, roadsidePatch, roadsideProblem, roadsideSummary, type RoadsideValue } from './roadside';
 import { RoadsideSummary } from './RoadsideSummary';
+import { PackagesSummary } from './PackagesSummary';
+import { taskLines } from './tasks';
 import { RoadsideFields } from './RoadsideFields';
 import { formatPlate, STATUS_META, VEHICLE_TYPES } from './constants';
 import {
@@ -57,6 +64,7 @@ import {
 } from './schemas';
 import { SignaturePad } from '@/components/SignaturePad';
 import { useSignaturePad } from '@/components/use-signature-pad';
+import { formatEuro } from '@/lib/numbers';
 import { cn } from '@/lib/utils';
 
 const UNASSIGNED = 'none';
@@ -98,6 +106,8 @@ export function NewRepairOrderPage() {
   const technicians = useActiveTechnicians();
   const [pending, setPending] = useState<Submission | null>(null);
   const [declaredOil, setDeclaredOil] = useState<DeclaredOil>(NO_DECLARED_OIL);
+  const [packageDialogOpen, setPackageDialogOpen] = useState(false);
+  const servicePackages = useServicePackages();
 
   const {
     register,
@@ -136,6 +146,26 @@ export function NewRepairOrderPage() {
   const vehicleType = useWatch({ control, name: 'vehicle_type' });
   const mileage = useWatch({ control, name: 'mileage' });
   const requestedWork = useWatch({ control, name: 'requested_work' });
+  const packageIds = useWatch({ control, name: 'package_ids' });
+  // Forfaits choisis, dans l'ordre (intitulé et prix du catalogue)
+  const chosenPackages = packageIds.flatMap(
+    (id) => servicePackages.data?.filter((item) => item.id === id) ?? [],
+  );
+  const setPackageIds = (ids: string[]) =>
+    setValue('package_ids', ids, { shouldDirty: true, shouldValidate: true });
+  // Type de véhicule changé : les forfaits d'un autre type sont retirés
+  const unfitPackages = chosenPackages.filter((item) => !packageFitsVehicle(item.category, vehicleType));
+  useEffect(() => {
+    if (unfitPackages.length === 0) return;
+    setValue(
+      'package_ids',
+      packageIds.filter((id) => !unfitPackages.some((item) => item.id === id)),
+      { shouldDirty: true },
+    );
+    toast.info(
+      `Forfait retiré (autre type de véhicule) : ${unfitPackages.map((item) => item.name).join(', ')}`,
+    );
+  }, [unfitPackages, packageIds, setValue]);
   // Départ prévu (date et heure du planning) : trafic de ce moment pour le trajet du dépannage
   const departAt =
     plannedDate && plannedStart ? new Date(`${plannedDate}T${plannedStart}`).toISOString() : null;
@@ -223,6 +253,15 @@ export function NewRepairOrderPage() {
   const openOrders = knownVehicle?.open_orders ?? [];
   // Signature sur cet écran : le client voit le lieu et le prix du déplacement au-dessus du cadre.
   const signatureRoadside = roadsideSummary(roadside, settings.data?.app);
+  // … puis les forfaits et leur prix, avec le total si tout est au forfait.
+  const signaturePackages =
+    chosenPackages.length > 0
+      ? {
+          items: chosenPackages.map((item) => ({ name: item.name, price: item.price ?? 0 })),
+          tasks: taskLines(requestedWork),
+          vat_rate: settings.data?.company.default_vat_rate ?? 20,
+        }
+      : null;
 
   return (
     <>
@@ -447,7 +486,7 @@ ${task}`
           <section data-slot="card" className="card">
             <div className="card-h">
               <h2 className="h2" id="new-ro-task">
-                <ClipboardCheck className="i" /> Tâche à faire
+                <ClipboardCheck className="i" /> Travaux à faire
               </h2>
             </div>
             <div className="card-b col gap-4">
@@ -455,6 +494,34 @@ ${task}`
                 <Label htmlFor="requested_work" className="sr-only">
                   Tâche à faire
                 </Label>
+                {chosenPackages.length > 0 && (
+                  <ol className="col gap-2" aria-label="Forfaits">
+                    {chosenPackages.map((item, index) => (
+                      <li key={item.id} className="row gap-2">
+                        <span className="muted num w-5 shrink-0 text-right text-[13px]" aria-hidden>
+                          {index + 1}.
+                        </span>
+                        <div className="row h-9 min-w-0 flex-1 gap-2.5 rounded-[7px] border border-input bg-card px-3 text-base md:text-sm">
+                          <span className="badge s-ok shrink-0">Forfait</span>
+                          <span className="truncate">{item.name}</span>
+                          <b className="num ml-auto font-medium whitespace-nowrap">
+                            {formatEuro(item.price)} HT
+                          </b>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="shrink-0"
+                          aria-label={`Retirer le forfait ${item.name}`}
+                          onClick={() => setPackageIds(packageIds.filter((id) => id !== item.id))}
+                        >
+                          <X />
+                        </Button>
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 <Controller
                   control={control}
                   name="requested_work"
@@ -466,13 +533,26 @@ ${task}`
                       onBlur={field.onBlur}
                       invalid={Boolean(errors.requested_work)}
                       describedBy={errors.requested_work ? 'requested_work-error' : 'requested_work-hint'}
+                      numberFrom={chosenPackages.length}
+                      allowEmpty={chosenPackages.length > 0}
+                      extraAction={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPackageDialogOpen(true)}
+                        >
+                          <Package /> Ajouter un forfait
+                        </Button>
+                      }
                     />
                   )}
                 />
                 {!errors.requested_work && (
                   <p id="requested_work-hint" className="hint">
-                    Une ligne par tâche (Entrée passe à la suivante) : chacune arrive dans les travaux
-                    effectués du technicien, qui donne son temps.
+                    Une ligne par tâche ou par forfait (Entrée passe à la suivante) : chacune arrive dans les
+                    travaux effectués du technicien. Forfait : prix du catalogue montré au client à la
+                    signature, temps du barème donné au technicien.
                   </p>
                 )}
                 {errors.requested_work && (
@@ -599,6 +679,13 @@ ${task}`
               {signatureMode === 'screen' && signatureRoadside && (
                 <RoadsideSummary roadside={signatureRoadside} className="rounded-[10px] border px-3.5 py-3" />
               )}
+              {signatureMode === 'screen' && signaturePackages && (
+                <PackagesSummary
+                  summary={signaturePackages}
+                  roadsidePrice={signatureRoadside?.price ?? null}
+                  className="rounded-[10px] border px-3.5 py-3"
+                />
+              )}
               {signatureMode === 'screen' && (
                 <SignaturePad pad={signature} label="Zone de signature du client" showClear={false} />
               )}
@@ -613,6 +700,19 @@ ${task}`
           </div>
         </div>
       </form>
+
+      {packageDialogOpen && (
+        <PackageDialog
+          vehicleType={vehicleType}
+          // Prix connu (montré au client) ; pas les forfaits pneus « devis seulement » ; chacun une fois
+          filter={(item) => item.price !== null && !item.quote_only && !packageIds.includes(item.id)}
+          onClose={() => setPackageDialogOpen(false)}
+          onAdd={(item) => {
+            setPackageIds([...packageIds, item.id]);
+            setPackageDialogOpen(false);
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={pending !== null}

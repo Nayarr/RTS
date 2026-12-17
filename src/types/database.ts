@@ -9766,6 +9766,7 @@ export type Database = {
           p_client_name: string;
           p_inspection_required?: boolean;
           p_mileage?: number;
+          p_package_ids?: string[];
           p_planned_date?: string;
           p_planned_end?: string;
           p_planned_end_date?: string;
@@ -10677,6 +10678,7 @@ export type Database = {
       rental_unit_label: { Args: { p_rate_period: string }; Returns: string };
       reorder_invoice_lines: { Args: { p_invoice_id: string; p_line_ids: string[] }; Returns: undefined };
       reorder_quote_lines: { Args: { p_line_ids: string[]; p_quote_id: string }; Returns: undefined };
+      repair_order_packages_summary: { Args: { p_repair_order_id: string }; Returns: Json };
       repair_order_planned_hours: { Args: { p_end: string; p_id: string; p_start: string }; Returns: number };
       repair_order_renewal_kinds: { Args: { p_repair_order_id: string }; Returns: string[] };
       repair_order_signature_request: { Args: { p_repair_order_id: string }; Returns: Json };

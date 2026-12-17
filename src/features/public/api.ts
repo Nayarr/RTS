@@ -1,5 +1,6 @@
 import { invokeFunction } from '@/lib/functions';
 import type { RoadsideSummaryData } from '@/features/repair-orders/roadside';
+import type { PackagesSummaryData } from '@/features/repair-orders/packages-summary';
 import { supabase } from '@/lib/supabase';
 
 export interface PublicCompany {
@@ -121,6 +122,8 @@ export interface PublicSignature {
   client_name: string | null;
   vehicle_plate: string | null;
   requested_work: string;
+  /** Forfaits de l'OR : intitulés et prix, total si tout est au forfait. */
+  packages?: PackagesSummaryData | null;
   planned_date: string | null;
   mileage: number | null;
 }

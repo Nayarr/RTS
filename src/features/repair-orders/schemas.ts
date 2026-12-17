@@ -43,7 +43,10 @@ export const newRepairOrderSchema = z
   .object({
     plate: z.string().refine((value) => normalizeKey(value).length >= 2, 'Indique l’immatriculation'),
     client_name: z.string().trim().max(120),
-    requested_work: z.string().trim().min(1, 'Indique la tâche à faire').max(2000),
+    // Tâches libres ; vide possible si l'OR a au moins un forfait
+    requested_work: z.string().trim().max(2000),
+    /** Forfaits du catalogue choisis, dans l'ordre. */
+    package_ids: z.array(z.string()),
     technician_note: z.string().trim().max(1000, '1 000 caractères au plus'),
     vehicle_type: z.enum(['pl', 'vul', 'remorque']),
     mileage: z.string().regex(/^\d{0,7}$/, 'Kilométrage en chiffres'),
@@ -54,6 +57,9 @@ export const newRepairOrderSchema = z
     technician_id: z.string(),
   })
   .superRefine((values, ctx) => {
+    if (values.package_ids.length === 0 && taskLines(values.requested_work).length === 0) {
+      ctx.addIssue({ code: 'custom', path: ['requested_work'], message: 'Indique la tâche à faire' });
+    }
     if (values.planned_end && !values.planned_start) {
       ctx.addIssue({ code: 'custom', path: ['planned_start'], message: 'Indique l’heure de début' });
     }
@@ -79,6 +85,7 @@ export const newRepairOrderDefaults = (): NewRepairOrderValues => ({
   plate: '',
   client_name: '',
   requested_work: '',
+  package_ids: [],
   technician_note: '',
   vehicle_type: 'pl',
   mileage: '',
@@ -98,6 +105,7 @@ export const toNewRepairOrderInput = (
   client_name: values.client_name.trim(),
   // Une tâche par ligne, sans ligne vide
   requested_work: taskLines(values.requested_work).join('\n'),
+  package_ids: values.package_ids,
   mileage: values.mileage ? Number(values.mileage) : null,
   technician_id: values.technician_id || null,
   planned_date: values.planned_date || null,

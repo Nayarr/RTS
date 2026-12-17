@@ -75,6 +75,7 @@ describe('nouvel OR', () => {
       vehicle_type: 'pl',
       client_name: 'Transports Martin',
       requested_work: 'Freins',
+      package_ids: [],
       mileage: null,
       technician_id: null,
       planned_date: '2026-10-01',
