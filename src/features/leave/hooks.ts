@@ -1,12 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { fetchLeavePeople, fetchLeaveRequests } from './api';
+import { todayIso } from '@/features/repair-orders/schemas';
+import { fetchLeavePeople, fetchLeaveRequests, fetchUnexcusedAbsences } from './api';
 import { fetchLeaveBalances, fetchLeaveLedger } from './balance';
 
 export const leaveKey = ['leave-requests'] as const;
 
 export function useLeaveRequests() {
   return useQuery({ queryKey: leaveKey, queryFn: fetchLeaveRequests, refetchOnWindowFocus: true });
+}
+
+/** Absences non justifiées (jours travaillés sans badgeage ni absence), rechargées avec les congés. */
+export function useUnexcusedAbsences() {
+  const today = todayIso();
+  return useQuery({
+    queryKey: [...leaveKey, 'unexcused', today],
+    queryFn: () => fetchUnexcusedAbsences(today),
+    refetchOnWindowFocus: true,
+  });
 }
 
 /** Personnes qui peuvent recevoir une absence : toutes les fiches actives. */
