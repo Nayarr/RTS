@@ -85,7 +85,11 @@ export function TechRepairOrderPage() {
   }
 
   const { order, lines, photos, inspection } = detail.data;
-  const locked = !OPEN_STATUSES.includes(order.status);
+  // OR en pause : accord du client demandé pour un travail en plus, plus aucune saisie
+  const paused = Boolean(order.awaiting_approval_since) && OPEN_STATUSES.includes(order.status);
+  const locked = !OPEN_STATUSES.includes(order.status) || paused;
+  // OR venu d'un devis accepté : un travail en plus passe par l'accord du client
+  const approval = order.origin_quote_id && !locked ? { photos, capture } : null;
   // Pas de photo du tableau de bord sur une remorque (même règle que la base).
   // Échéances renouvelées par les tâches de l'OR, et celles dont la nouvelle étiquette est enregistrée
   const renewals = renewalKinds(renewalTexts(order.requested_work, lines)).map((kind) => ({
@@ -114,10 +118,20 @@ export function TechRepairOrderPage() {
           </div>
         </div>
         {/* OR de SAV : un OR comme les autres pour le technicien (ni pastille, ni OR d'origine) */}
-        <StatusBadge status={order.status} />
+        <StatusBadge status={order.status} awaitingApproval={paused} />
       </header>
 
-      {locked && (
+      {paused && (
+        <p className="alert s-blue" role="status">
+          <Lock className="i s shrink-0" />
+          <span>
+            <b>OR en pause : en attente de l’accord du client.</b> Tu as signalé un travail en plus. Le bureau
+            envoie le devis complémentaire. Tu seras prévenu dès que le client a répondu.
+          </span>
+        </p>
+      )}
+
+      {locked && !paused && (
         <p className="alert s-grey">
           <Lock className="i s shrink-0" />
           <span>Cet OR est terminé : consultation seulement.</span>
@@ -195,7 +209,7 @@ export function TechRepairOrderPage() {
           <DiagnosticHelp repairOrderId={order.id} />
         </div>
       )}
-      <WorkLinesSection repairOrderId={order.id} lines={lines} locked={locked} />
+      <WorkLinesSection repairOrderId={order.id} lines={lines} locked={locked} approval={approval} />
       <PartsSection repairOrderId={order.id} lines={lines} locked={locked} />
       {renewalPhoto && (
         <RenewalDialog

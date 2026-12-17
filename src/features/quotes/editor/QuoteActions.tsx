@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { useActiveTechnicians } from '@/features/repair-orders/hooks';
 import { todayIso } from '@/features/repair-orders/schemas';
@@ -22,8 +23,11 @@ import {
   deleteQuote,
   duplicateQuote,
   setQuoteResponse,
+  type QuoteLine,
   type QuoteOverview,
 } from '../api';
+import type { QuoteComplement } from '../complementary';
+import { ComplementaryResponseDialog } from '../ComplementaryQuote';
 import { useQuoteMutation } from '../hooks';
 import { useQuotePdf } from '../use-quote-pdf';
 import { QuoteKioskButton } from './QuoteKioskButton';
@@ -173,9 +177,21 @@ export function QuoteDocumentActions({ quote, hasLines }: { quote: QuoteOverview
 }
 
 /** Réponse du client, création de l'OR, envoi marqué, suppression. */
-export function QuoteActions({ quote, hasLines }: { quote: QuoteOverview; hasLines: boolean }) {
+export function QuoteActions({
+  quote,
+  hasLines,
+  lines = [],
+  complement = null,
+}: {
+  quote: QuoteOverview;
+  hasLines: boolean;
+  lines?: QuoteLine[];
+  /** Devis complémentaire : réponse ligne par ligne, pas de création d'OR. */
+  complement?: QuoteComplement | null;
+}) {
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [responding, setResponding] = useState(false);
   const [creatingOrder, setCreatingOrder] = useState(false);
 
   const markSent = useQuoteMutation(() => assignQuoteNumber(quote.id, true), 'Devis marqué comme envoyé');
@@ -199,6 +215,7 @@ export function QuoteActions({ quote, hasLines }: { quote: QuoteOverview; hasLin
   const { data: profile } = useProfile();
   const canCreateOrder =
     profile?.role !== 'accountant' &&
+    !complement &&
     (standalone || (quote.status === 'accepted' && !quote.resulting_repair_order_id));
 
   return (
@@ -209,7 +226,55 @@ export function QuoteActions({ quote, hasLines }: { quote: QuoteOverview; hasLin
         </h2>
       </div>
       <div className="card-b col gap-2.5">
-        {!answered && (
+        {!answered && complement && (
+          <>
+            <span className="overline">Réponse du client</span>
+            <Button className="w-full" disabled={!hasLines} onClick={() => setResponding(true)}>
+              <Check /> Enregistrer la réponse du client
+            </Button>
+            <p className="hint">
+              Téléphone, e-mail ou devis signé sur papier : ligne par ligne, avec qui a répondu et quand. L’OR
+              sort de pause.
+            </p>
+            <div className="hr my-1.5" />
+            <p className="alert s-grey">
+              <Wrench className="i s shrink-0" />
+              <span>Pas de création d’OR : les travaux acceptés s’ajoutent à l’OR en cours.</span>
+            </p>
+          </>
+        )}
+        {answered && complement && (
+          <>
+            <span className="overline">Réponse du client</span>
+            <ul className="col gap-1.5">
+              {lines
+                .filter((line) => line.line_type !== 'text')
+                .map((line) => {
+                  const decision =
+                    complement.decisions[line.id] ?? (quote.status === 'accepted' ? 'accepted' : 'refused');
+                  return (
+                    <li key={line.id} className="row items-start justify-between gap-2 text-[13px]">
+                      <span className="min-w-0">{line.description.split('\n')[0]}</span>
+                      <span
+                        className={cn(
+                          'row shrink-0 gap-1 font-semibold',
+                          decision === 'accepted' ? 'text-success' : 'text-destructive',
+                        )}
+                      >
+                        {decision === 'accepted' ? <Check className="size-4" /> : <X className="size-4" />}
+                        {decision === 'accepted' ? 'Accepté' : 'Refusé'}
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+            <p className="hint">
+              Lignes acceptées ajoutées à l’OR {complement.repairOrderNumber ?? ''}. Les refus sont mentionnés
+              sur la facture et dans l’historique du véhicule.
+            </p>
+          </>
+        )}
+        {!answered && !complement && (
           <>
             <span className="overline">Réponse du client</span>
             <div className="grid grid-cols-2 gap-2">
@@ -235,7 +300,7 @@ export function QuoteActions({ quote, hasLines }: { quote: QuoteOverview; hasLin
             </p>
           </>
         )}
-        {quote.status === 'refused' && (
+        {quote.status === 'refused' && !complement && (
           <Button
             variant="outline"
             className="w-full"
@@ -304,6 +369,14 @@ export function QuoteActions({ quote, hasLines }: { quote: QuoteOverview; hasLin
         pending={remove.isPending}
         onConfirm={() => remove.mutate(undefined)}
       />
+      {responding && complement && (
+        <ComplementaryResponseDialog
+          quote={quote}
+          lines={lines}
+          repairOrderNumber={complement.repairOrderNumber}
+          onClose={() => setResponding(false)}
+        />
+      )}
       {creatingOrder && <CreateRepairOrderDialog quote={quote} onClose={() => setCreatingOrder(false)} />}
     </section>
   );

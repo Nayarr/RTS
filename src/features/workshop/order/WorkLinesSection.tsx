@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Mic, Plus, Square, Trash2 } from 'lucide-react';
+import { Camera, CheckCircle2, Loader2, Mic, Plus, Send, Square, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import type { RoLine } from '@/features/repair-orders/api';
+import type { RoLine, RoPhoto } from '@/features/repair-orders/api';
+import { StoredImage } from '@/features/files/StoredImage';
 import { useDictation } from '@/lib/use-dictation';
 import { cn } from '@/lib/utils';
-import { addLine, deleteLine, updateLine, type LinePatch } from '../api';
+import { addLine, deleteLine, requestClientApproval, updateLine, type LinePatch } from '../api';
 import {
   isExtinguisherLine,
   parseTimeOption,
@@ -16,6 +17,7 @@ import {
   timeOptionValue,
 } from '../domain';
 import { useWorkshopMutation } from '../hooks';
+import type { PhotoCapture } from './use-photo-capture';
 
 const EDITABLE_TYPES: RoLine['line_type'][] = ['labor', 'text'];
 
@@ -26,7 +28,105 @@ const displayDescription = (line: RoLine) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-function LineRow({ line, locked, repairOrderId }: { line: RoLine; locked: boolean; repairOrderId: string }) {
+/** Photo du défaut d'un travail en plus : son libellé la relie à la tâche. */
+const extraWorkPhotoLabel = (line: Pick<RoLine, 'description'>) =>
+  `Travail en plus : ${line.description.split('\n')[0]?.trim().slice(0, 80) ?? ''}`;
+
+const timeOf = (iso: string) =>
+  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+/**
+ * Travail en plus sur un OR venu d'un devis déjà accepté : photo du défaut obligatoire, puis demande
+ * d'accord du client (l'OR passe en pause jusqu'à sa réponse).
+ */
+function ClientApprovalRequest({
+  line,
+  repairOrderId,
+  photos,
+  capture,
+}: {
+  line: RoLine;
+  repairOrderId: string;
+  photos: RoPhoto[];
+  capture: PhotoCapture;
+}) {
+  const label = extraWorkPhotoLabel(line);
+  const photo = photos.findLast((item) => item.label === label);
+  const [confirm, setConfirm] = useState(false);
+  const request = useWorkshopMutation(
+    repairOrderId,
+    (fileId: string) => requestClientApproval(line.id, fileId),
+    'Demande envoyée au bureau : OR en pause',
+  );
+  const uploading = capture.uploadingLabel === label;
+  return (
+    <div className="col gap-2.5 border-t pt-2.5" aria-label="Accord du client">
+      <div className="row items-start gap-2.5">
+        <button
+          type="button"
+          className={cn(
+            'grid size-16 shrink-0 place-items-center overflow-hidden rounded-[7px] border text-[11px]',
+            photo ? 'relative' : 'border-dashed text-destructive',
+          )}
+          aria-label={photo ? 'Reprendre la photo du défaut' : 'Photo du défaut'}
+          disabled={uploading}
+          onClick={() => capture.openCamera(label)}
+        >
+          {uploading ? (
+            <Loader2 className="i animate-spin" />
+          ) : photo ? (
+            <>
+              <StoredImage fileId={photo.file_id} alt="Photo du défaut" className="size-16 object-cover" />
+              <CheckCircle2 className="i s absolute right-1 bottom-1 rounded-full bg-white text-primary" />
+            </>
+          ) : (
+            <span className="col items-center gap-0.5">
+              <Camera className="i" />
+              Photo
+            </span>
+          )}
+        </button>
+        <div className="col min-w-0 gap-0.5">
+          <b className="text-[13.5px] leading-snug">
+            Devis déjà accepté : ce travail en plus demande l’accord du client.
+          </b>
+          <span className="hint">Photo obligatoire. L’OR passe en pause jusqu’à sa réponse.</span>
+        </div>
+      </div>
+      <Button
+        type="button"
+        className="w-full border-warning bg-warning text-[#1c1d1f] hover:bg-warning/90"
+        disabled={!photo || !line.description.trim() || request.isPending}
+        onClick={() => setConfirm(true)}
+      >
+        <Send /> Demander l’accord du client
+      </Button>
+      {!photo && <span className="hint">Ajoute la photo pour activer le bouton.</span>}
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title="Demander l’accord du client ?"
+        description={`« ${line.description.split('\n')[0]?.trim()} » part au bureau avec ta photo. Le bureau envoie un devis complémentaire au client. En attendant sa réponse, l’OR est en pause : le chrono s’arrête et tu ne peux plus rien saisir. Tu seras prévenu dès que le client a répondu.`}
+        confirmLabel="Demander l’accord"
+        pending={request.isPending}
+        onConfirm={() => photo && request.mutate(photo.file_id, { onSuccess: () => setConfirm(false) })}
+      />
+    </div>
+  );
+}
+
+function LineRow({
+  line,
+  locked,
+  repairOrderId,
+  approval,
+}: {
+  line: RoLine;
+  locked: boolean;
+  repairOrderId: string;
+  /** Demande d'accord du client possible (travail à prévoir d'un OR venu d'un devis). */
+  approval?: { photos: RoPhoto[]; capture: PhotoCapture } | null;
+}) {
   const update = useWorkshopMutation(repairOrderId, (patch: LinePatch) => updateLine(line.id, patch));
   const remove = useWorkshopMutation(repairOrderId, () => deleteLine(line.id), 'Tâche supprimée');
   const editable = !locked && EDITABLE_TYPES.includes(line.line_type);
@@ -39,61 +139,88 @@ function LineRow({ line, locked, repairOrderId }: { line: RoLine; locked: boolea
   // Temps estimé par le technicien, aussi bien pour les travaux effectués que pour ceux à prévoir.
   // Le technicien ne voit ni les forfaits ni les heures facturées au devis.
   const timeLabel = 'Temps estimé';
+  const requested = line.approval_requested_at !== null;
   return (
-    <li className="row items-start gap-2 rounded-[7px] border p-2">
-      <div className="col min-w-0 grow gap-1">
-        <Textarea
-          aria-label="Description de la tâche"
-          rows={1}
-          className="field-sizing-content min-h-9 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 disabled:opacity-100"
-          placeholder="Ex : Remplacement plaquettes"
-          defaultValue={displayDescription(line)}
-          key={line.description}
-          disabled={!editable}
-          onBlur={(event) => {
-            const description = event.target.value.trim();
-            if (description !== line.description) update.mutate({ description });
-          }}
-        />
-      </div>
-      <select
-        aria-label={timeLabel}
-        className="inp h-9! w-auto shrink-0 text-[13px]!"
-        disabled={locked}
-        value={time}
-        onChange={(event) => update.mutate(parseTimeOption(event.target.value))}
-      >
-        {/* Estimation à l'aveugle : le barème n'est jamais montré au technicien */}
-        <option value="">Estimation</option>
-        {timeOptionsFor(time, isExtinguisherLine(line.description)).map((option) => (
-          <option key={option} value={option}>
-            {timeOptionLabel(option)}
-          </option>
-        ))}
-      </select>
-      {removable && (
-        <button
-          type="button"
-          className="ibtn sm ghost shrink-0 text-muted-foreground"
-          aria-label="Supprimer la tâche"
-          disabled={remove.isPending}
-          onClick={() => (fromQuote ? setConfirmRemove(true) : remove.mutate(undefined))}
+    <li className="col gap-2 rounded-[7px] border p-2">
+      <div className="row items-start gap-2">
+        <div className="col min-w-0 grow gap-1">
+          <Textarea
+            aria-label="Description de la tâche"
+            rows={1}
+            className="field-sizing-content min-h-9 resize-none border-0 bg-transparent px-1.5 py-1.5 text-sm shadow-none focus-visible:ring-0 disabled:opacity-100"
+            placeholder="Ex : Remplacement plaquettes"
+            defaultValue={displayDescription(line)}
+            key={line.description}
+            disabled={!editable}
+            onBlur={(event) => {
+              const description = event.target.value.trim();
+              if (description !== line.description) update.mutate({ description });
+            }}
+          />
+        </div>
+        <select
+          aria-label={timeLabel}
+          className="inp h-9! w-auto shrink-0 text-[13px]!"
+          disabled={locked}
+          value={time}
+          onChange={(event) => update.mutate(parseTimeOption(event.target.value))}
         >
-          <Trash2 className="i s" />
-        </button>
+          {/* Estimation à l'aveugle : le barème n'est jamais montré au technicien */}
+          <option value="">Estimation</option>
+          {timeOptionsFor(time, isExtinguisherLine(line.description)).map((option) => (
+            <option key={option} value={option}>
+              {timeOptionLabel(option)}
+            </option>
+          ))}
+        </select>
+        {removable && (
+          <button
+            type="button"
+            className="ibtn sm ghost shrink-0 text-muted-foreground"
+            aria-label="Supprimer la tâche"
+            disabled={remove.isPending}
+            onClick={() => (fromQuote ? setConfirmRemove(true) : remove.mutate(undefined))}
+          >
+            <Trash2 className="i s" />
+          </button>
+        )}
+        {fromQuote && (
+          <ConfirmDialog
+            open={confirmRemove}
+            onOpenChange={setConfirmRemove}
+            title="Retirer ce travail ?"
+            description={`« ${displayDescription(line)} » n’a finalement pas été fait : il est retiré de l’OR et ne sera pas facturé. Le bureau le voit dans l’historique.`}
+            confirmLabel="Retirer"
+            destructive
+            pending={remove.isPending}
+            onConfirm={() => remove.mutate(undefined, { onSuccess: () => setConfirmRemove(false) })}
+          />
+        )}
+      </div>
+      {requested && line.approval_requested_at && (
+        <p className="row wrap gap-x-2 gap-y-1 px-1.5">
+          <span className="badge" style={{ '--c': '#4750B5' } as React.CSSProperties}>
+            Accord demandé
+          </span>
+          <span className="hint">
+            Envoyé au bureau à {timeOf(line.approval_requested_at)}
+            {line.approval_photo_file_id ? ' avec 1 photo' : ''}.
+          </span>
+        </p>
       )}
-      {fromQuote && (
-        <ConfirmDialog
-          open={confirmRemove}
-          onOpenChange={setConfirmRemove}
-          title="Retirer ce travail ?"
-          description={`« ${displayDescription(line)} » n’a finalement pas été fait : il est retiré de l’OR et ne sera pas facturé. Le bureau le voit dans l’historique.`}
-          confirmLabel="Retirer"
-          destructive
-          pending={remove.isPending}
-          onConfirm={() => remove.mutate(undefined, { onSuccess: () => setConfirmRemove(false) })}
-        />
-      )}
+      {!locked &&
+        !requested &&
+        approval &&
+        line.kind === 'planned' &&
+        line.line_type === 'labor' &&
+        line.description.trim() !== '' && (
+          <ClientApprovalRequest
+            line={line}
+            repairOrderId={repairOrderId}
+            photos={approval.photos}
+            capture={approval.capture}
+          />
+        )}
     </li>
   );
 }
@@ -105,6 +232,7 @@ function LineGroup({
   locked,
   repairOrderId,
   compactAdd = false,
+  approval = null,
 }: {
   title: string;
   kind: RoLine['kind'];
@@ -113,6 +241,7 @@ function LineGroup({
   repairOrderId: string;
   /** Bouton « + » seul (titre long). */
   compactAdd?: boolean;
+  approval?: { photos: RoPhoto[]; capture: PhotoCapture } | null;
 }) {
   const nextPosition = Math.max(-1, ...lines.map((line) => line.position)) + 1;
   const add = useWorkshopMutation(repairOrderId, (description: string) =>
@@ -174,7 +303,13 @@ function LineGroup({
       ) : (
         <ul className="col gap-2">
           {lines.map((line) => (
-            <LineRow key={line.id} line={line} locked={locked} repairOrderId={repairOrderId} />
+            <LineRow
+              key={line.id}
+              line={line}
+              locked={locked}
+              repairOrderId={repairOrderId}
+              approval={approval}
+            />
           ))}
         </ul>
       )}
@@ -190,10 +325,13 @@ export function WorkLinesSection({
   repairOrderId,
   lines,
   locked,
+  approval = null,
 }: {
   repairOrderId: string;
   lines: RoLine[];
   locked: boolean;
+  /** OR venu d'un devis : un travail à prévoir demande l'accord du client (photo, puis pause). */
+  approval?: { photos: RoPhoto[]; capture: PhotoCapture } | null;
 }) {
   return (
     <>
@@ -211,6 +349,7 @@ export function WorkLinesSection({
         locked={locked}
         repairOrderId={repairOrderId}
         compactAdd
+        approval={approval}
       />
     </>
   );
