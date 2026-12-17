@@ -84,3 +84,54 @@ export function halfDayTimes(
     ? [hhmm(settings.workday_start), hhmm(settings.lunch_start)]
     : [hhmm(settings.lunch_end), hhmm(settings.workday_end)];
 }
+
+/** Absence non justifiée : jours travaillés de suite sans badgeage ni absence validée. */
+export interface UnexcusedAbsence {
+  technician_id: string;
+  starts_on: string;
+  ends_on: string;
+  /** Jours travaillés manqués (les repos entre deux ne comptent pas). */
+  days: number;
+}
+
+/**
+ * Jours travaillés de la fiche (technician_schedule, à partir du premier badgeage) sans badgeage ni
+ * absence validée, regroupés par suite : un repos entre deux jours manqués ne coupe pas la suite, un
+ * jour badgé ou en congé la coupe. Mêmes règles que les absences non justifiées du relevé d'heures.
+ */
+export function unexcusedAbsences(
+  schedule: { technician_id: string; day: string; scheduled: boolean; clock_required: boolean }[],
+  badgedDays: { technician_id: string; work_date: string }[],
+  leaves: { technician_id: string; starts_on: string; ends_on: string }[],
+  isMissed: (day: string) => boolean,
+): UnexcusedAbsence[] {
+  const badged = new Set(badgedDays.map((row) => `${row.technician_id}|${row.work_date}`));
+  const byPerson = new Map<string, typeof schedule>();
+  for (const row of schedule)
+    byPerson.set(row.technician_id, [...(byPerson.get(row.technician_id) ?? []), row]);
+  const result: UnexcusedAbsence[] = [];
+  for (const [technicianId, rows] of byPerson) {
+    let run: UnexcusedAbsence | null = null;
+    for (const row of [...rows].sort((a, b) => a.day.localeCompare(b.day))) {
+      if (!row.scheduled) continue;
+      const onLeave = leaves.some(
+        (leave) =>
+          leave.technician_id === technicianId && leave.starts_on <= row.day && leave.ends_on >= row.day,
+      );
+      const missed =
+        row.clock_required && !onLeave && !badged.has(`${technicianId}|${row.day}`) && isMissed(row.day);
+      if (missed) {
+        if (run) {
+          run.ends_on = row.day;
+          run.days += 1;
+        } else {
+          run = { technician_id: technicianId, starts_on: row.day, ends_on: row.day, days: 1 };
+          result.push(run);
+        }
+      } else {
+        run = null;
+      }
+    }
+  }
+  return result;
+}

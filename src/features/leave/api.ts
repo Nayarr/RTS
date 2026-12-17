@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database';
-import type { LeaveType } from './domain';
+import { isAbsentDay } from '@/features/attendance/api';
+import { type LeaveType, type UnexcusedAbsence, unexcusedAbsences } from './domain';
 
 export type LeaveRequest = Tables<'leave_requests'> & { technician_name: string };
 
@@ -26,6 +27,64 @@ export async function fetchLeavePeople(): Promise<{ id: string; display_name: st
     .order('display_name');
   if (error) throw error;
   return data;
+}
+
+/** Profondeur des absences non justifiées affichées dans « Passées ». */
+export const UNEXCUSED_DAYS_BACK = 60;
+
+const shiftDay = (iso: string, days: number) => {
+  const date = new Date(`${iso}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
+/**
+ * Absences non justifiées des 60 derniers jours (aujourd'hui compris une fois la tolérance d'arrivée
+ * passée) : jours travaillés sans badgeage ni absence validée, comme le badge « Absent » des pointages.
+ */
+export async function fetchUnexcusedAbsences(
+  today: string,
+  now = new Date(),
+): Promise<(UnexcusedAbsence & { technician_name: string })[]> {
+  const from = shiftDay(today, -UNEXCUSED_DAYS_BACK);
+  const [technicians, schedule, attendance, leaves, settings] = await Promise.all([
+    supabase.from('technicians').select('id, display_name').eq('is_active', true),
+    supabase.rpc('technician_schedule', { p_from: from, p_to: today }),
+    supabase
+      .from('v_daily_attendance')
+      .select('technician_id, work_date')
+      .gte('work_date', from)
+      .lte('work_date', today),
+    supabase
+      .from('leave_requests')
+      .select('technician_id, starts_on, ends_on')
+      .eq('status', 'approved')
+      .eq('is_deleted', false)
+      .lte('starts_on', today)
+      .gte('ends_on', from),
+    supabase.from('app_settings').select('late_tolerance').maybeSingle(),
+  ]);
+  for (const result of [technicians, schedule, attendance, leaves, settings])
+    if (result.error) throw result.error;
+  const names = new Map((technicians.data ?? []).map((row) => [row.id, row.display_name]));
+  const lateTolerance = settings.data?.late_tolerance ?? '09:05';
+  const badged = (attendance.data ?? []).flatMap((row) =>
+    row.technician_id && row.work_date
+      ? [{ technician_id: row.technician_id, work_date: row.work_date }]
+      : [],
+  );
+  const missed = (day: string) =>
+    isAbsentDay(
+      { scheduled: true, clockRequired: true, hasEvents: false, onLeave: false },
+      day,
+      today,
+      lateTolerance,
+      now,
+    );
+  return unexcusedAbsences(schedule.data ?? [], badged, leaves.data ?? [], missed).flatMap((absence) => {
+    const name = names.get(absence.technician_id);
+    return name ? [{ ...absence, technician_name: name }] : [];
+  });
 }
 
 export interface LeaveInput {

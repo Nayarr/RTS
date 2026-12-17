@@ -11,11 +11,13 @@ import { todayIso } from '@/features/repair-orders/schemas';
 import { cn } from '@/lib/utils';
 import { decideLeaveRequest, deleteLeaveRequest, type LeaveRequest } from './api';
 import { LEAVE_LABELS, LEAVE_STATUS_META, leaveDays, leaveHours, leavePeriod } from './domain';
-import { useLeaveMutation, useLeavePeople, useLeaveRequests } from './hooks';
+import { useLeaveMutation, useLeavePeople, useLeaveRequests, useUnexcusedAbsences } from './hooks';
 import { LeaveBalancesCard } from './LeaveBalancesCard';
 import { LeaveDialog } from './LeaveDialog';
 
 const HISTORY_LIMIT = 60;
+
+const frenchDay = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** Congés et absences : demandes à traiter, absences saisies, historique. La direction décide, le comptable lit. */
 export function LeavePage() {
@@ -23,6 +25,7 @@ export function LeavePage() {
   const canEdit = canEditAttendance(profile?.role);
   const leaves = useLeaveRequests();
   const technicians = useLeavePeople();
+  const unexcused = useUnexcusedAbsences();
   const [adding, setAdding] = useState(false);
   const [toDelete, setToDelete] = useState<LeaveRequest | null>(null);
   const decide = useLeaveMutation(
@@ -34,9 +37,25 @@ export function LeavePage() {
   const today = todayIso();
   const [period, setPeriod] = useState<'upcoming' | 'past'>('upcoming');
   const requests = (leaves.data ?? []).filter((leave) => leave.status === 'requested');
-  const history = (leaves.data ?? [])
-    .filter((leave) => leave.status !== 'requested')
-    .filter((leave) => (period === 'upcoming' ? leave.ends_on >= today : leave.ends_on < today))
+  // Absences saisies et jours travaillés sans badgeage ni absence (non justifiés), du plus récent au plus ancien
+  const history = [
+    ...(leaves.data ?? [])
+      .filter((leave) => leave.status !== 'requested')
+      .map((leave) => ({
+        kind: 'leave' as const,
+        leave,
+        starts_on: leave.starts_on,
+        ends_on: leave.ends_on,
+      })),
+    ...(unexcused.data ?? []).map((absence) => ({
+      kind: 'unexcused' as const,
+      absence,
+      starts_on: absence.starts_on,
+      ends_on: absence.ends_on,
+    })),
+  ]
+    .filter((row) => (period === 'upcoming' ? row.ends_on >= today : row.ends_on < today))
+    .sort((a, b) => b.starts_on.localeCompare(a.starts_on))
     .slice(0, HISTORY_LIMIT);
 
   return (
@@ -170,7 +189,40 @@ export function LeavePage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {history.map((leave) => {
+                      {history.map((row) => {
+                        if (row.kind === 'unexcused') {
+                          const { absence } = row;
+                          return (
+                            <tr
+                              key={`unexcused-${absence.technician_id}-${absence.starts_on}`}
+                              aria-label={`${absence.technician_name} · Absence non justifiée`}
+                            >
+                              <td>
+                                <span className="who">
+                                  <span className="av sm">{initials(absence.technician_name)}</span>
+                                  <b>{absence.technician_name}</b>
+                                </span>
+                              </td>
+                              <td>
+                                <span className="c2">
+                                  <span className="text-[13.5px]! text-foreground!">Absence</span>
+                                  <span>Aucun badgeage</span>
+                                </span>
+                              </td>
+                              <td className="num">
+                                {absence.starts_on === absence.ends_on
+                                  ? `le ${frenchDay(absence.starts_on)}`
+                                  : `du ${frenchDay(absence.starts_on)} au ${frenchDay(absence.ends_on)}`}
+                              </td>
+                              <td className="r num">{absence.days}</td>
+                              <td>
+                                <span className="badge s-bad">Non justifiée</span>
+                              </td>
+                              <td />
+                            </tr>
+                          );
+                        }
+                        const { leave } = row;
                         const meta = LEAVE_STATUS_META[leave.status];
                         return (
                           <tr
