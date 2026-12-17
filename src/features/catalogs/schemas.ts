@@ -102,7 +102,7 @@ export const partFromForm = (v: PartValues): PartInput => ({
 });
 
 /** Champs de la ligne repris de la fiche : port de la ligne = port de la pièce × quantité. */
-export function partLinePatch(input: PartInput, quantity: number, partId: string) {
+export function partLinePatch(input: PartInput, quantity: number, partId: string | null) {
   const shipping = input.shipping_cost ?? null;
   return {
     description: input.designation,

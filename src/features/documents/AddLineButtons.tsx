@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CircleDot, Clock, Package, Plus, Type, Wrench } from 'lucide-react';
@@ -14,7 +14,17 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { saveCatalogPart, type Part } from '@/features/catalogs/api';
+import {
+  fetchPart,
+  savePartSalePrice,
+  type Part,
+  type PartFigures,
+  type PartReference,
+} from '@/features/catalogs/api';
+import { Checkbox } from '@/components/ui/checkbox';
+import { PartHistory, type PriceChoice } from '@/features/catalogs/PartHistory';
+import { refKey } from '@/features/catalogs/part-groups';
+import { marginPercent, saleFromMargin } from '@/lib/margin';
 import { PartFields } from '@/features/catalogs/PartFields';
 import {
   partFromForm,
@@ -38,7 +48,7 @@ import {
 } from './lines';
 import { PartSuggestions } from '@/features/catalogs/PartSuggestions';
 import { useQueryClient } from '@tanstack/react-query';
-import { partsKey } from '@/features/catalogs/hooks';
+import { partsKey, usePart, usePartFigures, usePartReferences } from '@/features/catalogs/hooks';
 import { TirePickDialog } from '@/features/tires/TirePickDialog';
 
 type Dialogs = 'labor' | 'package' | 'part' | 'tires' | null;
@@ -228,34 +238,130 @@ function PackageDialog({
  * Pièce saisie directement : propositions de la base pendant la frappe (désignation ou
  * référence), puis enregistrement dans la base avant l'ajout de la ligne.
  */
-function PartDialog({ onAdd, onClose }: { onAdd: (line: NewLine) => Promise<unknown>; onClose: () => void }) {
+/** Pièce de la base dont une référence (constructeur ou de marque) est exactement celle saisie. */
+function matchReference(references: PartReference[], text: string) {
+  const key = refKey(text);
+  if (key.length < 3 || !/[0-9]/.test(key)) return { usable: false, reference: null } as const;
+  const found = references.filter((reference) => reference.ref_key === key);
+  const parts = new Set(found.map((reference) => reference.part_id));
+  return { usable: true, reference: parts.size === 1 ? (found[0] ?? null) : null } as const;
+}
+
+function PartDialog({
+  onAdd,
+  onClose,
+  documentLabel,
+}: {
+  onAdd: (line: NewLine) => Promise<unknown>;
+  onClose: () => void;
+  documentLabel?: 'devis' | 'facture' | undefined;
+}) {
   const form = useForm<PartLineValues>({
     resolver: zodResolver(partLineSchema),
     defaultValues: { ...partToForm(null), quantity: '1' },
   });
   const [picked, setPicked] = useState<Part | null>(null);
+  const [reference, setReference] = useState('');
+  const [choice, setChoice] = useState<PriceChoice | null>(null);
+  const [keepSale, setKeepSale] = useState(false);
   const designation = useWatch({ control: form.control, name: 'designation' });
   const quantity = useWatch({ control: form.control, name: 'quantity' });
+  const saleText = useWatch({ control: form.control, name: 'sale_price' });
   const [saving, setSaving] = useState(false);
   const queryClient = useQueryClient();
+  const references = usePartReferences();
+  const figuresList = usePartFigures();
+
+  // Référence saisie : pièce connue (une seule) ou jamais achetée
+  const match = useMemo(() => matchReference(references.data ?? [], reference), [references.data, reference]);
+  const matched = usePart(match.reference?.part_id ?? null);
+  const piece = picked ?? (match.reference ? (matched.data ?? null) : null);
+  const pieceRefs = (references.data ?? []).filter((item) => item.part_id === piece?.id);
+  const figures = figuresList.data?.find((row) => row.part_id === piece?.id);
+  const unknown = !picked && match.usable && !match.reference && references.isSuccess;
+
+  /** Prix d'achat repris d'un achat (dernier ou plus bas) : la marge donne la vente. */
+  const choose = (next: PriceChoice, from: Part | null = piece, rows: PartFigures | undefined = figures) => {
+    if (!rows) return;
+    const price = next === 'last' ? rows.last_price : rows.lowest_price;
+    if (price === null) return;
+    setChoice(next);
+    const current = marginPercent(
+      decimalValue(form.getValues('purchase_price')),
+      decimalValue(form.getValues('sale_price')),
+    );
+    const margin =
+      from?.margin_kind === 'percent' && from.margin_value !== null ? from.margin_value : current;
+    const supplier = next === 'last' ? rows.last_supplier_name : rows.lowest_supplier_name;
+    const brand = next === 'last' ? rows.last_brand : rows.lowest_brand;
+    const ref = next === 'last' ? rows.last_ref : rows.lowest_ref;
+    const set = (
+      name: 'purchase_price' | 'supplier_name' | 'brand' | 'manufacturer_ref' | 'sale_price',
+      value: string,
+    ) => form.setValue(name, value, { shouldDirty: true, shouldValidate: true });
+    set('purchase_price', decimalText(price));
+    if (supplier) set('supplier_name', supplier);
+    if (ref) {
+      set('manufacturer_ref', ref);
+      set('brand', brand ?? '');
+    }
+    const sale = saleFromMargin(price, margin);
+    if (sale !== null) set('sale_price', decimalText(sale));
+  };
+
+  /** Pièce reprise de la base : ses informations, puis le dernier achat. */
+  const fill = (part: Part, typed: PartReference | null) => {
+    form.reset({ ...partToForm(part), quantity: form.getValues('quantity') });
+    if (typed?.kind === 'oem') form.setValue('oem_ref', typed.ref);
+    if (typed?.kind === 'brand') {
+      form.setValue('manufacturer_ref', typed.ref);
+      form.setValue('brand', typed.brand ?? '');
+    }
+    setChoice(null);
+    setKeepSale(false);
+    const rows = figuresList.data?.find((row) => row.part_id === part.id);
+    if (rows?.last_price !== null && rows?.last_price !== undefined) choose('last', part, rows);
+  };
+
+  const latest = useRef('');
+  /** Référence saisie : pièce connue chargée puis reprise (si la saisie n'a pas changé entre-temps). */
+  const typeReference = (text: string) => {
+    setReference(text);
+    setPicked(null);
+    setChoice(null);
+    const found = matchReference(references.data ?? [], text).reference;
+    if (!found) return;
+    void queryClient
+      .fetchQuery({ queryKey: [...partsKey, 'part', found.part_id], queryFn: () => fetchPart(found.part_id) })
+      .then((part) => {
+        if (part && latest.current === text) fill(part, found);
+      });
+  };
 
   const pick = (part: Part) => {
     setPicked(part);
-    form.reset({ ...partToForm(part), quantity: form.getValues('quantity') });
+    fill(part, null);
   };
+
+  const sale = decimalValue(saleText ?? '');
+  const offerSale = piece !== null && sale !== null && sale !== piece.sale_price;
 
   const submit = form.handleSubmit(async (values) => {
     // Prix de vente facultatif, comme sur l'OR : il se complète ensuite sur la ligne
     const input = partFromForm(values);
+    // Référence jamais achetée : gardée sur la ligne, la pièce sera créée quand elle sera posée sur un OR
+    if (unknown && !input.manufacturer_ref && !input.oem_ref) input.manufacturer_ref = reference.trim();
     const quantity = decimalValue(values.quantity) ?? 1;
     setSaving(true);
     try {
-      // Mêmes désignation, références, marque et fournisseur : prix mis à jour ; sinon nouvelle pièce
-      const partId = await saveCatalogPart(input);
-      await queryClient.invalidateQueries({ queryKey: partsKey });
-      await onAdd({ line_type: 'part', ...partLinePatch(input, quantity, partId) });
+      // Un devis n'est jamais un achat : la pièce n'est ni créée ni modifiée, sauf son prix de vente (case)
+      if (piece && keepSale && offerSale) {
+        await savePartSalePrice(piece.id, input.sale_price ?? null, input.purchase_price ?? null);
+        await queryClient.invalidateQueries({ queryKey: partsKey });
+      }
+      await onAdd({ line_type: 'part', ...partLinePatch(input, quantity, piece?.id ?? null) });
     } catch (error) {
-      toast.error(errorMessage(error, 'Pièce non enregistrée'));
+      toast.error(errorMessage(error, 'Pièce non ajoutée'));
     } finally {
       setSaving(false);
     }
@@ -267,12 +373,39 @@ function PartDialog({ onAdd, onClose }: { onAdd: (line: NewLine) => Promise<unkn
         <DialogHeader>
           <DialogTitle>Ajouter une pièce</DialogTitle>
           <DialogDescription>
-            Choisis une pièce de la base pour repartir de ses informations. Une autre référence, marque ou un
-            autre fournisseur crée une nouvelle pièce, sous la même référence constructeur : l’ancienne ne
-            change pas. Si seul le prix change, il est mis à jour.
+            Tape n’importe quelle référence, constructeur ou de marque : si la pièce est connue, son
+            historique s’affiche avec ses deux prix d’achat.
           </DialogDescription>
         </DialogHeader>
         <form id="part-line-form" noValidate className="space-y-4" onSubmit={submit}>
+          <FormField
+            id="part-line-reference"
+            label="Référence"
+            autoComplete="off"
+            className="num"
+            placeholder="Réf. constructeur ou de marque"
+            value={reference}
+            onChange={(event) => {
+              latest.current = event.target.value;
+              typeReference(event.target.value);
+            }}
+          />
+          {piece && (
+            <PartHistory
+              partId={piece.id}
+              designation={piece.designation}
+              references={pieceRefs}
+              figures={figures}
+              choice={choice}
+              onChoose={(next) => choose(next)}
+            />
+          )}
+          {unknown && (
+            <p className="card p-3 text-[13px]" role="status">
+              « {reference.trim()} » : aucun achat. Saisis le prix à la main ; la pièce sera créée quand elle
+              sera posée sur un OR, avec la marque et la référence indiquées.
+            </p>
+          )}
           <PartFields
             form={form as unknown as UseFormReturn<PartValues>}
             idPrefix="part-line"
@@ -287,7 +420,7 @@ function PartDialog({ onAdd, onClose }: { onAdd: (line: NewLine) => Promise<unkn
                   error={form.formState.errors.designation?.message}
                   {...form.register('designation')}
                 />
-                {picked ? (
+                {piece ? (
                   <p className="hint flex flex-wrap items-center gap-2">
                     Repris de la base : modifie ce qu’il faut avant d’ajouter.
                     <button
@@ -295,6 +428,9 @@ function PartDialog({ onAdd, onClose }: { onAdd: (line: NewLine) => Promise<unkn
                       className="link"
                       onClick={() => {
                         setPicked(null);
+                        setReference('');
+                        latest.current = '';
+                        setChoice(null);
                         form.reset({ ...partToForm(null), quantity: form.getValues('quantity') });
                       }}
                     >
@@ -315,13 +451,29 @@ function PartDialog({ onAdd, onClose }: { onAdd: (line: NewLine) => Promise<unkn
             error={form.formState.errors.quantity?.message}
             {...form.register('quantity')}
           />
+          {piece && offerSale && (
+            <label className="row items-center gap-2 text-[13px]">
+              <Checkbox checked={keepSale} onCheckedChange={(checked) => setKeepSale(checked === true)} />
+              Enregistrer {formatEuro(sale)} comme prix de vente de la pièce (
+              {piece.sale_price === null
+                ? 'aucun aujourd’hui'
+                : `aujourd’hui ${formatEuro(piece.sale_price)}`}
+              )
+            </label>
+          )}
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Annuler
           </Button>
           <Button type="submit" form="part-line-form" disabled={saving}>
-            {saving ? 'Enregistrement…' : 'Ajouter la pièce'}
+            {saving
+              ? 'Enregistrement…'
+              : documentLabel === 'devis'
+                ? 'Ajouter au devis'
+                : documentLabel === 'facture'
+                  ? 'Ajouter à la facture'
+                  : 'Ajouter la pièce'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -432,6 +584,7 @@ export function AddLineButtons({
       )}
       {open === 'part' && (
         <PartDialog
+          documentLabel={tires?.documentLabel}
           onClose={() => setOpen(null)}
           // Fenêtre fermée une fois la ligne enregistrée (l'erreur est signalée par le document)
           onAdd={(line) => onAdd(line).then(() => setOpen(null))}
