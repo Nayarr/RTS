@@ -6,6 +6,7 @@ import {
   MAX_FILE_BYTES,
   pickReadable,
   readableKind,
+  readSummaries,
   trustedDownload,
   withSummaries,
 } from './attachments.ts';
@@ -56,6 +57,7 @@ Deno.test('pièces jointes : logos insérés, fichiers trop lourds et au-delà d
     content_type: 'image/png',
     content_disposition: 'inline',
     content_id: 'img001',
+    size: 20_000,
   });
   const heavy = file({ filename: 'gros.pdf', size: MAX_FILE_BYTES + 1 });
   const empty = file({ filename: 'vide.pdf', size: 0 });
@@ -65,6 +67,10 @@ Deno.test('pièces jointes : logos insérés, fichiers trop lourds et au-delà d
     pickReadable([logo, heavy, empty, archive, ...pdfs]).map((picked) => picked.filename),
     ['1.pdf', '2.pdf', '3.pdf', '4.pdf', '5.pdf'],
   );
+  // iPhone : photo et PDF envoyés « inline » avec un Content-ID, lus quand même
+  const inline = { content_disposition: 'inline', content_id: 'x' };
+  const photo = file({ ...inline, filename: 'IMG_1.jpeg', content_type: 'image/jpeg', size: 2_000_000 });
+  assertEquals(pickReadable([logo, photo, file(inline)]).length, 2);
   // 10 Mo en tout au plus
   const big = (filename: string) => file({ filename, size: 4 * 1024 * 1024 });
   assertEquals(pickReadable([big('a.pdf'), big('b.pdf'), big('c.pdf')]).length, 2);
@@ -89,6 +95,8 @@ Deno.test('pièces jointes : liste de Resend lue, lien de téléchargement seule
 
   const api = 'https://api.resend.com';
   assert(trustedDownload('https://inbound-cdn.resend.com/e/attachments/a1?signature=s', api));
+  assert(trustedDownload('https://cdn.resend.app/e/attachments/a1?signature=s', api));
+  assertFalse(trustedDownload('https://autre.resend.app/e', api));
   assertFalse(trustedDownload('http://inbound-cdn.resend.com/e', api));
   assertFalse(trustedDownload('https://resend.com.pirate.fr/e', api));
   assertFalse(trustedDownload('https://169.254.169.254/latest', api));
@@ -123,6 +131,12 @@ Deno.test('pièces jointes : résumé du tri rangé sur le bon fichier, les autr
       { filename: 'logo.png', content_type: 'image/png' },
     ],
   );
+});
+
+Deno.test('pièces jointes : résumé inventé pour une pièce non lue écarté', () => {
+  const summaries = [{ fichier: 'lue.pdf ', resume: 'a' }, { fichier: 'non-lue.pdf', resume: 'b' }];
+  assertEquals(readSummaries(summaries, [{ filename: 'Lue.pdf' }]), [summaries[0]]);
+  assertEquals(readSummaries(summaries, []), []);
 });
 
 Deno.test('tri : pièces lues signalées, résumées sans tiret cadratin, consignes sur leur contenu', () => {

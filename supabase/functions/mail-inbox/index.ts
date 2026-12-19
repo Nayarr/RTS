@@ -32,6 +32,7 @@ import {
   pickReadable,
   readableKind,
   type ReadFile,
+  readSummaries,
   trustedDownload,
   withSummaries,
 } from './attachments.ts';
@@ -132,13 +133,23 @@ async function readAttachments(providerId: string): Promise<ReadFile[]> {
       return [];
     }
     const list = attachmentListSchema.safeParse(await response.json().catch(() => null));
-    if (!list.success) return [];
+    if (!list.success) {
+      console.error('mail-inbox pièces jointes : liste de Resend illisible');
+      return [];
+    }
     const files = await Promise.all(
       pickReadable(list.data.data).map(async (file): Promise<ReadFile | null> => {
         const kind = readableKind(file);
-        if (!kind || !trustedDownload(file.download_url, resendUrl)) return null;
+        if (!kind) return null;
+        if (!trustedDownload(file.download_url, resendUrl)) {
+          console.error('mail-inbox pièce jointe : hôte refusé', new URL(file.download_url).host);
+          return null;
+        }
         const download = await fetch(file.download_url, { signal: AbortSignal.timeout(20_000) });
-        if (!download.ok) return null;
+        if (!download.ok) {
+          console.error('mail-inbox pièce jointe : téléchargement', download.status);
+          return null;
+        }
         const bytes = new Uint8Array(await download.arrayBuffer());
         if (!bytes.byteLength || bytes.byteLength > MAX_FILE_BYTES) return null;
         const filename = file.filename ?? 'fichier';
@@ -193,8 +204,10 @@ async function triage(admin: SupabaseClient, mail: PendingMail): Promise<Triage 
     });
   try {
     let response: Anthropic.Message;
+    let read: readonly ReadFile[] = [];
     try {
       response = await ask(files);
+      read = files;
     } catch (err) {
       // Fichier refusé par l'API (PDF chiffré ou abîmé, image illisible) : tri sur le texte seul
       if (!(err instanceof Anthropic.BadRequestError) || !files.length) throw err;
@@ -208,11 +221,12 @@ async function triage(admin: SupabaseClient, mail: PendingMail): Promise<Triage 
       return null;
     }
     const { actions, pieces_jointes, ...result } = parsed;
+    const summaries = readSummaries(pieces_jointes, read);
     const { error } = await admin
       .from('inbox_emails')
       .update({
         ...result,
-        ...(pieces_jointes.length ? { attachments: withSummaries(mail.attachments, pieces_jointes) } : {}),
+        ...(summaries.length ? { attachments: withSummaries(mail.attachments, summaries) } : {}),
         triage_status: 'done',
         input_tokens: response.usage.input_tokens,
         output_tokens: response.usage.output_tokens,
