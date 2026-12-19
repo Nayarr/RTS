@@ -1,4 +1,5 @@
 import type { InvoiceOverview } from '@/features/invoices/api';
+import { groupReceipts, type ClientReceipt } from '@/features/invoices/receipts';
 import type { RepairOrderOverview } from '@/features/repair-orders/api';
 import { fetchAllRows } from '@/lib/all-rows';
 import { supabase } from '@/lib/supabase';
@@ -27,7 +28,15 @@ export type VehicleOverview = Omit<VehicleRow, VehicleGuaranteed> & {
 
 export type ClientInvoice = Pick<
   InvoiceOverview,
-  'id' | 'number' | 'status' | 'issued_at' | 'total_ttc' | 'balance_due' | 'payment_status' | 'vehicle_label'
+  | 'id'
+  | 'number'
+  | 'status'
+  | 'issued_at'
+  | 'due_date'
+  | 'total_ttc'
+  | 'balance_due'
+  | 'payment_status'
+  | 'vehicle_label'
 >;
 export type ClientQuote = Pick<
   Tables<'v_quotes_overview'>,
@@ -56,6 +65,8 @@ export interface ClientDetail {
   orders: RepairOrderOverview[];
   invoices: ClientInvoice[];
   quotes: ClientQuote[];
+  /** Règlements reçus, le plus récent d'abord (un virement peut régler plusieurs factures). */
+  receipts: ClientReceipt[];
   /** Véhicules cédés à un autre client (dernier transfert de chacun). */
   transferred: TransferredVehicle[];
 }
@@ -69,7 +80,7 @@ export interface TransferredVehicle {
 
 /** Fiche client : coordonnées, véhicules, OR, factures et devis. */
 export async function fetchClient(id: string): Promise<ClientDetail | null> {
-  const [client, vehicles, orders, invoices, quotes, transferred] = await Promise.all([
+  const [client, vehicles, orders, invoices, quotes, transferred, payments] = await Promise.all([
     supabase.from('v_clients_overview').select('*').eq('id', id).maybeSingle(),
     supabase.from('v_vehicles_overview').select('*').eq('client_id', id).order('plate'),
     supabase
@@ -79,7 +90,9 @@ export async function fetchClient(id: string): Promise<ClientDetail | null> {
       .order('created_at', { ascending: false }),
     supabase
       .from('v_invoices_overview')
-      .select('id, number, status, issued_at, total_ttc, balance_due, payment_status, vehicle_label')
+      .select(
+        'id, number, status, issued_at, due_date, total_ttc, balance_due, payment_status, vehicle_label',
+      )
       .eq('client_id', id)
       .order('created_at', { ascending: false }),
     supabase
@@ -92,6 +105,17 @@ export async function fetchClient(id: string): Promise<ClientDetail | null> {
       .select('id, changed_at, to_client_name, vehicle:vehicles(id, plate)')
       .eq('from_client_id', id)
       .order('changed_at', { ascending: false }),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('payments')
+        .select(
+          'id, amount_ttc, method, paid_on, note, created_at, receipt_id, reverses_payment_id, invoice:invoices!inner(id, number)',
+        )
+        .eq('invoice.client_id', id)
+        .order('created_at')
+        .order('id')
+        .range(from, to),
+    ),
   ]);
   for (const result of [client, vehicles, orders, invoices, quotes, transferred]) {
     if (result.error) throw result.error;
@@ -103,6 +127,7 @@ export async function fetchClient(id: string): Promise<ClientDetail | null> {
     orders: (orders.data ?? []) as RepairOrderOverview[],
     invoices: (invoices.data ?? []) as ClientInvoice[],
     quotes: quotes.data ?? [],
+    receipts: groupReceipts(payments),
     // Dernier transfert de chaque véhicule, s'il n'est pas revenu au client depuis
     transferred: (transferred.data ?? []).filter(
       (change, index, all) =>

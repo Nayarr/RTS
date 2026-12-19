@@ -12,6 +12,7 @@ import {
   TrendingUp,
   TriangleAlert,
   Truck,
+  Wallet,
   Wrench,
 } from 'lucide-react';
 import { initials } from '@/app/nav';
@@ -27,10 +28,13 @@ import { ClientFormalNoticesCard } from '@/features/invoices/ClientFormalNotices
 import { GroupedInvoiceDialog } from '@/features/invoices/GroupedInvoiceDialog';
 import { ClientLicensesCard } from '@/features/rentals/ClientLicensesCard';
 import { ClientPortalButtons } from './ClientPortalButtons';
+import { ClientReceiptsCard } from './ClientReceiptsCard';
 import { ClientVatCard } from './ClientVatCard';
 import { CompanyIdFields } from './CompanyIdFields';
 import { ArchiveButton, ArchivedBanner } from './ArchiveControls';
 import { InvoiceStatusBadge } from '@/features/invoices/PaymentStatusBadge';
+import { ReceiptDialog } from '@/features/invoices/ReceiptDialog';
+import { payableInvoices } from '@/features/invoices/receipts';
 import { QuoteStatusBadge } from '@/features/quotes/QuoteStatusBadge';
 import { AppointmentDialog } from '@/features/planning/AppointmentDialog';
 import { formatDate, VEHICLE_TYPES } from '@/features/repair-orders/constants';
@@ -65,7 +69,7 @@ export function ClientPage() {
 }
 
 function ClientView({ detail }: { detail: ClientDetail }) {
-  const { client, vehicles, orders, invoices, quotes, transferred } = detail;
+  const { client, vehicles, orders, invoices, quotes, receipts, transferred } = detail;
   const { data: profile } = useProfile();
   const isDirection = profile?.role === 'direction';
   // Comptable : fiche en lecture seule (ni modification, ni envoi, ni rendez-vous, ni OR)
@@ -75,6 +79,9 @@ function ClientView({ detail }: { detail: ClientDetail }) {
   const [grouping, setGrouping] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [booking, setBooking] = useState(false);
+  const [collecting, setCollecting] = useState(false);
+  const payable = payableInvoices(invoices);
+  const canCollect = canEdit && payable.length > 0;
   const billable = orders.filter((order) => BILLABLE.includes(order.status));
 
   const form = useForm<ClientValues>({
@@ -175,7 +182,7 @@ function ClientView({ detail }: { detail: ClientDetail }) {
           </li>
         ))}
         <li
-          className="card kpi"
+          className="card kpi relative"
           role="status"
           style={
             client.balance_due > 0
@@ -195,6 +202,16 @@ function ClientView({ detail }: { detail: ClientDetail }) {
               {overdue > 0 && ` · ${overdue} facture${overdue > 1 ? 's' : ''} en retard`}
             </span>
           </div>
+          {canCollect && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="absolute top-4 right-4"
+              onClick={() => setCollecting(true)}
+            >
+              <Wallet /> Encaisser
+            </Button>
+          )}
         </li>
       </ul>
 
@@ -647,6 +664,11 @@ function ClientView({ detail }: { detail: ClientDetail }) {
             </ul>
           )}
         </section>
+        <ClientReceiptsCard
+          receipts={receipts}
+          canCancel={isDirection}
+          onCollect={canCollect ? () => setCollecting(true) : undefined}
+        />
         <ClientFormalNoticesCard clientId={client.id} canSend={canEdit} />
       </div>
 
@@ -663,6 +685,15 @@ function ClientView({ detail }: { detail: ClientDetail }) {
           remove.mutate(client.id, { onSuccess: () => void navigate('/clients', { replace: true }) })
         }
       />
+      {collecting && (
+        <ReceiptDialog
+          clientId={client.id}
+          clientName={client.name}
+          invoices={payable}
+          defaultMethod={client.direct_debit_day ? 'direct_debit' : 'bank_transfer'}
+          onClose={() => setCollecting(false)}
+        />
+      )}
       {booking && (
         <AppointmentDialog
           appointment={null}

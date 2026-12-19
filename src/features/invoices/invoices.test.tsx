@@ -179,6 +179,7 @@ function setupInvoice(detail: Partial<InvoiceDetail> = {}, role: 'direction' | '
       }),
     ],
     payments: [],
+    receiptParts: {},
     paymentEvents: [],
     creditNotes: [],
     dueDateChanges: [],
@@ -478,6 +479,7 @@ describe('facture émise', () => {
           note: null,
           recorded_by: 'u1',
           created_at: '2026-10-01T12:32:00Z',
+          receipt_id: null,
           reverses_payment_id: null,
           cancel_reason: null,
           recorder: { full_name: 'Réception' },
@@ -491,6 +493,7 @@ describe('facture émise', () => {
           note: null,
           recorded_by: null,
           created_at: '2026-10-02T08:05:00Z',
+          receipt_id: null,
           reverses_payment_id: null,
           cancel_reason: null,
           recorder: null,
@@ -524,6 +527,7 @@ describe('facture émise', () => {
       note: null,
       recorded_by: 'u1',
       created_at: '2026-10-01T12:32:00Z',
+      receipt_id: null,
       reverses_payment_id: null,
       cancel_reason: null,
       recorder: { full_name: 'Réception' },
@@ -543,6 +547,26 @@ describe('facture émise', () => {
     const partlyPaid = { invoice: issued({ balance_due: 670, paid_ttc: 50, payment_status: 'partial' }) };
     const cancelButton = { name: /^Annuler le paiement de 50,00\s€ \(Carte bancaire\) du 01\/10\/2026$/ };
     const dialogName = 'Annuler ce paiement ?';
+
+    it('part d’un virement : la facture le dit, et tout le règlement est annulé', async () => {
+      vi.mocked(cancelPayment).mockClear().mockResolvedValue();
+      setupInvoice({
+        ...partlyPaid,
+        payments: [{ ...payment, receipt_id: 'r1' }],
+        receiptParts: {
+          r1: [
+            { invoiceId: 'i1', number: 'F00001', amount: 50 },
+            { invoiceId: 'i2', number: 'F00002', amount: 30 },
+          ],
+        },
+      });
+      const list = await screen.findByRole('list', { name: 'Paiements' });
+      expect(list).toHaveTextContent(/Part d’un règlement de 80,00\s€, avec F00002/);
+      await userEvent.click(within(list).getByRole('button', { name: /Annuler le paiement/ }));
+      const dialog = screen.getByRole('dialog', { name: /Annuler le règlement de 80,00\s€ \?/ });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler le règlement' }));
+      await waitFor(() => expect(cancelPayment).toHaveBeenCalledWith('p1', null));
+    });
 
     it('confirmation avec montant, mode, date et annulation à venir ; « Garder » ne fait rien', async () => {
       vi.mocked(cancelPayment).mockClear();

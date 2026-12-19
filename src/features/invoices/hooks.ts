@@ -72,6 +72,8 @@ export function useInvoiceMutation<TArgs, TData = unknown>(
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: invoicesKey }),
         queryClient.invalidateQueries({ queryKey: repairOrdersKey }),
+        // Fiche client : impayés, factures et règlements reçus
+        queryClient.invalidateQueries({ queryKey: ['clients'] }),
       ]);
     },
     onError: (error) => {

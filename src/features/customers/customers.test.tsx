@@ -326,6 +326,7 @@ describe('clients et véhicules : écrans', () => {
     ],
     invoices: [],
     quotes: [],
+    receipts: [],
     transferred: [],
   };
 
@@ -638,6 +639,7 @@ describe('clients et véhicules : comptable en lecture seule', () => {
     orders: [order({ id: 'ro2', number: 'OR00002', status: 'work_done' })],
     invoices: [],
     quotes: [],
+    receipts: [],
     transferred: [],
   };
 
