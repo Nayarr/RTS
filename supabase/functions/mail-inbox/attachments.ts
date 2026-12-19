@@ -22,6 +22,8 @@ import {
 export const MAX_READ_FILES = 5;
 /** Taille au-delà de laquelle un fichier n'est pas lu (un PDF de quelques pages pèse bien moins). */
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+/** Image insérée dans le texte : lue à partir de cette taille (photo d'iPhone), sinon logo ou signature. */
+export const MIN_INLINE_PHOTO_BYTES = 100 * 1024;
 /** Taille cumulée des fichiers lus pour un mail. */
 export const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 
@@ -128,9 +130,16 @@ export function readableKind(file: Pick<ListedAttachment, 'filename' | 'content_
   return null;
 }
 
+/** Petite image insérée dans le texte : logo ou signature, sans intérêt pour le tri. */
+function isInlineLogo(file: ListedAttachment): boolean {
+  return (file.content_disposition ?? '').toLowerCase() === 'inline' && Boolean(file.content_id) &&
+    readableKind(file)?.kind === 'image' && (file.size ?? 0) < MIN_INLINE_PHOTO_BYTES;
+}
+
 /**
- * Pièces jointes à lire : PDF et photos, hors images insérées dans le texte (logo, signature),
- * de taille raisonnable, cinq au plus et 10 Mo en tout.
+ * Pièces jointes à lire : PDF et photos, hors petites images insérées dans le texte (logo,
+ * signature ; l'iPhone envoie aussi ses photos et ses PDF « inline » : ceux-là sont lus), de taille
+ * raisonnable, cinq au plus et 10 Mo en tout.
  */
 export function pickReadable(files: readonly ListedAttachment[]): ListedAttachment[] {
   const picked: ListedAttachment[] = [];
@@ -138,7 +147,7 @@ export function pickReadable(files: readonly ListedAttachment[]): ListedAttachme
   for (const file of files) {
     if (picked.length >= MAX_READ_FILES) break;
     if (!readableKind(file)) continue;
-    if ((file.content_disposition ?? '').toLowerCase() === 'inline' && file.content_id) continue;
+    if (isInlineLogo(file)) continue;
     const size = file.size ?? 0;
     if (size <= 0 || size > MAX_FILE_BYTES || total + size > MAX_TOTAL_BYTES) continue;
     picked.push(file);
@@ -204,6 +213,15 @@ export function contentBlock(file: ReadFile) {
     };
 }
 
+/** Résumés des seules pièces vraiment lues : le tri en invente parfois d'après le nom du fichier. */
+export function readSummaries<T extends { fichier: string }>(
+  summaries: readonly T[],
+  read: readonly { filename: string }[],
+): T[] {
+  const names = new Set(read.map((file) => file.filename.trim().toLowerCase()));
+  return summaries.filter((item) => names.has(item.fichier.trim().toLowerCase()));
+}
+
 /**
  * Résumés et détails rendus par le tri, rangés sur les pièces jointes gardées avec le mail (par nom
  * de fichier ; un fichier non lu garde seulement son nom et son type).
@@ -222,8 +240,8 @@ export function withSummaries<T extends { filename?: string | null }>(
 }
 
 /**
- * Lien de téléchargement accepté : en https chez Resend (lien signé de son CDN), ou chez l'API
- * réglée par RESEND_API_URL (serveur de test). Rien d'autre n'est appelé avec un lien reçu.
+ * Lien de téléchargement accepté : en https chez Resend (lien signé de son CDN, cdn.resend.app), ou
+ * chez l'API réglée par RESEND_API_URL (serveur de test). Rien d'autre n'est appelé avec un lien reçu.
  */
 export function trustedDownload(url: string, apiUrl: string): boolean {
   let target: URL;
@@ -235,5 +253,6 @@ export function trustedDownload(url: string, apiUrl: string): boolean {
   const api = new URL(apiUrl);
   if (target.host === api.host && target.protocol === api.protocol) return true;
   return target.protocol === 'https:' &&
-    (target.hostname === 'resend.com' || target.hostname.endsWith('.resend.com'));
+    (target.hostname === 'cdn.resend.app' || target.hostname === 'resend.com' ||
+      target.hostname.endsWith('.resend.com'));
 }
