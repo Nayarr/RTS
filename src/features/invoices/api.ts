@@ -2,6 +2,7 @@ import { billingCopies, emailContacts } from '@/features/documents/client-contac
 import { accountChoice, type AccountChoice } from '@/lib/account-type';
 import { fetchAllRows } from '@/lib/all-rows';
 import { supabase } from '@/lib/supabase';
+import type { ReceiptPart } from './receipts';
 import type { Enums, Tables, TablesInsert, TablesUpdate } from '@/types/database';
 
 export type PaymentMethod = Enums<'payment_method'>;
@@ -54,6 +55,8 @@ export interface InvoiceDetail {
   invoice: InvoiceOverview;
   lines: InvoiceLine[];
   payments: Payment[];
+  /** Règlements répartis sur plusieurs factures : toutes leurs parts, par règlement. */
+  receiptParts: Record<string, ReceiptPart[]>;
   /** Paiements saisis, annulés ou supprimés, du plus ancien au plus récent. */
   paymentEvents: PaymentEvent[];
   creditNotes: CreditNote[];
@@ -101,6 +104,31 @@ export async function fetchRepairOrderInvoices(repairOrderId: string): Promise<I
   return data as InvoiceOverview[];
 }
 
+/** Toutes les parts des règlements dont viennent ces paiements (virement qui a réglé plusieurs factures). */
+async function fetchReceiptParts(payments: Pick<Payment, 'receipt_id'>[]) {
+  const parts: Record<string, ReceiptPart[]> = {};
+  const ids = [...new Set(payments.flatMap((payment) => payment.receipt_id ?? []))];
+  if (ids.length === 0) return parts;
+  const { data, error } = await supabase
+    .from('payments')
+    .select('receipt_id, amount_ttc, invoice:invoices!inner(id, number)')
+    .in('receipt_id', ids)
+    .is('reverses_payment_id', null);
+  if (error) throw error;
+  for (const { receipt_id, amount_ttc, invoice } of data) {
+    if (!receipt_id) continue;
+    (parts[receipt_id] ??= []).push({
+      invoiceId: invoice.id,
+      number: invoice.number ?? '',
+      amount: amount_ttc,
+    });
+  }
+  for (const list of Object.values(parts)) {
+    list.sort((a, b) => a.number.localeCompare(b.number, 'fr', { numeric: true }));
+  }
+  return parts;
+}
+
 export async function fetchInvoice(id: string): Promise<InvoiceDetail | null> {
   const [invoice, lines, payments, paymentEvents, creditNotes, dueDates, reminders] = await Promise.all([
     supabase.from('v_invoices_overview').select('*').eq('id', id).maybeSingle(),
@@ -130,6 +158,7 @@ export async function fetchInvoice(id: string): Promise<InvoiceDetail | null> {
     if (result.error) throw result.error;
   if (!invoice.data) return null;
   const overview = invoice.data as InvoiceOverview;
+  const receiptParts = await fetchReceiptParts(payments.data ?? []);
 
   const [client, order] = await Promise.all([
     supabase
@@ -156,6 +185,7 @@ export async function fetchInvoice(id: string): Promise<InvoiceDetail | null> {
     invoice: overview,
     lines: lines.data ?? [],
     payments: payments.data ?? [],
+    receiptParts,
     paymentEvents: paymentEvents.data ?? [],
     creditNotes: creditNotes.data ?? [],
     dueDateChanges: dueDates.data ?? [],
@@ -326,9 +356,32 @@ export async function addPayment(invoiceId: string, input: PaymentInput) {
   if (error) throw error;
 }
 
+/** Règlement reçu du client, réparti sur ses factures : tout est enregistré, ou rien. */
+export async function recordClientReceipt(
+  clientId: string,
+  input: {
+    amount: number;
+    method: PaymentMethod;
+    paid_on: string;
+    note: string | null;
+    parts: { invoice_id: string; amount: number }[];
+  },
+) {
+  const { error } = await supabase.rpc('record_client_receipt', {
+    p_client_id: clientId,
+    p_amount: input.amount,
+    p_method: input.method,
+    p_parts: input.parts,
+    p_paid_on: input.paid_on,
+    ...(input.note && { p_note: input.note }),
+  });
+  if (error) throw error;
+}
+
 /**
  * Annule un paiement (direction seule) : écriture inverse datée du jour, le paiement d'origine reste
  * (inaltérabilité exigée par la loi anti-fraude à la TVA). Le solde se recalcule.
+ * Part d'un règlement réparti sur plusieurs factures : la base annule toutes ses parts.
  */
 export async function cancelPayment(paymentId: string, reason: string | null) {
   const { error } = await supabase.rpc('cancel_payment', {

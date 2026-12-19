@@ -38,7 +38,6 @@ import {
   addPayment,
   deleteInvoiceDraft,
   deleteInvoiceLine,
-  cancelPayment,
   issueInvoice,
   rebuildInvoiceDraft,
   setInvoiceAutoReminders,
@@ -56,6 +55,7 @@ import {
 } from './api';
 import { ClientBillingCard } from './ClientBillingCard';
 import { InvoiceClientMessagesCard } from './InvoiceClientMessagesCard';
+import { CancelPaymentDialog } from './CancelPaymentDialog';
 import { CreditNoteDialog, DueDateDialog, IssueDialog, PaymentDialog } from './dialogs';
 import {
   ACCOUNT_TYPES,
@@ -72,6 +72,7 @@ import {
 import { useBadgedSeconds, useInvoice, useInvoiceMutation, useInvoicePdf } from './hooks';
 import { unbilledTimeWarning } from './unbilled-time';
 import { InvoiceStatusBadge, OutOfStatsBadge } from './PaymentStatusBadge';
+import { receiptAmount } from './receipts';
 import { ShareInvoiceButtons } from './ShareInvoiceButtons';
 import { InvoiceEmployeesCard } from './InvoiceEmployeesCard';
 import { InvoiceStatsCard } from './InvoiceStatsCard';
@@ -230,23 +231,12 @@ function IssuedPanel({
   const { data: profile } = useProfile();
   const canSettle = profile?.role !== 'accountant';
   const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null);
-  const [cancelReason, setCancelReason] = useState('');
-  const askCancel = (payment: Payment | null) => {
-    setCancelReason('');
-    setPaymentToCancel(payment);
-  };
-  const cancel = useInvoiceMutation(async (payment: Payment) => {
-    try {
-      await cancelPayment(payment.id, cancelReason.trim() || null);
-    } finally {
-      // Fermée dès la réponse de la base, sans attendre le rechargement de la facture
-      askCancel(null);
-    }
-  }, 'Paiement annulé');
   // « ?envoyer=1 » : facture qui vient d'être émise (travaux avant devis), envoyée au client tout de suite
   const [params, setParams] = useSearchParams();
   const autoSend = params.get('envoyer') === '1';
   const { invoice, payments, paymentEvents, creditNotes, dueDateChanges, accountType } = detail;
+  const partsOf = (payment: Payment) =>
+    (payment.receipt_id ? detail.receiptParts[payment.receipt_id] : undefined) ?? [];
   const balance = invoice.balance_due ?? 0;
   const credited = invoice.credited_ttc ?? 0;
   const paid = invoice.paid_ttc ?? 0;
@@ -354,6 +344,7 @@ function IssuedPanel({
               {payments.map((payment) => {
                 const reversal = payment.reverses_payment_id !== null;
                 const cancelled = cancelledIds.has(payment.id);
+                const parts = reversal ? [] : partsOf(payment);
                 return (
                   <li key={payment.id} className="row between gap-2 border-t py-2.5">
                     <span className="col min-w-0 gap-0">
@@ -365,6 +356,16 @@ function IssuedPanel({
                         {reversal ? 'Le' : 'Payé le'} {formatDate(payment.paid_on)}
                         {payment.note && ` · ${payment.note}`}
                       </span>
+                      {parts.length > 1 && (
+                        <span className="hint">
+                          Part d’un règlement de <b className="num">{formatEuro(receiptAmount(parts))}</b>,
+                          avec{' '}
+                          {parts
+                            .filter((part) => part.invoiceId !== invoice.id)
+                            .map((part) => part.number)
+                            .join(', ')}
+                        </span>
+                      )}
                       {payment.cancel_reason && <span className="hint">Motif : {payment.cancel_reason}</span>}
                       <span className="hint">
                         {recordedLabel(payment.created_at, payment.recorder?.full_name)}
@@ -380,7 +381,7 @@ function IssuedPanel({
                           type="button"
                           className="ibtn sm ghost text-destructive"
                           aria-label={`Annuler le paiement de ${formatEuro(payment.amount_ttc)} (${PAYMENT_METHODS[payment.method]}) du ${formatDate(payment.paid_on)}`}
-                          onClick={() => askCancel(payment)}
+                          onClick={() => setPaymentToCancel(payment)}
                         >
                           <Undo2 className="i s" />
                         </button>
@@ -456,41 +457,11 @@ function IssuedPanel({
         </section>
       )}
       {paymentToCancel && (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => !open && askCancel(null)}
-          title="Annuler ce paiement ?"
-          description={
-            <>
-              <b>
-                {formatEuro(paymentToCancel.amount_ttc)} · {PAYMENT_METHODS[paymentToCancel.method]} · payé le{' '}
-                {formatDate(paymentToCancel.paid_on)}
-              </b>
-              <br />
-              Une annulation de {formatEuro(-paymentToCancel.amount_ttc)} est enregistrée à la date du jour et
-              le reste dû augmente d’autant. Le paiement d’origine reste visible : la loi interdit d’effacer
-              un encaissement. En cas d’erreur, enregistre ensuite le bon paiement.
-            </>
-          }
-          confirmLabel="Annuler le paiement"
-          cancelLabel="Garder le paiement"
-          destructive
-          pending={cancel.isPending}
-          onConfirm={() => cancel.mutate(paymentToCancel)}
-        >
-          <div className="space-y-2">
-            <Label htmlFor="payment-cancel-reason">Motif (facultatif)</Label>
-            <textarea
-              id="payment-cancel-reason"
-              rows={2}
-              maxLength={500}
-              className="inp"
-              placeholder="Ex : erreur de montant, mauvais mode de règlement…"
-              value={cancelReason}
-              onChange={(event) => setCancelReason(event.target.value)}
-            />
-          </div>
-        </ConfirmDialog>
+        <CancelPaymentDialog
+          payment={paymentToCancel}
+          parts={partsOf(paymentToCancel)}
+          onClose={() => setPaymentToCancel(null)}
+        />
       )}
     </>
   );

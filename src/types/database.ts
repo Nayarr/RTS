@@ -4361,6 +4361,7 @@ export type Database = {
           method: Database['public']['Enums']['payment_method'];
           note: string | null;
           paid_on: string;
+          receipt_id: string | null;
           recorded_by: string | null;
           reverses_payment_id: string | null;
         };
@@ -4373,6 +4374,7 @@ export type Database = {
           method: Database['public']['Enums']['payment_method'];
           note?: string | null;
           paid_on?: string;
+          receipt_id?: string | null;
           recorded_by?: string | null;
           reverses_payment_id?: string | null;
         };
@@ -4385,6 +4387,7 @@ export type Database = {
           method?: Database['public']['Enums']['payment_method'];
           note?: string | null;
           paid_on?: string;
+          receipt_id?: string | null;
           recorded_by?: string | null;
           reverses_payment_id?: string | null;
         };
@@ -10546,6 +10549,17 @@ export type Database = {
           p_vehicle_id: string;
         };
         Returns: undefined;
+      };
+      record_client_receipt: {
+        Args: {
+          p_amount: number;
+          p_client_id: string;
+          p_method: Database['public']['Enums']['payment_method'];
+          p_note?: string;
+          p_paid_on?: string;
+          p_parts: Json;
+        };
+        Returns: string;
       };
       record_complementary_response: {
         Args: {
