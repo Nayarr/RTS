@@ -27,6 +27,10 @@ Une migration doit donc rester compatible quelques minutes avec la version préc
 une colonne puis s'en servir, pas renommer d'un coup). Les anciens assets restent 30 jours sur le
 serveur : un onglet ouvert sur l'ancienne version continue de fonctionner.
 
+Seules les Edge Functions modifiées depuis la dernière mise en production réussie sont envoyées
+(`.github/scripts/fonctions-modifiees.mjs`, imports partagés compris). Pour toutes les renvoyer :
+« Run workflow » en cochant « Renvoyer toutes les Edge Functions ».
+
 **Retour arrière** : relancer « Run workflow » sur le tag précédent remet l'ancien site et les
 anciennes fonctions. Une migration ne se défait pas : écrire une migration corrective, ou en
 dernier recours restaurer la sauvegarde de la nuit ([`sauvegarde.md`](sauvegarde.md)).
