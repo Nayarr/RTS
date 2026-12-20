@@ -10,6 +10,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      toutes_les_fonctions:
+        description: Renvoyer toutes les Edge Functions, même inchangées
+        type: boolean
+        default: false
 
 concurrency:
   group: production
@@ -17,6 +22,8 @@ concurrency:
 
 permissions:
   contents: read
+  # Retrouver la dernière mise en production réussie
+  actions: read
 
 jobs:
   deploiement:
@@ -29,6 +36,9 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
+        with:
+          # Historique complet : comparaison avec la dernière mise en production réussie
+          fetch-depth: 0
 
       - name: Installer Node.js
         uses: actions/setup-node@v4
@@ -90,15 +100,27 @@ jobs:
           supabase link --project-ref "$PROJECT_REF"
           supabase db push
 
-      # 2. Edge Functions : toutes, avec les réglages (verify_jwt) de supabase/config.toml.
+      # 2. Edge Functions : celles modifiées depuis la dernière mise en production réussie, pour
+      #    qu'une panne de Supabase sur une fonction inchangée ne bloque pas le site.
+      - name: Edge Functions modifiées
+        id: modifiees
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOUTES: ${{ inputs.toutes_les_fonctions }}
+        run: node .github/scripts/fonctions-modifiees.mjs
+
+      #    Envoi avec les réglages (verify_jwt) de supabase/config.toml.
       #    --use-api : paquet préparé par Supabase, qui n'y met que les modules importés. Avec
       #    Docker (présent sur le runner), le paquet de knowledge-ingest embarque pdfjs-dist en
       #    entier (32 Mo) et Supabase le refuse (413 request entity too large).
       - name: Edge Functions
+        if: steps.modifiees.outputs.fonctions != ''
         env:
+          FONCTIONS: ${{ steps.modifiees.outputs.fonctions }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-        run: supabase functions deploy --use-api --project-ref "$PROJECT_REF"
+        # $FONCTIONS sans guillemets : un argument par fonction
+        run: supabase functions deploy $FONCTIONS --use-api --project-ref "$PROJECT_REF"
 
       # 3. Build avec les valeurs publiques du projet de production.
       - name: Build de production
