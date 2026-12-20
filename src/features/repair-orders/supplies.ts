@@ -41,7 +41,6 @@ export const partLineSchema = z.object({
   shipping_cost: decimalField(),
   supplier_name: optionalText,
   brand: optionalText,
-  /** Référence véhicule : gardée sur la pièce de la base, pas sur la ligne de l'OR. */
   vehicle_ref: optionalText,
   manufacturer_ref: optionalText,
   oem_ref: optionalText,
@@ -58,7 +57,7 @@ export const partLineToForm = (line: RoLine | null, supplierName: string | null)
   shipping_cost: decimalText(line?.shipping_cost),
   supplier_name: supplierName ?? '',
   brand: line?.brand ?? '',
-  vehicle_ref: '',
+  vehicle_ref: line?.vehicle_ref ?? '',
   manufacturer_ref: line?.manufacturer_ref ?? '',
   oem_ref: line?.oem_ref ?? '',
   part_id: line?.part_id ?? '',
@@ -89,6 +88,7 @@ export const partLineFromForm = (v: PartLineValues): PartLineInput => ({
   brand: orNull(v.brand),
   manufacturer_ref: orNull(v.manufacturer_ref),
   oem_ref: orNull(v.oem_ref),
+  vehicle_ref: orNull(v.vehicle_ref),
   part_id: v.part_id || null,
   order_status: v.order_status,
 });

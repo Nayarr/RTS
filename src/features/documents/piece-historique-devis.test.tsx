@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ensureSupplier,
   fetchPart,
   fetchPartFigures,
   fetchPartReferences,
@@ -16,6 +17,7 @@ import { AddLineButtons } from './AddLineButtons';
 
 vi.mock('@/features/catalogs/api', async (importOriginal) => ({
   ...(await importOriginal<typeof CatalogApi>()),
+  ensureSupplier: vi.fn((name: string) => Promise.resolve(name ? `s-${name}` : null)),
   fetchPart: vi.fn(),
   fetchParts: vi.fn().mockResolvedValue([]),
   fetchPartReferences: vi.fn(),
@@ -145,7 +147,12 @@ describe('ajout d’une pièce au devis : historique des achats', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ajouter au devis' }));
     await waitFor(() => expect(savePartSalePrice).toHaveBeenCalledWith('p1', 26.18, 11.9));
     expect(onAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ part_id: 'p1', purchase_price: 11.9, manufacturer_ref: 'F 026 407 108' }),
+      expect.objectContaining({
+        part_id: 'p1',
+        purchase_price: 11.9,
+        manufacturer_ref: 'F 026 407 108',
+        supplier_id: 's-Autodistribution',
+      }),
     );
   });
 
@@ -157,11 +164,18 @@ describe('ajout d’une pièce au devis : historique des achats', () => {
     );
     await userEvent.type(within(dialog).getByLabelText('Désignation'), 'Courroie');
     await userEvent.type(within(dialog).getByLabelText('Marque'), 'Gates');
+    await userEvent.type(within(dialog).getByLabelText('Fournisseur'), 'Distri PL');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ajouter au devis' }));
     await waitFor(() =>
       expect(onAdd).toHaveBeenCalledWith(
-        expect.objectContaining({ part_id: null, manufacturer_ref: '8PK1795X', brand: 'Gates' }),
+        expect.objectContaining({
+          part_id: null,
+          manufacturer_ref: '8PK1795X',
+          brand: 'Gates',
+          supplier_id: 's-Distri PL',
+        }),
       ),
     );
+    expect(ensureSupplier).toHaveBeenCalledWith('Distri PL');
   });
 });

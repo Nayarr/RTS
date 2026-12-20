@@ -119,6 +119,13 @@ export async function ensureSupplier(name: string): Promise<string | null> {
   return data;
 }
 
+/** Nom d'un fournisseur (ligne de devis ou de facture : seul son identifiant est gardé). */
+export async function fetchSupplierName(id: string): Promise<string> {
+  const { data, error } = await supabase.from('suppliers').select('name').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data?.name ?? '';
+}
+
 export type PartInput = Omit<TablesInsert<'parts'>, 'supplier_id'> & { supplier_name: string };
 type PartUpdate = Omit<TablesUpdate<'parts'>, 'supplier_id'> & { supplier_name: string };
 

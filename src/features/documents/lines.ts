@@ -68,6 +68,7 @@ export interface NewLine {
   brand?: string | null;
   manufacturer_ref?: string | null;
   oem_ref?: string | null;
+  vehicle_ref?: string | null;
 }
 
 // Montants calculés en centimes entiers (BigInt), exactement comme les colonnes numeric de

@@ -75,10 +75,18 @@ test('pièce : mêmes champs sur l’OR et sur le devis, réf. constructeur gard
   await quoteDialog.getByLabel('Désignation').fill(`Tambour de frein ${id}`);
   await quoteDialog.getByLabel('Réf. fabricant').fill(`TF-${id}`);
   await quoteDialog.getByLabel('Réf. constructeur').fill(`OE-${id}`);
+  await quoteDialog.getByLabel('Fournisseur').fill(`Fournisseur ${id}`);
+  await quoteDialog.getByLabel('Référence véhicule').fill('Volvo FH 500');
   await quoteDialog.getByLabel('Prix de vente HT (€)').fill('120');
   await quoteDialog.getByRole('button', { name: 'Ajouter au devis' }).click();
   await expect(quoteDialog).toBeHidden();
   await expect
     .poll(() => sql(`select oem_ref from public.quote_lines where description = 'Tambour de frein ${id}'`))
     .toBe(`OE-${id}`);
+
+  // Crayon : fournisseur et véhicule saisis à l'ajout déjà là à la première ouverture
+  await page.getByRole('button', { name: `Modifier la fiche de Tambour de frein ${id}` }).click();
+  const fiche = page.getByRole('dialog', { name: 'Fiche de la pièce' });
+  await expect(fiche.getByLabel('Fournisseur')).toHaveValue(`Fournisseur ${id}`);
+  await expect(fiche.getByLabel('Référence véhicule')).toHaveValue('Volvo FH 500');
 });

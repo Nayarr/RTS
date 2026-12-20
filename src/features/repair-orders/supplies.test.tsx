@@ -313,6 +313,7 @@ describe('fiche OR : pièces', () => {
         brand: 'Mann-Filter',
         manufacturer_ref: 'HU 12 140 x',
         oem_ref: null,
+        vehicle_ref: null,
         part_id: 'p1',
         order_status: 'to_order',
       }),
