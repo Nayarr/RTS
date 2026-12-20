@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import {
+  ensureSupplier,
   fetchPart,
   savePartSalePrice,
   type Part,
@@ -363,7 +364,9 @@ function PartDialog({
         await savePartSalePrice(piece.id, input.sale_price ?? null, input.purchase_price ?? null);
         await queryClient.invalidateQueries({ queryKey: partsKey });
       }
-      await onAdd({ line_type: 'part', ...partLinePatch(input, quantity, piece?.id ?? null) });
+      // Fournisseur gardé sur la ligne : la pièce peut ne pas être dans la base, ou y avoir un autre fournisseur
+      const supplierId = await ensureSupplier(input.supplier_name);
+      await onAdd({ line_type: 'part', ...partLinePatch(input, quantity, piece?.id ?? null, supplierId) });
     } catch (error) {
       toast.error(errorMessage(error, 'Pièce non ajoutée'));
     } finally {

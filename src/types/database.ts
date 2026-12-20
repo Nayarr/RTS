@@ -2788,6 +2788,7 @@ export type Database = {
           unit_price: number | null;
           updated_at: string;
           vat_rate: number;
+          vehicle_ref: string | null;
         };
         Insert: {
           billed_hours?: number | null;
@@ -2819,6 +2820,7 @@ export type Database = {
           unit_price?: number | null;
           updated_at?: string;
           vat_rate?: number;
+          vehicle_ref?: string | null;
         };
         Update: {
           billed_hours?: number | null;
@@ -2850,6 +2852,7 @@ export type Database = {
           unit_price?: number | null;
           updated_at?: string;
           vat_rate?: number;
+          vehicle_ref?: string | null;
         };
         Relationships: [
           {
@@ -4662,6 +4665,7 @@ export type Database = {
           unit_price: number | null;
           updated_at: string;
           vat_rate: number;
+          vehicle_ref: string | null;
         };
         Insert: {
           billed_hours?: number | null;
@@ -4693,6 +4697,7 @@ export type Database = {
           unit_price?: number | null;
           updated_at?: string;
           vat_rate?: number;
+          vehicle_ref?: string | null;
         };
         Update: {
           billed_hours?: number | null;
@@ -4724,6 +4729,7 @@ export type Database = {
           unit_price?: number | null;
           updated_at?: string;
           vat_rate?: number;
+          vehicle_ref?: string | null;
         };
         Relationships: [
           {
@@ -6149,6 +6155,7 @@ export type Database = {
           technician_id: string | null;
           unit_price: number | null;
           updated_at: string;
+          vehicle_ref: string | null;
           visibility: string;
         };
         Insert: {
@@ -6184,6 +6191,7 @@ export type Database = {
           technician_id?: string | null;
           unit_price?: number | null;
           updated_at?: string;
+          vehicle_ref?: string | null;
           visibility?: string;
         };
         Update: {
@@ -6219,6 +6227,7 @@ export type Database = {
           technician_id?: string | null;
           unit_price?: number | null;
           updated_at?: string;
+          vehicle_ref?: string | null;
           visibility?: string;
         };
         Relationships: [
@@ -10735,6 +10744,7 @@ export type Database = {
           technician_id: string | null;
           unit_price: number | null;
           updated_at: string;
+          vehicle_ref: string | null;
           visibility: string;
         };
         SetofOptions: {

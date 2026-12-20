@@ -70,6 +70,7 @@ export interface PartLineInput {
   brand: string | null;
   manufacturer_ref: string | null;
   oem_ref: string | null;
+  vehicle_ref: string | null;
   part_id: string | null;
   order_status: PartOrderStatus;
 }

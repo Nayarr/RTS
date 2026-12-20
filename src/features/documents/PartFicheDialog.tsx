@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { fetchPart, saveCatalogPart } from '@/features/catalogs/api';
+import { ensureSupplier, fetchPart, fetchSupplierName, saveCatalogPart } from '@/features/catalogs/api';
 import { partsKey } from '@/features/catalogs/hooks';
 import { PartFields } from '@/features/catalogs/PartFields';
 import {
@@ -38,7 +38,9 @@ export interface PartLine {
   brand: string | null;
   manufacturer_ref: string | null;
   oem_ref: string | null;
+  vehicle_ref: string | null;
   part_id: string | null;
+  supplier_id: string | null;
 }
 
 /**
@@ -58,6 +60,11 @@ export function PartFicheDialog({
     queryKey: [...partsKey, 'fiche', line.part_id],
     queryFn: () => fetchPart(line.part_id ?? ''),
     enabled: Boolean(line.part_id),
+  });
+  const lineSupplier = useQuery({
+    queryKey: [...partsKey, 'supplier', line.supplier_id],
+    queryFn: () => fetchSupplierName(line.supplier_id ?? ''),
+    enabled: Boolean(line.supplier_id),
   });
   const form = useForm<PartLineValues>({
     resolver: zodResolver(partLineSchema),
@@ -79,8 +86,10 @@ export function PartFicheDialog({
   const [saving, setSaving] = useState(false);
   const queryClient = useQueryClient();
 
-  // Fournisseur et référence véhicule : sur la fiche du catalogue, reçue après l'ouverture
-  const { supplier_name: supplier, vehicle_ref: vehicle } = partToForm(catalog.data ?? null);
+  // Fournisseur et référence véhicule de la ligne, à défaut ceux du catalogue (reçus après l'ouverture)
+  const { supplier_name: catalogSupplier, vehicle_ref: catalogVehicle } = partToForm(catalog.data ?? null);
+  const supplier = line.supplier_id ? (lineSupplier.data ?? '') : catalogSupplier;
+  const vehicle = line.vehicle_ref ?? catalogVehicle;
   useEffect(() => {
     form.setValue('supplier_name', supplier);
     form.setValue('vehicle_ref', vehicle);
@@ -92,7 +101,8 @@ export function PartFicheDialog({
     try {
       const partId = await saveCatalogPart(input, { partId: line.part_id });
       await queryClient.invalidateQueries({ queryKey: partsKey });
-      await onSave(partLinePatch(input, decimalValue(submitted.quantity) ?? 1, partId));
+      const supplierId = await ensureSupplier(input.supplier_name);
+      await onSave(partLinePatch(input, decimalValue(submitted.quantity) ?? 1, partId, supplierId));
       toast.success(
         partId === line.part_id
           ? 'Fiche de la pièce enregistrée'

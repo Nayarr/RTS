@@ -102,7 +102,12 @@ export const partFromForm = (v: PartValues): PartInput => ({
 });
 
 /** Champs de la ligne repris de la fiche : port de la ligne = port de la pièce × quantité. */
-export function partLinePatch(input: PartInput, quantity: number, partId: string | null) {
+export function partLinePatch(
+  input: PartInput,
+  quantity: number,
+  partId: string | null,
+  supplierId: string | null,
+) {
   const shipping = input.shipping_cost ?? null;
   return {
     description: input.designation,
@@ -113,7 +118,9 @@ export function partLinePatch(input: PartInput, quantity: number, partId: string
     brand: input.brand ?? null,
     manufacturer_ref: input.manufacturer_ref ?? null,
     oem_ref: input.oem_ref ?? null,
+    vehicle_ref: input.vehicle_ref ?? null,
     part_id: partId,
+    supplier_id: supplierId,
   };
 }
 export type PartLinePatch = ReturnType<typeof partLinePatch>;
