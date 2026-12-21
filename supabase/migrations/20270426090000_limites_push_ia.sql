@@ -81,6 +81,9 @@ comment on table public.usage_reservations is
   'Demandes payantes réservées avant l''appel (assistant, e-mails) : limites par 24 h, gardées 2 jours.';
 alter table public.usage_reservations enable row level security;
 revoke all on public.usage_reservations from public, anon, authenticated;
+grant select on public.usage_reservations to authenticated;
+create policy usage_reservations_select on public.usage_reservations for select to authenticated
+  using ((select public.is_direction()));
 
 -- Réserve une demande d'une personne ; null si sa limite sur 24 h est atteinte. Appelée par les Edge
 -- Functions (clé de service), qui rendent la réservation si le service n'a pas répondu.
