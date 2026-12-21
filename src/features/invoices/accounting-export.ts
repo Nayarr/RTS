@@ -1,5 +1,6 @@
 import { lineNet } from '@/features/documents/lines';
 import type { CsvCell } from '@/lib/csv';
+import { parisDay } from '@/lib/paris-day';
 import type { InvoiceLine, InvoiceOverview, PaymentMethod } from './api';
 import { PAYMENT_METHODS, PAYMENT_STATUS_META } from './domain';
 
@@ -65,16 +66,6 @@ export interface AccountingData {
 const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const sum = <T>(items: T[], pick: (item: T) => number | null | undefined) =>
   round(items.reduce((total, item) => total + (pick(item) ?? 0), 0));
-
-const PARIS = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Paris',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-/** Jour de Paris (AAAA-MM-JJ) d'un horodatage, ou la date telle quelle. */
-export const parisDay = (value: string | null | undefined) =>
-  !value ? null : value.length === 10 ? value : PARIS.format(new Date(value));
 
 const frDay = (day: string) => day.split('-').reverse().join('/');
 

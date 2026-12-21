@@ -2,6 +2,7 @@
 // avec véhicule, montants, réglé, reste dû et état ; avoirs en lignes négatives. Les états de
 // règlement affichés se choisissent (impayées, partielles, payées), les totaux suivent le filtre.
 import { todayIso } from '@/features/repair-orders/schemas';
+import { parisDay } from '@/lib/paris-day';
 import type { CreditNote, InvoiceOverview } from './api';
 
 /** État de règlement d'une facture émise. */
@@ -76,7 +77,7 @@ export interface StatementTotals {
   due: number;
 }
 
-const day = (value: string | null) => (value ?? '').slice(0, 10);
+const day = (value: string | null) => parisDay(value) ?? '';
 const round = (value: number) => Math.round(value * 100) / 100;
 
 /** Factures émises du client retenues par le filtre (période, états de règlement). */

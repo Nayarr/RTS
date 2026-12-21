@@ -95,7 +95,11 @@ export function useInvoicePdf() {
         company: settings.company,
         logo,
         proforma: proforma
-          ? { client: detail.client, paymentTermsDays: settings.company.payment_terms_days }
+          ? {
+              client: detail.client,
+              accountType: detail.accountType,
+              paymentTermsDays: settings.company.payment_terms_days,
+            }
           : undefined,
       });
       setFile({ blob: doc.output('blob'), fileName });

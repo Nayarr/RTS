@@ -1,3 +1,4 @@
+import { parisDay } from '@/lib/paris-day';
 import { isForeign } from '@/lib/countries';
 import { lineNet } from '@/features/documents/lines';
 import { todayIso } from '@/features/repair-orders/schemas';
@@ -146,7 +147,7 @@ export function invoiceShareMessage(
 export const isOverdue = (invoice: Pick<InvoiceOverview, 'due_date' | 'balance_due'>, today = todayIso()) =>
   (invoice.balance_due ?? 0) > 0.01 && invoice.due_date !== null && invoice.due_date < today;
 
-const csvDate = (value: string | null) => (value ? value.slice(0, 10).split('-').reverse().join('/') : '');
+const csvDate = (value: string | null) => (parisDay(value) ?? '').split('-').reverse().join('/');
 
 /** Lignes de l'export CSV des factures (pour la comptabilité). */
 export function invoicesCsvRows(invoices: InvoiceOverview[]) {

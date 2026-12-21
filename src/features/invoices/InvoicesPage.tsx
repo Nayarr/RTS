@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { BellRing, ChevronRight, Download, HandCoins, Info, Layers } from 'lucide-react';
 import { PageHeader } from '@/app/PageHeader';
+import { parisDay } from '@/lib/paris-day';
 import { FilterChips, Pager, SearchField, TableFooterBar } from '@/components/ListControls';
 import { SectionNav } from '@/components/SectionNav';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,7 @@ function matchesFilter(invoice: InvoiceOverview, filter: Filter) {
 }
 
 /** Date de référence : émission, ou création pour un brouillon. */
-const invoiceDate = (invoice: InvoiceOverview) => (invoice.issued_at ?? invoice.created_at).slice(0, 10);
+const invoiceDate = (invoice: InvoiceOverview) => parisDay(invoice.issued_at ?? invoice.created_at) ?? '';
 
 function matchesSearch(invoice: InvoiceOverview, search: string) {
   if (!search) return true;

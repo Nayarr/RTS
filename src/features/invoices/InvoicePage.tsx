@@ -15,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { PageHeader } from '@/app/PageHeader';
+import { parisDay } from '@/lib/paris-day';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PdfPreviewDialog } from '@/components/PdfPreviewDialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -808,7 +809,7 @@ export function InvoicePage() {
         <DueDateDialog
           number={invoice.number ?? ''}
           dueDate={invoice.due_date}
-          issuedOn={invoice.issued_at?.slice(0, 10) ?? null}
+          issuedOn={parisDay(invoice.issued_at)}
           pending={dueDate.isPending}
           onSubmit={(date) => dueDate.mutate(date)}
           onClose={close}
