@@ -8,7 +8,10 @@ select plan(9);
 \ir helpers/fixtures.psql
 
 update public.app_settings set expected_arrival = '09:00', late_tolerance = '09:05';
-select (public.paris_date(now()) - 1) as day \gset
+-- Dernier jour ouvré : hier peut être un dimanche ou un férié, sans retard compté
+select max(d)::date as day
+from generate_series(public.paris_date(now()) - 10, public.paris_date(now()) - 1, interval '1 day') d
+where extract(isodow from d) < 6 and not public.is_public_holiday(d::date) \gset
 
 -- Arrivée badgée à la borne à 09:32 (oubli : le technicien était là à 08:58)
 insert into public.clock_events (id, technician_id, event_type, occurred_at, work_date, source) values

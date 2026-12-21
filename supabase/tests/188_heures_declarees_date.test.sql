@@ -49,10 +49,11 @@ select is((select (t ->> 'declared_hours')::numeric from jsonb_array_elements(:'
           0::numeric, 'Charge d''hier : rien, les lignes n''avaient pas d''heures');
 
 select public.workshop_workload_detail('10000000-0000-0000-0000-0000000000a1', :'today', :'today') as detail \gset
-select results_eq(
+-- Même heure de saisie pour les trois (une seule transaction) : l'ordre n'est pas comparé
+select bag_eq(
   format($$ select d ->> 'day', (d ->> 'hours')::numeric from jsonb_array_elements(%L::jsonb -> 'declared') d $$, :'detail'),
   format($$ values (%L, 1::numeric), (%L, 3::numeric), (%L, 2::numeric) $$, :'today', :'today', :'today'),
-  'Détail des heures : les trois tâches au jour de saisie, dans l''ordre de saisie');
+  'Détail des heures : les trois tâches au jour de saisie');
 
 -- Le bureau corrige un libellé : la date ne bouge pas ; il change les heures : elle suit
 update public.ro_lines set hours_declared_at = (:'yesterday'::date + time '18:00') at time zone 'Europe/Paris'
