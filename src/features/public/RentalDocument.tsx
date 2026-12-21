@@ -161,6 +161,7 @@ export function RentalDocument({
             </Notice>
             <OnlineSignatureForm
               token={token}
+              fingerprint={contract.fingerprint}
               title={loan ? 'Signature du bon de prêt' : 'Signature du contrat'}
               submitLabel={loan ? 'Signer le bon de prêt' : 'Signer le contrat'}
               consent="J’ai lu et j’accepte les conditions ci-dessus et les conditions générales de location de l’atelier."

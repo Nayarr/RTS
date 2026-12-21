@@ -75,11 +75,14 @@ export function Notice({
 /** Signature à distance (OR ou contrat de location) : nom + signature dessinée. */
 export function OnlineSignatureForm({
   token,
+  fingerprint,
   title,
   submitLabel,
   consent,
 }: {
   token: string;
+  /** Empreinte du document affiché : la signature est refusée s'il a changé depuis. */
+  fingerprint?: string;
   title: string;
   submitLabel: string;
   /** Case à cocher obligatoire avant de signer (conditions du contrat). */
@@ -92,7 +95,8 @@ export function OnlineSignatureForm({
   const [error, setError] = useState<string | null>(null);
 
   const sign = useMutation({
-    mutationFn: () => signOnline({ token, signer_name: name.trim(), signature: pad.toDataUrl() ?? '' }),
+    mutationFn: () =>
+      signOnline({ token, signer_name: name.trim(), signature: pad.toDataUrl() ?? '', fingerprint }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['public-document', token] }),
     onError: (err) =>
       setError(

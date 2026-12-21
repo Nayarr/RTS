@@ -30,6 +30,8 @@ export interface PublicQuoteLine {
 
 export interface PublicQuote {
   type: 'quote';
+  /** Empreinte du document affiché, renvoyée avec la signature. */
+  fingerprint?: string;
   /** Devis d'un dépannage extérieur : lieu et prix du déplacement. */
   roadside?: RoadsideSummaryData | null;
   company: PublicCompany;
@@ -111,6 +113,8 @@ export interface PublicPortal {
 /** Demande de signature d'un OR (client absent, lien e-mail). */
 export interface PublicSignature {
   type: 'signature';
+  /** Empreinte du document affiché, renvoyée avec la signature. */
+  fingerprint?: string;
   /** Dépannage extérieur : lieu et prix du déplacement. */
   roadside?: RoadsideSummaryData | null;
   company: PublicCompany;
@@ -170,6 +174,8 @@ export interface PublicRental extends PublicRentalBase {
 /** Contrat à signer à distance (lien valable 7 jours). */
 export interface PublicRentalSignature extends PublicRentalBase {
   type: 'rental_signature';
+  /** Empreinte du document affiché, renvoyée avec la signature. */
+  fingerprint?: string;
   status: 'pending' | 'signed' | 'cancelled' | 'expired';
   expires_at: string;
 }
@@ -189,6 +195,8 @@ export type QuoteResponse = {
   accept: boolean;
   signer_name: string;
   signature: string | null;
+  /** Devis affiché au client : refusé s'il a changé depuis. */
+  fingerprint?: string;
 };
 
 export async function respondToQuote(response: QuoteResponse) {

@@ -84,7 +84,7 @@ function SignatureForm({
       const blob = await pad.toBlob();
       if (!blob) throw new Error('Signez dans le cadre ci-dessous.');
       const fileId = await uploadFile(blob, { category: 'signature', name: 'signature-client.png' });
-      await kioskSign(request.id, name.trim(), fileId);
+      await kioskSign(request.id, name.trim(), fileId, request.fingerprint);
     },
     onSuccess: () => {
       setThanks(true);

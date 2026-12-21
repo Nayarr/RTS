@@ -32,7 +32,8 @@ select results_eq(
 select ok((public.kiosk_pending_signature() ->> 'total_ttc')::numeric > 0, 'Total TTC affiché');
 
 -- Le client signe : devis accepté, OR d'origine en « Facture à faire », bureau prévenu
-select public.kiosk_sign_repair_order(:'request', 'M. Dupont', pg_temp.fake_file('signature'));
+select public.kiosk_sign_repair_order(:'request', 'M. Dupont', pg_temp.fake_file('signature'),
+                                      public.kiosk_pending_signature() ->> 'fingerprint');
 reset role;
 select results_eq(
   format($$ select status::text, accepted_by_name, signature_file_id is not null from public.quotes where id = %L $$, :'quote'),

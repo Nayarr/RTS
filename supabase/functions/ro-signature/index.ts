@@ -10,7 +10,8 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 import { z } from 'zod';
-import { decodeSignature, signatureKey } from '../_shared/signature.ts';
+import { signOnline } from '../_shared/online-signature.ts';
+import { decodeSignature } from '../_shared/signature.ts';
 import { ObjectStorage, storageConfigFromEnv } from '../_shared/storage.ts';
 
 z.config(z.locales.fr());
@@ -19,6 +20,11 @@ const requestSchema = z.object({
   token: z.string().regex(/^[0-9a-f]{64}$/),
   signer_name: z.string().trim().max(120),
   signature: z.string().max(1_500_000),
+  // Empreinte du document affiché au client (absente d'une page ouverte avant la mise à jour)
+  fingerprint: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .nullish(),
 });
 
 const json = (status: number, body: unknown) => Response.json(body, { status });
@@ -41,42 +47,26 @@ export default {
 
     const parsed = requestSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return fail(400, 'Requête invalide');
-    const { token, signer_name: signerName, signature } = parsed.data;
+    const { token, signer_name: signerName, signature, fingerprint } = parsed.data;
     if (!signerName) return fail(400, 'Indiquez votre nom');
     const bytes = decodeSignature(signature);
     if (!bytes) return fail(400, 'Signez dans le cadre prévu');
     if (!storage) return fail(503, 'Signature en ligne indisponible : contactez l’atelier');
     const admin = ctx.supabaseAdmin;
 
-    const id = crypto.randomUUID();
-    const key = signatureKey(new Date(), id);
-    await storage.put(storage.bucket, key, bytes, 'image/png');
-    const { error: fileError } = await admin.from('files').insert({
-      id,
-      bucket: storage.bucket,
-      storage_key: key,
-      category: 'signature',
-      mime_type: 'image/png',
-      size_bytes: bytes.length,
-      original_name: 'signature-client.png',
-      uploaded_at: new Date().toISOString(),
-    });
-    if (fileError) {
-      await storage.delete(storage.bucket, key);
-      return sqlFailure(fileError);
-    }
-
-    const { data, error } = await admin.rpc('public_sign_link', {
-      p_token: token,
-      p_signer_name: signerName,
-      p_signature_file_id: id,
-    });
-    if (error) {
-      // Signature refusée (déjà signé, lien expiré…) : l'image n'est pas gardée.
-      await storage.delete(storage.bucket, key);
-      await admin.from('files').update({ deleted_at: new Date().toISOString() }).eq('id', id);
-      return sqlFailure(error);
-    }
+    const { data, error } = await signOnline(
+      admin,
+      storage,
+      { token, fingerprint, bytes, fileName: 'signature-client.png' },
+      (fileId) =>
+        admin.rpc('public_sign_link', {
+          p_token: token,
+          p_signer_name: signerName,
+          p_signature_file_id: fileId,
+          p_fingerprint: fingerprint ?? undefined,
+        }),
+    );
+    if (error) return sqlFailure(error);
     return json(200, data);
   }),
 };

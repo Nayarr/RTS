@@ -98,7 +98,9 @@ select is((select number from public.quotes where repair_order_id = :ro), 'DV000
 reset role;
 set local role service_role;
 select is(public.public_respond_quote((select public_token from public.quotes where repair_order_id = :ro), true, 'M. Dupont',
-                                      pg_temp.fake_file('signature')) ->> 'status',
+                                      pg_temp.fake_file('signature'),
+                                      (select public.public_get_document(public_token) ->> 'fingerprint' from public.quotes
+                                       where repair_order_id = :ro)) ->> 'status',
           'accepted', 'Le client accepte le devis en ligne');
 reset role;
 select is((select count(*) from public.notifications where type = 'quote_response'), 2::bigint,

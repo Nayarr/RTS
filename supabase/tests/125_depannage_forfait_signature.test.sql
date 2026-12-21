@@ -77,7 +77,8 @@ select results_eq(
   'Devis sur la borne : lieu et prix');
 
 -- Signé : l'OR issu du devis ne reprend pas le déplacement, l'OR d'origine le facture une fois
-select public.kiosk_sign_repair_order(:'request', 'M. Dupont', pg_temp.fake_file('signature'));
+select public.kiosk_sign_repair_order(:'request', 'M. Dupont', pg_temp.fake_file('signature'),
+                                      public.kiosk_pending_signature() ->> 'fingerprint');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 select public.create_repair_order_from_quote(:'quote') as new_order \gset
 select is((select requested_work from public.repair_orders where id = :'new_order'), 'Remplacement pneu',

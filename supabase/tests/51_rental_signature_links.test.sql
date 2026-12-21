@@ -52,9 +52,10 @@ select set_config('request.jwt.claims', '', true);
 select pg_temp.fake_file('signature') as sig \gset
 select throws_ok(format($$ select public.public_sign_link(%L, ' ', %L) $$, :'mail'::jsonb ->> 'token', :'sig'),
   '22023', 'Indiquez votre nom', 'Nom obligatoire');
-select throws_ok(format($$ select public.public_sign_repair_order(%L, 'Julie Martin', %L) $$, :'mail'::jsonb ->> 'token', :'sig'),
-  'P0002', 'Lien de signature inconnu', 'Le lien d''un contrat ne signe pas un OR');
-select is(public.public_sign_link(:'mail'::jsonb ->> 'token', 'Julie Martin', :'sig') ->> 'status', 'signed',
+select throws_ok(format($$ select public.public_sign_link(%L, 'Julie Martin', %L) $$, repeat('0', 64), :'sig'),
+  'P0002', 'Lien de signature inconnu', 'Un lien inconnu ne signe rien');
+select is(public.public_sign_link(:'mail'::jsonb ->> 'token', 'Julie Martin', :'sig',
+                                  public.public_get_document(:'mail'::jsonb ->> 'token') ->> 'fingerprint') ->> 'status', 'signed',
           'Le client signe le contrat en ligne');
 select results_eq(
   $$ select signature_file_id is not null, signed_at is not null, terms_accepted

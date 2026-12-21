@@ -35,6 +35,8 @@ export interface KioskSignatureRequest extends SignatureRequest {
   roadside?: RoadsideSummaryData | null;
   /** OR avec forfaits : intitulés et prix, total si tout est au forfait. */
   packages?: PackagesSummaryData | null;
+  /** Empreinte du document affiché, renvoyée avec la signature. */
+  fingerprint?: string;
 }
 
 export const signatureRequestKey = (repairOrderId: string) => ['signature-request', repairOrderId] as const;
@@ -70,17 +72,28 @@ export async function fetchKioskPendingSignatures(): Promise<KioskSignatureReque
   return (data as unknown as KioskSignatureRequest[] | null) ?? [];
 }
 
-export async function kioskSign(requestId: string, signerName: string, signatureFileId: string) {
+export async function kioskSign(
+  requestId: string,
+  signerName: string,
+  signatureFileId: string,
+  fingerprint?: string,
+) {
   const { error } = await supabase.rpc('kiosk_sign_repair_order', {
     p_request_id: requestId,
     p_signer_name: signerName,
     p_signature_file_id: signatureFileId,
+    p_fingerprint: fingerprint,
   });
   if (error) throw error;
 }
 
 /** Lien e-mail : le client absent signe en ligne un OR ou un contrat de location (page publique, sans compte). */
-export async function signOnline(body: { token: string; signer_name: string; signature: string }) {
+export async function signOnline(body: {
+  token: string;
+  signer_name: string;
+  signature: string;
+  fingerprint?: string;
+}) {
   return invokeFunction<{ status: 'signed' }>('ro-signature', body);
 }
 
