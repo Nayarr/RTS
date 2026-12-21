@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { todayIso } from '@/features/repair-orders/schemas';
-import { formatEuro } from '@/lib/numbers';
+import { useSettings } from '@/features/settings/hooks';
+import { formatEuro, formatQuantity } from '@/lib/numbers';
 import { cn } from '@/lib/utils';
 import { vehicleTitle } from './fleet-domain';
 import { InspectionEditor } from './InspectionEditor';
@@ -199,8 +200,10 @@ function FeesStep({
     [rental.id],
   );
   const [lines, setLines] = useState<ProposedLine[]>(proposed);
+  const vatRate = useSettings().data?.company.default_vat_rate ?? 20;
   const kept = lines.filter((line) => line.checked);
   const totalHt = round2(kept.reduce((sum, line) => sum + lineTotal(line), 0));
+  const totalVat = round2((totalHt * vatRate) / 100);
   const invalid = kept.some(
     (line) =>
       !line.description.trim() || !Number.isFinite(line.quantity) || !Number.isFinite(line.unit_price),
@@ -209,10 +212,11 @@ function FeesStep({
     () =>
       closeRental(
         rental.id,
-        kept.map(({ description, quantity, unit_price }) => ({
+        kept.map(({ description, quantity, unit_price, discount_percent = 0 }) => ({
           description: description.trim(),
           quantity,
           unit_price,
+          discount_percent,
         })),
       ),
     kept.length ? 'Facture préparée en brouillon' : 'Contrat clôturé',
@@ -318,10 +322,10 @@ function FeesStep({
           <dl className="card-b dl">
             <dt>Total HT</dt>
             <dd className="num">{formatEuro(totalHt)}</dd>
-            <dt>TVA 20 %</dt>
-            <dd className="num">{formatEuro(round2(totalHt * 0.2))}</dd>
+            <dt>TVA {formatQuantity(vatRate)} %</dt>
+            <dd className="num">{formatEuro(totalVat)}</dd>
             <dt>Total TTC</dt>
-            <dd className="num b">{formatEuro(round2(totalHt * 1.2))}</dd>
+            <dd className="num b">{formatEuro(round2(totalHt + totalVat))}</dd>
             {fees.distance !== null && (
               <>
                 <dt>Parcouru</dt>

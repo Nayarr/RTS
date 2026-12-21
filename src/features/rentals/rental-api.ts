@@ -202,6 +202,8 @@ export type InvoiceLineDraft = {
   description: string;
   quantity: number;
   unit_price: number;
+  /** Remise du contrat (%), portée par la ligne de facture. */
+  discount_percent?: number;
 };
 
 /** Clôture : facture en brouillon avec les lignes retenues (aucune : clôturé sans facture). */

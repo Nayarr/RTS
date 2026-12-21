@@ -5313,6 +5313,7 @@ export type Database = {
       };
       rentals: {
         Row: {
+          agreed_return_at: string | null;
           billable: boolean;
           cleaning_fee: number | null;
           client_id: string;
@@ -5327,6 +5328,9 @@ export type Database = {
           deposit_mode: string | null;
           discount_percent: number;
           driving_license_id: string | null;
+          extension_anchor_at: string | null;
+          extension_anchor_km: number | null;
+          extension_anchor_periods: number | null;
           extra_km_price: number | null;
           fleet_vehicle_id: string;
           franchise: number | null;
@@ -5355,6 +5359,7 @@ export type Database = {
           rental_public_json: Json | null;
         };
         Insert: {
+          agreed_return_at?: string | null;
           billable?: boolean;
           cleaning_fee?: number | null;
           client_id: string;
@@ -5369,6 +5374,9 @@ export type Database = {
           deposit_mode?: string | null;
           discount_percent?: number;
           driving_license_id?: string | null;
+          extension_anchor_at?: string | null;
+          extension_anchor_km?: number | null;
+          extension_anchor_periods?: number | null;
           extra_km_price?: number | null;
           fleet_vehicle_id: string;
           franchise?: number | null;
@@ -5396,6 +5404,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          agreed_return_at?: string | null;
           billable?: boolean;
           cleaning_fee?: number | null;
           client_id?: string;
@@ -5410,6 +5419,9 @@ export type Database = {
           deposit_mode?: string | null;
           discount_percent?: number;
           driving_license_id?: string | null;
+          extension_anchor_at?: string | null;
+          extension_anchor_km?: number | null;
+          extension_anchor_periods?: number | null;
           extra_km_price?: number | null;
           fleet_vehicle_id?: string;
           franchise?: number | null;
@@ -9480,6 +9492,13 @@ export type Database = {
           unit_price: number;
         }[];
       };
+      accepted_quote_terms: {
+        Args: { p_ro_line_id: string };
+        Returns: {
+          discount_percent: number;
+          unit_price: number;
+        }[];
+      };
       active_invoice_number: {
         Args: { p_exclude_invoice_id?: string; p_repair_order_id: string };
         Returns: string;
@@ -10614,6 +10633,13 @@ export type Database = {
         Returns: number;
       };
       queue_work_push: { Args: { p_event: string; p_repair_order_id: string }; Returns: undefined };
+      quote_line_billed_twice: {
+        Args: { p_invoice_id: string };
+        Returns: {
+          description: string;
+          invoice_number: string;
+        }[];
+      };
       quote_roadside_summary: { Args: { p_quote_id: string }; Returns: Json };
       quote_signature_request: { Args: { p_quote_id: string }; Returns: Json };
       rebuild_invoice_draft: {
@@ -10769,6 +10795,14 @@ export type Database = {
       remove_part_reference: { Args: { p_reference_id: string }; Returns: undefined };
       renew_overdue_rentals: { Args: { p_now?: string }; Returns: number };
       renewal_kinds_of: { Args: { p_texts: string[] }; Returns: string[] };
+      rental_extension_end: {
+        Args: { p_anchor: string; p_rate_period: string; p_steps: number };
+        Returns: string;
+      };
+      rental_extension_steps: {
+        Args: { p_anchor: string; p_rate_period: string; p_until: string };
+        Returns: number;
+      };
       rental_missing: {
         Args: { p_phase: Database['public']['Enums']['rental_phase']; p_rental_id: string };
         Returns: string[];
@@ -10783,6 +10817,7 @@ export type Database = {
       };
       rental_renewal_step: { Args: { p_rate_period: string }; Returns: string };
       rental_signature_request: { Args: { p_rental_id: string }; Returns: Json };
+      rental_step_periods: { Args: { p_rate_period: string }; Returns: number };
       rental_unit_label: { Args: { p_rate_period: string }; Returns: string };
       reorder_invoice_lines: { Args: { p_invoice_id: string; p_line_ids: string[] }; Returns: undefined };
       reorder_quote_lines: { Args: { p_line_ids: string[]; p_quote_id: string }; Returns: undefined };
@@ -10866,6 +10901,7 @@ export type Database = {
       resume_without_client_approval: { Args: { p_repair_order_id: string }; Returns: undefined };
       retry_inbox_triage: { Args: Record<PropertyKey, never>; Returns: number };
       return_rental: { Args: { p_rental_id: string; p_returned_at: string }; Returns: undefined };
+      ro_line_moved_by_quote: { Args: { p_ro_line_id: string }; Returns: boolean };
       roadside_summary: { Args: { p_repair_order_id: string }; Returns: Json };
       roadside_travel: {
         Args: { p_km: number; p_manual_price: number; p_minutes: number };
