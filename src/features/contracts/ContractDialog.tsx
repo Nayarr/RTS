@@ -17,6 +17,7 @@ import type { NewClientValues } from '@/features/customers/domain';
 import { NewClientFields } from '@/features/repair-orders/NewClientFields';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { useClientEntry } from '@/features/repair-orders/use-client-entry';
+import { useSubmitOnce } from '@/lib/use-submit-once';
 import { cn } from '@/lib/utils';
 import { endContract, saveContract, type Contract } from './api';
 import { contractFromForm, contractSchema, contractToForm, type ContractValues } from './domain';
@@ -36,10 +37,15 @@ export function ContractDialog({ contract, onClose }: { contract: Contract | nul
   });
   const clientName = useWatch({ control, name: 'client_name' });
   const clientEntry = useClientEntry(clientName, { label: 'enregistrer le contrat' });
+  const { busy, run, requestId } = useSubmitOnce();
   const save = useContractMutation(
     async ({ values, client }: { values: ContractValues; client: NewClientValues | null }) => {
       const name = client ? await clientEntry.createNewClient(client) : values.client_name;
-      return saveContract(contract?.id ?? null, contractFromForm({ ...values, client_name: name }));
+      return saveContract(
+        contract?.id ?? null,
+        contractFromForm({ ...values, client_name: name }),
+        requestId(values),
+      );
     },
     'Contrat enregistré',
   );
@@ -61,10 +67,12 @@ export function ContractDialog({ contract, onClose }: { contract: Contract | nul
           noValidate
           className="space-y-4"
           onSubmit={handleSubmit(
-            async (values) => {
-              const result = await clientEntry.check(values.client_name);
-              if (result.ok) save.mutate({ values, client: result.client }, { onSuccess: onClose });
-            },
+            (values) =>
+              run(async () => {
+                const result = await clientEntry.check(values.client_name);
+                if (result.ok)
+                  await save.mutateAsync({ values, client: result.client }, { onSuccess: onClose });
+              }),
             () => {
               if (clientEntry.isNewClient) void clientEntry.form.trigger();
             },
@@ -147,7 +155,7 @@ export function ContractDialog({ contract, onClose }: { contract: Contract | nul
             <Button variant="outline" onClick={onClose}>
               Annuler
             </Button>
-            <Button type="submit" form="contract-form" disabled={save.isPending}>
+            <Button type="submit" form="contract-form" disabled={busy}>
               Enregistrer
             </Button>
           </div>

@@ -11,7 +11,7 @@ select plan(7);
 create temporary table locked_tables (name text primary key);
 insert into locked_tables values
   ('technician_pins'), ('kiosk_secrets'), ('kiosk_failed_attempts'), ('document_sequences'),
-  ('push_outbox');
+  ('push_outbox'), ('creation_requests');
 
 select is_empty(
   $$ select tablename from pg_tables where schemaname = 'public' and not rowsecurity $$,

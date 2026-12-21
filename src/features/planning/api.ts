@@ -127,7 +127,7 @@ export interface AppointmentInput {
   maintenance_contract_id?: string | null;
 }
 
-export async function saveAppointment(id: string | null, input: AppointmentInput) {
+export async function saveAppointment(id: string | null, input: AppointmentInput, requestId?: string) {
   const { data, error } = await supabase.rpc('save_appointment', {
     p_id: id ?? undefined,
     p_client_name: input.client_name,
@@ -141,6 +141,7 @@ export async function saveAppointment(id: string | null, input: AppointmentInput
     p_technician_note: input.technician_note ?? undefined,
     p_technician_id: input.technician_id ?? undefined,
     p_maintenance_contract_id: input.maintenance_contract_id ?? undefined,
+    p_request_id: requestId,
   });
   if (error) throw error;
   return data;

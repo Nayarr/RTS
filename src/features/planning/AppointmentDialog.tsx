@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useSubmitOnce } from '@/lib/use-submit-once';
 import { cn } from '@/lib/utils';
 import {
   fetchClientContact,
@@ -112,15 +113,20 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
     }
   }, [knownVehicle, prefilled, getFieldState, setValue]);
 
+  const { busy, run, requestId } = useSubmitOnce();
   const save = usePlanningMutation(
     ({ values, client }: { values: AppointmentValues; client: NewClientValues | null }) =>
       (client ? clientEntry.createNewClient(client) : Promise.resolve(values.client_name)).then((name) =>
-        saveAppointment(appointment?.id ?? null, {
-          ...appointmentFromForm({ ...values, client_name: name }),
-          ...(preset?.maintenance_contract_id
-            ? { maintenance_contract_id: preset.maintenance_contract_id }
-            : {}),
-        }),
+        saveAppointment(
+          appointment?.id ?? null,
+          {
+            ...appointmentFromForm({ ...values, client_name: name }),
+            ...(preset?.maintenance_contract_id
+              ? { maintenance_contract_id: preset.maintenance_contract_id }
+              : {}),
+          },
+          requestId(values),
+        ),
       ),
     'Rendez-vous enregistré',
   );
@@ -194,10 +200,12 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
           noValidate
           className="space-y-4"
           onSubmit={handleSubmit(
-            async (values) => {
-              const result = await clientEntry.check(values.client_name);
-              if (result.ok) save.mutate({ values, client: result.client }, { onSuccess: onClose });
-            },
+            (values) =>
+              run(async () => {
+                const result = await clientEntry.check(values.client_name);
+                if (result.ok)
+                  await save.mutateAsync({ values, client: result.client }, { onSuccess: onClose });
+              }),
             () => {
               if (clientEntry.isNewClient) void clientEntry.form.trigger();
             },
@@ -368,8 +376,8 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
             <Button variant="outline" onClick={onClose}>
               Fermer
             </Button>
-            <Button type="submit" form="appointment-form" disabled={save.isPending}>
-              {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
+            <Button type="submit" form="appointment-form" disabled={busy}>
+              {busy ? 'Enregistrement…' : 'Enregistrer'}
             </Button>
           </div>
         </DialogFooter>

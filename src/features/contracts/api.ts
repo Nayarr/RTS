@@ -39,7 +39,28 @@ export interface ContractInput {
   starts_on: string;
 }
 
-export async function saveContract(id: string | null, input: ContractInput) {
+/** Contrats en cours d'un véhicule, avec l'entretien à faire ou non. */
+export async function fetchVehicleContracts(vehicleId: string) {
+  const { data, error } = await supabase
+    .from('maintenance_contract_vehicles')
+    .select('contract:maintenance_contracts!inner(id, service_description, is_active)')
+    .eq('vehicle_id', vehicleId)
+    .eq('contract.is_active', true);
+  if (error) throw error;
+  if (!data.length) return [];
+  const status = await supabase
+    .from('v_contract_vehicle_status')
+    .select('contract_id, service_due')
+    .eq('vehicle_id', vehicleId);
+  if (status.error) throw status.error;
+  return data.map(({ contract }) => ({
+    id: contract.id,
+    service_description: contract.service_description,
+    service_due: status.data.some((row) => row.contract_id === contract.id && row.service_due),
+  }));
+}
+
+export async function saveContract(id: string | null, input: ContractInput, requestId?: string) {
   const { error } = await supabase.rpc('save_maintenance_contract', {
     p_client_name: input.client_name,
     p_service_description: input.service_description,
@@ -49,6 +70,7 @@ export async function saveContract(id: string | null, input: ContractInput) {
     p_monthly_price_ht: input.monthly_price_ht ?? undefined,
     p_starts_on: input.starts_on,
     p_id: id ?? undefined,
+    p_request_id: requestId,
   });
   if (error) throw error;
 }

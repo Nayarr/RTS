@@ -1354,6 +1354,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      creation_requests: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          record_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id: string;
+          kind: string;
+          record_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          record_id?: string;
+        };
+        Relationships: [];
+      };
       credit_notes: {
         Row: {
           amount_ht: number;
@@ -9716,6 +9740,7 @@ export type Database = {
       cancel_payment: { Args: { p_payment_id: string; p_reason?: string }; Returns: string };
       cancel_rental: { Args: { p_rental_id: string }; Returns: undefined };
       cancel_signature_request: { Args: { p_request_id: string }; Returns: undefined };
+      claim_creation_request: { Args: { p_kind: string; p_request_id: string }; Returns: string };
       check_fiscal_journal: { Args: Record<PropertyKey, never>; Returns: boolean };
       check_signature_link: { Args: { p_fingerprint: string; p_token: string }; Returns: undefined };
       claim_push_batch: { Args: { p_limit?: number }; Returns: Json };
@@ -9798,6 +9823,7 @@ export type Database = {
         Args: {
           p_client_name: string;
           p_plate?: string;
+          p_request_id?: string;
           p_vehicle_type?: Database['public']['Enums']['vehicle_type'];
         };
         Returns: {
@@ -9847,16 +9873,24 @@ export type Database = {
         Args: {
           p_client_name: string;
           p_inspection_required?: boolean;
+          p_maintenance_contract_id?: string;
           p_mileage?: number;
+          p_oil_change_mileage?: number;
+          p_oil_change_on?: string;
           p_package_ids?: string[];
           p_planned_date?: string;
           p_planned_end?: string;
           p_planned_end_date?: string;
           p_planned_start?: string;
           p_plate: string;
+          p_request_id?: string;
           p_requested_work: string;
+          p_roadside?: Json;
+          p_sav_origin_id?: string;
+          p_sav_responsible_id?: string;
           p_signature_file_id?: string;
           p_technician_id?: string;
+          p_technician_note?: string;
           p_vehicle_type: Database['public']['Enums']['vehicle_type'];
         };
         Returns: {
@@ -10782,6 +10816,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      record_creation_request: {
+        Args: { p_kind: string; p_record_id: string; p_request_id: string };
+        Returns: undefined;
+      };
       record_deadline_reminders: { Args: { p_items: Json; p_source?: string }; Returns: number };
       record_deadline_renewal: {
         Args: { p_file_id: string; p_kind: string; p_new_due: string; p_repair_order_id: string };
@@ -10975,6 +11013,7 @@ export type Database = {
           p_maintenance_contract_id?: string;
           p_plate: string;
           p_reason?: string;
+          p_request_id?: string;
           p_scheduled_date: string;
           p_start_time: string;
           p_technician_id?: string;
@@ -11054,6 +11093,7 @@ export type Database = {
           p_id?: string;
           p_monthly_price_ht?: number;
           p_plates: string[];
+          p_request_id?: string;
           p_service_description: string;
           p_starts_on?: string;
         };
