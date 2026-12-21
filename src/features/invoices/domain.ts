@@ -1,3 +1,4 @@
+import { parisDay } from '@/lib/paris-day';
 import { isForeign } from '@/lib/countries';
 import { lineNet } from '@/features/documents/lines';
 import { todayIso } from '@/features/repair-orders/schemas';
@@ -52,32 +53,38 @@ export function issueBlockers(client: ClientBilling): string[] {
       ];
 }
 
-/** Reste dû en HT (proposé pour un avoir). */
-export const balanceHt = (invoice: InvoiceOverview) =>
-  // TVA sur la marge : l'avoir se fait au prix TTC, sans TVA détaillée
-  invoice.vat_scheme === 'margin'
-    ? (invoice.balance_due ?? 0)
-    : invoice.total_ttc > 0
-      ? Math.round(((invoice.balance_due ?? 0) * invoice.total_ht * 100) / invoice.total_ttc) / 100
-      : 0;
-
-/** Taux de TVA dominant de la facture (proposé pour un avoir). */
-export function mainVatRate(lines: InvoiceLine[], fallback: number) {
+/** Taux de TVA de la facture, celui qui porte le plus gros montant d'abord. */
+function vatBases(lines: InvoiceLine[]) {
   const bases = new Map<number, number>();
   for (const line of lines) {
     if (line.line_type === 'text') continue;
     bases.set(line.vat_rate, (bases.get(line.vat_rate) ?? 0) + lineNet(line));
   }
-  let best = fallback;
-  let max = -1;
-  for (const [rate, base] of bases) {
-    if (base > max) {
-      best = rate;
-      max = base;
-    }
-  }
-  return best;
+  return [...bases].map(([rate, base]) => ({ rate, base })).sort((a, b) => b.base - a.base);
 }
+
+/** Avoir proposé : reste dû au taux principal, sans dépasser ce que la facture porte à ce taux. */
+export function creditSuggestion(invoice: InvoiceOverview, lines: InvoiceLine[], fallbackRate: number) {
+  const balance = invoice.balance_due ?? 0;
+  // TVA sur la marge : l'avoir se fait au prix TTC, la base en sort la TVA
+  if (invoice.vat_scheme === 'margin') return { amount: balance, vatRate: 0, severalRates: false };
+  const bases = vatBases(lines).filter(({ base }) => base > 0);
+  const vatRate = bases[0]?.rate ?? fallbackRate;
+  const atRate = Math.round((balance * 10_000) / (100 + vatRate)) / 100;
+  const severalRates = bases.length > 1;
+  return {
+    amount: severalRates ? Math.min(atRate, Math.round(bases[0]!.base * 100) / 100) : atRate,
+    vatRate,
+    severalRates,
+  };
+}
+
+/** Payé et avoirs au-delà du total : à rendre au client. */
+export const overpaidAmount = (invoice: Pick<InvoiceOverview, 'total_ttc' | 'paid_ttc' | 'credited_ttc'>) =>
+  Math.max(
+    0,
+    Math.round(((invoice.paid_ttc ?? 0) + (invoice.credited_ttc ?? 0) - invoice.total_ttc) * 100) / 100,
+  );
 
 export const isInvoiceEditable = (invoice: { status: InvoiceOverview['status'] }) =>
   invoice.status === 'draft';
@@ -140,7 +147,7 @@ export function invoiceShareMessage(
 export const isOverdue = (invoice: Pick<InvoiceOverview, 'due_date' | 'balance_due'>, today = todayIso()) =>
   (invoice.balance_due ?? 0) > 0.01 && invoice.due_date !== null && invoice.due_date < today;
 
-const csvDate = (value: string | null) => (value ? value.slice(0, 10).split('-').reverse().join('/') : '');
+const csvDate = (value: string | null) => (parisDay(value) ?? '').split('-').reverse().join('/');
 
 /** Lignes de l'export CSV des factures (pour la comptabilité). */
 export function invoicesCsvRows(invoices: InvoiceOverview[]) {

@@ -202,13 +202,15 @@ export async function fetchInvoice(id: string): Promise<InvoiceDetail | null> {
 }
 
 export async function fetchCreditNotes(): Promise<CreditNoteOverview[]> {
-  const { data, error } = await supabase
-    .from('credit_notes')
-    .select('*, invoice:invoices(number, client_name, vehicle_label)')
-    .order('issued_at', { ascending: false })
-    .limit(1000);
-  if (error) throw error;
-  return data.map(({ invoice, ...note }) => ({
+  const rows = await fetchAllRows((from, to) =>
+    supabase
+      .from('credit_notes')
+      .select('*, invoice:invoices(number, client_name, vehicle_label)')
+      .order('issued_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
+  return rows.map(({ invoice, ...note }) => ({
     ...note,
     invoice_number: invoice.number,
     client_name: invoice.client_name,
@@ -227,14 +229,17 @@ export interface BillableOrder {
 
 /** OR non facturés (facture groupée : même client). */
 export async function fetchBillableOrders(): Promise<BillableOrder[]> {
-  const { data, error } = await supabase
-    .from('v_repair_orders_overview')
-    .select('id, number, plate, status, client_id, client_name')
-    .neq('status', 'invoiced')
-    .not('client_id', 'is', null)
-    .order('number');
-  if (error) throw error;
-  return data as BillableOrder[];
+  const rows = await fetchAllRows((from, to) =>
+    supabase
+      .from('v_repair_orders_overview')
+      .select('id, number, plate, status, client_id, client_name')
+      .neq('status', 'invoiced')
+      .not('client_id', 'is', null)
+      .order('number')
+      .order('id')
+      .range(from, to),
+  );
+  return rows as BillableOrder[];
 }
 
 // ---------------------------------------------------------------- Brouillon
@@ -413,6 +418,19 @@ export interface CreditNoteInput {
   amount_ht: number;
   vat_rate: number;
   reason: string | null;
+  /** Avoir de toute la facture : les pneus vendus reviennent en stock. */
+  restock_tires?: boolean;
+}
+
+/** Pneus sortis du stock par la facture (nombre). */
+export async function fetchSoldTires(invoiceId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('tire_movements')
+    .select('quantity')
+    .eq('invoice_id', invoiceId)
+    .eq('reason', 'sale');
+  if (error) throw error;
+  return data.reduce((sum, movement) => sum - movement.quantity, 0);
 }
 
 /** Avoir numéroté par la base ; renvoyé pour son PDF. */

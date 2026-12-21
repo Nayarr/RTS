@@ -287,6 +287,24 @@ describe('éditeur de devis', () => {
     expect(screen.queryByText(/0,5 h/)).toBeNull();
   });
 
+  it('création d’OR : proposée une fois par devis accepté, jamais pour un devis refusé', async () => {
+    const accepted = setup('/devis/q1', { quote: quote({ status: 'accepted', order_created: false }) });
+    expect(
+      await screen.findByRole('button', { name: 'Créer l’OR avec les travaux acceptés' }),
+    ).toBeInTheDocument();
+    accepted.unmount();
+
+    // Devis libre déjà transformé : l'OR rattaché vient du devis
+    const converted = setup('/devis/q1', { quote: quote({ status: 'accepted', order_created: true }) });
+    expect(await screen.findByRole('heading', { name: 'DEVIS' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Créer l’OR|Transformer en OR/ })).toBeNull();
+    converted.unmount();
+
+    setup('/devis/q1', { quote: quote({ status: 'refused', repair_order_id: null }) });
+    expect(await screen.findByRole('button', { name: 'Rouvrir le devis' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Transformer en OR/ })).toBeNull();
+  });
+
   it('une saisie invalide est ignorée', async () => {
     setup('/devis/q1');
     const quantity = await screen.findByRole('textbox', { name: 'Quantité' });

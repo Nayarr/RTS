@@ -1387,9 +1387,11 @@ export type Database = {
           invoice_id: string;
           issued_at: string;
           legacy_id: string | null;
+          margin_vat: number | null;
           number: string;
           pdf_file_id: string | null;
           reason: string | null;
+          restock_tires: boolean;
           total_ttc: number | null;
           total_vat: number | null;
           vat_rate: number;
@@ -1402,9 +1404,11 @@ export type Database = {
           invoice_id: string;
           issued_at?: string;
           legacy_id?: string | null;
+          margin_vat?: number | null;
           number: string;
           pdf_file_id?: string | null;
           reason?: string | null;
+          restock_tires?: boolean;
           total_ttc?: never;
           total_vat?: never;
           vat_rate?: number;
@@ -1417,9 +1421,11 @@ export type Database = {
           invoice_id?: string;
           issued_at?: string;
           legacy_id?: string | null;
+          margin_vat?: number | null;
           number?: string;
           pdf_file_id?: string | null;
           reason?: string | null;
+          restock_tires?: boolean;
           total_ttc?: never;
           total_vat?: never;
           vat_rate?: number;
@@ -2818,6 +2824,7 @@ export type Database = {
           unit_price: number | null;
           updated_at: string;
           vat_rate: number;
+          vat_rate_before_exempt: number | null;
           vehicle_ref: string | null;
         };
         Insert: {
@@ -2850,6 +2857,7 @@ export type Database = {
           unit_price?: number | null;
           updated_at?: string;
           vat_rate?: number;
+          vat_rate_before_exempt?: number | null;
           vehicle_ref?: string | null;
         };
         Update: {
@@ -2882,6 +2890,7 @@ export type Database = {
           unit_price?: number | null;
           updated_at?: string;
           vat_rate?: number;
+          vat_rate_before_exempt?: number | null;
           vehicle_ref?: string | null;
         };
         Relationships: [
@@ -6506,6 +6515,7 @@ export type Database = {
           signed_at: string | null;
           signer_name: string | null;
           status: Database['public']['Enums']['signature_request_status'];
+          kiosk_document_json: Json | null;
           signature_request_json: Json | null;
         };
         Insert: {
@@ -7306,6 +7316,38 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      usage_reservations: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          profile_id: string | null;
+          quantity: number;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          profile_id?: string | null;
+          quantity?: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          profile_id?: string | null;
+          quantity?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'usage_reservations_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       vehicle_deadline_renewals: {
         Row: {
@@ -9521,6 +9563,13 @@ export type Database = {
           unit_price: number;
         }[];
       };
+      accepted_quote_terms: {
+        Args: { p_ro_line_id: string };
+        Returns: {
+          discount_percent: number;
+          unit_price: number;
+        }[];
+      };
       active_invoice_number: {
         Args: { p_exclude_invoice_id?: string; p_repair_order_id: string };
         Returns: string;
@@ -9639,6 +9688,7 @@ export type Database = {
         Returns: undefined;
       };
       assert_direction: { Args: Record<PropertyKey, never>; Returns: undefined };
+      assert_document_seen: { Args: { p_current: string; p_seen: string }; Returns: undefined };
       assert_office: { Args: Record<PropertyKey, never>; Returns: undefined };
       assign_quote_number: { Args: { p_mark_sent?: boolean; p_quote_id: string }; Returns: string };
       attendance_alerts: { Args: Record<PropertyKey, never>; Returns: number };
@@ -9691,6 +9741,8 @@ export type Database = {
       cancel_rental: { Args: { p_rental_id: string }; Returns: undefined };
       cancel_signature_request: { Args: { p_request_id: string }; Returns: undefined };
       claim_creation_request: { Args: { p_kind: string; p_request_id: string }; Returns: string };
+      check_fiscal_journal: { Args: Record<PropertyKey, never>; Returns: boolean };
+      check_signature_link: { Args: { p_fingerprint: string; p_token: string }; Returns: undefined };
       claim_push_batch: { Args: { p_limit?: number }; Returns: Json };
       clean_task_lines: { Args: { p_text: string }; Returns: string };
       clear_technician_pin: { Args: { p_technician_id: string }; Returns: undefined };
@@ -9996,6 +10048,7 @@ export type Database = {
       delete_leave_request: { Args: { p_id: string }; Returns: undefined };
       delete_payment: { Args: { p_payment_id: string; p_reason?: string }; Returns: undefined };
       dispatch_push: { Args: Record<PropertyKey, never>; Returns: number };
+      document_fingerprint: { Args: { p_document: Json }; Returns: string };
       duplicate_invoice: { Args: { p_invoice_id: string }; Returns: string };
       duplicate_quote: { Args: { p_quote_id: string }; Returns: string };
       duplicate_repair_order: { Args: { p_repair_order_id: string }; Returns: string };
@@ -10148,6 +10201,7 @@ export type Database = {
       invoice_in_reporting: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_in_stats: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_is_sav: { Args: { p_invoice_id: string }; Returns: boolean };
+      invoice_kept_share: { Args: { p_invoice_id: string; p_total_ttc: number }; Returns: number };
       invoice_margin_vat: { Args: { p_purchase: number; p_rate: number; p_ttc: number }; Returns: number };
       invoice_service_date: { Args: { p_invoice_id: string }; Returns: string };
       invoiced_ro_lines: {
@@ -10169,6 +10223,7 @@ export type Database = {
       is_migration_context: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_office: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_public_holiday: { Args: { p_day: string }; Returns: boolean };
+      is_push_service: { Args: { p_endpoint: string }; Returns: boolean };
       is_sav_repair_order: { Args: { p_repair_order_id: string }; Returns: boolean };
       is_short_replacement: { Args: { p_description: string }; Returns: boolean };
       is_signature_kiosk: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -10179,13 +10234,22 @@ export type Database = {
       keeps_standard_time: { Args: { p_description: string }; Returns: boolean };
       kiosk_change_pin: { Args: { p_current: string; p_new: string }; Returns: Json };
       kiosk_clock: { Args: { p_photo_file_id: string; p_pin: string }; Returns: Json };
+      kiosk_document_json: {
+        Args: { p_request: Database['public']['Tables']['signature_requests']['Row'] };
+        Returns: Json;
+      };
       kiosk_exit_code_is_set: { Args: Record<PropertyKey, never>; Returns: boolean };
       kiosk_pause_until: { Args: { p_pause_start: string; p_work_date: string }; Returns: string };
       kiosk_pending_signature: { Args: Record<PropertyKey, never>; Returns: Json };
       kiosk_pending_signatures: { Args: Record<PropertyKey, never>; Returns: Json };
       kiosk_ping: { Args: Record<PropertyKey, never>; Returns: undefined };
       kiosk_sign_repair_order: {
-        Args: { p_request_id: string; p_signature_file_id: string; p_signer_name: string };
+        Args: {
+          p_fingerprint?: string;
+          p_request_id: string;
+          p_signature_file_id: string;
+          p_signer_name: string;
+        };
         Returns: undefined;
       };
       kiosk_signature_json: { Args: { p_request_id: string }; Returns: Json };
@@ -10407,6 +10471,75 @@ export type Database = {
         Returns: undefined;
       };
       office_dashboard: { Args: Record<PropertyKey, never>; Returns: Json };
+      open_quote_link: {
+        Args: { p_token: string };
+        Returns: {
+          accepted_at: string | null;
+          accepted_by_name: string | null;
+          client_id: string | null;
+          complement_repair_order_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          issued_at: string | null;
+          legacy_id: string | null;
+          merged_into_repair_order_id: string | null;
+          notes: string | null;
+          number: string | null;
+          parent_quote_id: string | null;
+          public_token: string | null;
+          refused_at: string | null;
+          removed_ro_line_ids: string[];
+          repair_order_id: string | null;
+          responded_at: string | null;
+          responded_by_name: string | null;
+          response_channel: string | null;
+          response_processed_at: string | null;
+          resulting_repair_order_id: string | null;
+          roadside_address: string | null;
+          roadside_km: number | null;
+          roadside_line_removed: boolean;
+          roadside_minutes: number | null;
+          roadside_price_ht: number | null;
+          sent_at: string | null;
+          signature_file_id: string | null;
+          status: Database['public']['Enums']['quote_status'];
+          updated_at: string;
+          valid_until: string | null;
+          vehicle_id: string | null;
+          vehicle_type: Database['public']['Enums']['vehicle_type'];
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'quotes';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      open_signature_link: {
+        Args: { p_token: string };
+        Returns: {
+          channel: Database['public']['Enums']['signature_channel'];
+          created_at: string;
+          created_by: string | null;
+          expires_at: string;
+          id: string;
+          public_token: string | null;
+          quote_id: string | null;
+          rental_id: string | null;
+          repair_order_id: string | null;
+          signature_file_id: string | null;
+          signed_at: string | null;
+          signer_name: string | null;
+          status: Database['public']['Enums']['signature_request_status'];
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'signature_requests';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       orders_out_of_stats: { Args: Record<PropertyKey, never>; Returns: string[] };
       overdue_reminder_candidates: {
         Args: { p_today: string };
@@ -10554,15 +10687,17 @@ export type Database = {
       public_find_document: { Args: { p_token: string }; Returns: Json };
       public_get_document: { Args: { p_token: string }; Returns: Json };
       public_respond_quote: {
-        Args: { p_accept: boolean; p_signature_file_id?: string; p_signer_name: string; p_token: string };
+        Args: {
+          p_accept: boolean;
+          p_fingerprint?: string;
+          p_signature_file_id?: string;
+          p_signer_name: string;
+          p_token: string;
+        };
         Returns: Json;
       };
       public_sign_link: {
-        Args: { p_signature_file_id: string; p_signer_name: string; p_token: string };
-        Returns: Json;
-      };
-      public_sign_repair_order: {
-        Args: { p_signature_file_id: string; p_signer_name: string; p_token: string };
+        Args: { p_fingerprint?: string; p_signature_file_id: string; p_signer_name: string; p_token: string };
         Returns: Json;
       };
       purge_agent_conversations: { Args: Record<PropertyKey, never>; Returns: number };
@@ -10582,6 +10717,13 @@ export type Database = {
         Returns: number;
       };
       queue_work_push: { Args: { p_event: string; p_repair_order_id: string }; Returns: undefined };
+      quote_line_billed_twice: {
+        Args: { p_invoice_id: string };
+        Returns: {
+          description: string;
+          invoice_number: string;
+        }[];
+      };
       quote_roadside_summary: { Args: { p_quote_id: string }; Returns: Json };
       quote_signature_request: { Args: { p_quote_id: string }; Returns: Json };
       rebuild_invoice_draft: {
@@ -10738,6 +10880,7 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_user_agent?: string };
         Returns: undefined;
       };
+      release_usage: { Args: { p_id: string }; Returns: undefined };
       remove_part_reference: { Args: { p_reference_id: string }; Returns: undefined };
       renew_overdue_rentals: { Args: { p_now?: string }; Returns: number };
       renewal_kinds_of: { Args: { p_texts: string[] }; Returns: string[] };
@@ -10830,6 +10973,8 @@ export type Database = {
         Args: { p_vehicle_type: Database['public']['Enums']['vehicle_type'] };
         Returns: string[];
       };
+      reserve_emails: { Args: { p_count: number; p_limit: number }; Returns: string };
+      reserve_usage: { Args: { p_kind: string; p_limit: number; p_profile_id: string }; Returns: string };
       reset_client_portal: { Args: { p_client_id: string }; Returns: string };
       resolve_part: {
         Args: {
@@ -10847,6 +10992,7 @@ export type Database = {
       resume_without_client_approval: { Args: { p_repair_order_id: string }; Returns: undefined };
       retry_inbox_triage: { Args: Record<PropertyKey, never>; Returns: number };
       return_rental: { Args: { p_rental_id: string; p_returned_at: string }; Returns: undefined };
+      ro_line_moved_by_quote: { Args: { p_ro_line_id: string }; Returns: boolean };
       roadside_summary: { Args: { p_repair_order_id: string }; Returns: Json };
       roadside_travel: {
         Args: { p_km: number; p_manual_price: number; p_minutes: number };

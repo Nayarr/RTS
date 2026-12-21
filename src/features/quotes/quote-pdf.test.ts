@@ -83,7 +83,11 @@ describe('mention des devis', () => {
     ['facture émise', undefined],
     [
       'pro forma',
-      { client: { name: 'C', billing_address: null, siret: null, email: null }, paymentTermsDays: 30 },
+      {
+        client: { name: 'C', billing_address: null, siret: null, email: null },
+        accountType: 'comptant' as const,
+        paymentTermsDays: 30,
+      },
     ],
   ])('jamais sur une %s', async (_label, proforma) => {
     const { doc } = await buildInvoicePdf({

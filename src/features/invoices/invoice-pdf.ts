@@ -1,6 +1,8 @@
 import { computeTotals, lineNet } from '@/features/documents/lines';
 import type { CompanySettings } from '@/features/settings/api';
+import { invoiceDueDate } from '@/lib/account-type';
 import { formatIban } from '@/lib/iban';
+import { parisDay } from '@/lib/paris-day';
 import {
   createPdf,
   drawLetterhead,
@@ -27,7 +29,7 @@ import {
   offeredValue,
   type DocumentLine,
 } from '@/lib/pdf-document';
-import type { ClientBilling, CreditNote, InvoiceLine, InvoiceOverview } from './api';
+import type { AccountType, ClientBilling, CreditNote, InvoiceLine, InvoiceOverview } from './api';
 
 const RED: [number, number, number] = [176, 58, 46];
 const isoDate = (value: string) => new Date(value.length === 10 ? `${value}T12:00:00` : value);
@@ -38,7 +40,7 @@ export interface InvoicePdfInput {
   company: CompanySettings;
   logo: string | null;
   /** Brouillon : facture pro forma sans numéro (coordonnées client actuelles). */
-  proforma?: { client: ClientBilling; paymentTermsDays: number; now?: Date };
+  proforma?: { client: ClientBilling; accountType: AccountType; paymentTermsDays: number; now?: Date };
 }
 
 /** Lignes imprimées. */
@@ -68,7 +70,9 @@ export async function buildInvoicePdf({ invoice, lines, company, logo, proforma 
   const now = proforma?.now ?? new Date();
   const issuedAt = proforma ? now : isoDate(invoice.issued_at ?? invoice.created_at);
   const dueDate = proforma
-    ? new Date(now.getTime() + proforma.paymentTermsDays * 86_400_000)
+    ? isoDate(
+        invoiceDueDate(proforma.accountType, parisDay(now.toISOString()) ?? '', proforma.paymentTermsDays),
+      )
     : isoDate(invoice.due_date ?? invoice.created_at);
   const vatNumber = invoice.vat_exempt ? invoice.client_vat_number : null;
   const client = proforma
@@ -123,7 +127,7 @@ export async function buildInvoicePdf({ invoice, lines, company, logo, proforma 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.4);
   doc.setTextColor(...MUTED);
-  doc.text(`Paiement à ${company.payment_terms_days} jours, avant le ${pdfDate(dueDate)}.`, MARGIN, y + 4, {
+  doc.text(`À régler au plus tard le ${pdfDate(dueDate)}.`, MARGIN, y + 4, {
     maxWidth: 98,
   });
   let below = y + 10;
@@ -166,6 +170,8 @@ export interface CreditNotePdfInput {
 /** Avoir au format de l'ancienne appli (montants négatifs, en-tête de tableau rouge). */
 export async function buildCreditNotePdf({ creditNote, invoice, company, logo }: CreditNotePdfInput) {
   const { doc, table } = await createPdf();
+  // TVA sur la marge : jamais détaillée sur le document remis au client
+  const margin = creditNote.margin_vat !== null && creditNote.margin_vat !== undefined;
   drawLetterhead(doc, company, logo, 'AVOIR');
 
   let y = 44;
@@ -198,8 +204,13 @@ export async function buildCreditNotePdf({ creditNote, invoice, company, logo }:
     table({
       startY: y,
       margin: { left: MARGIN, right: MARGIN },
-      head: [['Motif', 'Montant HT']],
-      body: [[pdfText(creditNote.reason || 'Avoir client'), `-${pdfMoney(creditNote.amount_ht)}`]],
+      head: [['Motif', margin ? 'Montant TTC' : 'Montant HT']],
+      body: [
+        [
+          pdfText(creditNote.reason || 'Avoir client'),
+          `-${pdfMoney(margin ? (creditNote.total_ttc ?? 0) : creditNote.amount_ht)}`,
+        ],
+      ],
       theme: 'grid',
       styles: { fontSize: 10, cellPadding: 3, lineColor: [180, 180, 180], lineWidth: 0.2 },
       headStyles: { fillColor: RED, textColor: 255, fontStyle: 'bold' },
@@ -210,12 +221,20 @@ export async function buildCreditNotePdf({ creditNote, invoice, company, logo }:
   const right = PAGE_W - MARGIN;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  doc.text('Total HT :', label, y);
-  doc.text(`-${pdfMoney(creditNote.amount_ht)}`, right, y, { align: 'right' });
-  y += 6;
-  doc.text(`TVA (${String(creditNote.vat_rate).replace('.', ',')}%) :`, label, y);
-  doc.text(`-${pdfMoney(creditNote.total_vat ?? 0)}`, right, y, { align: 'right' });
-  y += 6;
+  if (margin) {
+    doc.text(
+      'TVA sur la marge : régime particulier - biens d’occasion (articles 297 A et 297 E du CGI).',
+      MARGIN,
+      y + 8,
+    );
+  } else {
+    doc.text('Total HT :', label, y);
+    doc.text(`-${pdfMoney(creditNote.amount_ht)}`, right, y, { align: 'right' });
+    y += 6;
+    doc.text(`TVA (${String(creditNote.vat_rate).replace('.', ',')}%) :`, label, y);
+    doc.text(`-${pdfMoney(creditNote.total_vat ?? 0)}`, right, y, { align: 'right' });
+    y += 6;
+  }
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.text('Total TTC :', label, y);

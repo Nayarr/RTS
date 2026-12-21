@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   CalendarClock,
@@ -14,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { PageHeader } from '@/app/PageHeader';
+import { parisDay } from '@/lib/paris-day';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PdfPreviewDialog } from '@/components/PdfPreviewDialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -38,6 +40,7 @@ import {
   addPayment,
   deleteInvoiceDraft,
   deleteInvoiceLine,
+  fetchSoldTires,
   issueInvoice,
   rebuildInvoiceDraft,
   setInvoiceAutoReminders,
@@ -59,17 +62,17 @@ import { CancelPaymentDialog } from './CancelPaymentDialog';
 import { CreditNoteDialog, DueDateDialog, IssueDialog, PaymentDialog } from './dialogs';
 import {
   ACCOUNT_TYPES,
-  balanceHt,
   cancelledLabel,
+  creditSuggestion,
   defaultPaymentMethod,
   deletedLabel,
   issueBlockers,
   issueWarnings,
-  mainVatRate,
+  overpaidAmount,
   PAYMENT_METHODS,
   recordedLabel,
 } from './domain';
-import { useBadgedSeconds, useInvoice, useInvoiceMutation, useInvoicePdf } from './hooks';
+import { invoicesKey, useBadgedSeconds, useInvoice, useInvoiceMutation, useInvoicePdf } from './hooks';
 import { unbilledTimeWarning } from './unbilled-time';
 import { InvoiceStatusBadge, OutOfStatsBadge } from './PaymentStatusBadge';
 import { receiptAmount } from './receipts';
@@ -240,6 +243,7 @@ function IssuedPanel({
   const balance = invoice.balance_due ?? 0;
   const credited = invoice.credited_ttc ?? 0;
   const paid = invoice.paid_ttc ?? 0;
+  const overpaid = overpaidAmount(invoice);
   // Paiement annulé : il reste affiché, avec son écriture d'annulation
   const cancelledIds = new Set(payments.map((payment) => payment.reverses_payment_id).filter(Boolean));
   const settled = invoice.total_ttc > 0 ? Math.min(100, ((paid + credited) / invoice.total_ttc) * 100) : 0;
@@ -306,6 +310,11 @@ function IssuedPanel({
               </div>
             )}
           </dl>
+          {overpaid > 0.01 && (
+            <p className="alert s-warn px-3 py-2">
+              Trop-perçu de {formatEuro(overpaid)} : à rendre au client ou à déduire d’une prochaine facture.
+            </p>
+          )}
           <div className="bar s-ok" aria-hidden>
             <i style={{ width: `${settled}%` }} />
           </div>
@@ -502,6 +511,11 @@ export function InvoicePage() {
     (input: CreditNoteInput) => addCreditNote(id, input),
     (note) => `Avoir ${note.number} généré`,
   );
+  const soldTires = useQuery({
+    queryKey: [...invoicesKey, id, 'sold-tires'],
+    queryFn: () => fetchSoldTires(id),
+    enabled: dialog === 'credit',
+  });
   const rebuild = useInvoiceMutation(async (orderIds: string[]) => {
     const newId = await rebuildInvoiceDraft(id, orderIds);
     close();
@@ -795,17 +809,18 @@ export function InvoicePage() {
         <DueDateDialog
           number={invoice.number ?? ''}
           dueDate={invoice.due_date}
-          issuedOn={invoice.issued_at?.slice(0, 10) ?? null}
+          issuedOn={parisDay(invoice.issued_at)}
           pending={dueDate.isPending}
           onSubmit={(date) => dueDate.mutate(date)}
           onClose={close}
         />
       )}
-      {dialog === 'credit' && (
+      {dialog === 'credit' && !soldTires.isPending && (
         <CreditNoteDialog
           number={invoice.number ?? ''}
-          suggestedHt={balanceHt(invoice)}
-          vatRate={mainVatRate(lines, vatRate)}
+          suggestion={creditSuggestion(invoice, lines, vatRate)}
+          margin={invoice.vat_scheme === 'margin'}
+          soldTires={soldTires.data ?? 0}
           pending={credit.isPending}
           onSubmit={(input) =>
             credit.mutate(input, {

@@ -58,7 +58,11 @@ describe('conditions générales', () => {
     ['facture émise', undefined],
     [
       'pro forma',
-      { client: { name: 'C', billing_address: null, siret: null, email: null }, paymentTermsDays: 30 },
+      {
+        client: { name: 'C', billing_address: null, siret: null, email: null },
+        accountType: 'comptant' as const,
+        paymentTermsDays: 30,
+      },
     ],
   ])('%s : une page de conditions à la fin', async (_label, proforma) => {
     const pages = async (terms: string) =>
@@ -72,5 +76,26 @@ describe('conditions générales', () => {
         })
       ).doc.getNumberOfPages();
     expect(await pages('1. OBJET\nConditions.')).toBe((await pages('')) + 1);
+  });
+
+  it('échéance imprimée : celle de la facture, selon le compte du client pour une pro forma', async () => {
+    const content = async (input: object) =>
+      (
+        await buildInvoicePdf({ invoice, lines: [line({})], company: company(''), logo: null, ...input })
+      ).doc.output();
+    const issued = await content({
+      invoice: { ...invoice, issued_at: '2026-12-21T10:00:00Z', due_date: '2026-12-21' },
+    });
+    expect(issued).toContain('À régler au plus tard le 21/12/2026.'.replace('À', '\xc0'));
+    expect(issued).not.toContain('30 jours');
+    const proforma = await content({
+      proforma: {
+        client: { name: 'C', billing_address: null, siret: null, email: null },
+        accountType: 'prelevement_5',
+        paymentTermsDays: 30,
+        now: new Date('2026-12-21T10:00:00Z'),
+      },
+    });
+    expect(proforma).toContain('au plus tard le 05/01/2027.');
   });
 });

@@ -118,6 +118,8 @@ describe('Mails reçus', () => {
     setup();
     await userEvent.click(await screen.findByRole('button', { name: /^Jean Moreau/ }));
     expect(screen.getByText(/<script>alert\(1\)<\/script>/)).toBeInTheDocument();
+    // Client reconnu à l’adresse seule : rien ne prouve que le mail vient de lui
+    expect(screen.getByText(/expéditeur non vérifié/)).toBeInTheDocument();
     expect(screen.getByText(/reçu sur atelier@rapidtruckservice.fr · /)).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Liens et pièces jointes' })).toHaveTextContent('photo.jpg');
   });

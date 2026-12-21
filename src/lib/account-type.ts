@@ -51,3 +51,15 @@ export const accountOptions = (current: AccountChoice) =>
   (Object.entries(ACCOUNT_CHOICES) as [AccountChoice, string][]).filter(
     ([value]) => value !== 'prelevement' || current === 'prelevement',
   );
+
+/** Échéance d'une facture émise ce jour (AAAA-MM-JJ), comme la calcule la base (invoice_due_date). */
+export function invoiceDueDate(choice: AccountChoice, issuedOn: string, termsDays: number): string {
+  if (choice === 'comptant') return issuedOn;
+  const [year = 0, month = 1, day = 1] = issuedOn.split('-').map(Number);
+  const date = (months: number, dayOfMonth: number) =>
+    new Date(Date.UTC(year, month - 1 + months, dayOfMonth)).toISOString().slice(0, 10);
+  if (choice === 'prelevement_5') return date(1, 5);
+  if (choice === 'prelevement_15') return date(1, 15);
+  if (choice === 'quinzaine') return day <= 15 ? date(0, 15) : date(1, 1);
+  return date(0, day + termsDays);
+}
