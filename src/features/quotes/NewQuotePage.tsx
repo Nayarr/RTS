@@ -18,6 +18,7 @@ import { NewClientFields } from '@/features/repair-orders/NewClientFields';
 import { useClientEntry } from '@/features/repair-orders/use-client-entry';
 import { createQuote } from './api';
 import { useQuoteMutation } from './hooks';
+import { useSubmitOnce } from '@/lib/use-submit-once';
 import { cn } from '@/lib/utils';
 
 const VEHICLE_CHOICES = [
@@ -67,14 +68,18 @@ export function NewQuotePage() {
     }
   }, [knownVehicle, getFieldState, setValue]);
 
+  const { busy, run, requestId } = useSubmitOnce();
   const create = useQuoteMutation(
     async ({ values, client }: { values: NewQuoteValues; client: NewClientValues | null }) => {
       const clientName = client ? await clientEntry.createNewClient(client) : values.client_name.trim();
-      const id = await createQuote({
-        client_name: clientName,
-        plate: values.plate.trim(),
-        vehicle_type: values.vehicle_type,
-      });
+      const id = await createQuote(
+        {
+          client_name: clientName,
+          plate: values.plate.trim(),
+          vehicle_type: values.vehicle_type,
+        },
+        requestId(values),
+      );
       await navigate(`/devis/${id}`);
     },
     'Devis créé',
@@ -98,13 +103,15 @@ export function NewQuotePage() {
           noValidate
           className="card w-full max-w-[640px] overflow-hidden"
           onSubmit={handleSubmit(
-            async (values) => {
+            (values) => {
               if (!canCreateClient && (clientEntry.isNewClient || unknownVehicle)) {
                 toast.error(`${clientEntry.isNewClient ? 'Client' : 'Véhicule'} inconnu : ${NO_NEW_RECORD}`);
                 return;
               }
-              const result = await clientEntry.check(values.client_name);
-              if (result.ok) create.mutate({ values, client: result.client });
+              return run(async () => {
+                const result = await clientEntry.check(values.client_name);
+                if (result.ok) await create.mutateAsync({ values, client: result.client });
+              });
             },
             () => {
               if (clientEntry.isNewClient) void clientEntry.form.trigger();
@@ -215,8 +222,8 @@ export function NewQuotePage() {
             <Button variant="ghost" asChild>
               <Link to="/devis">Annuler</Link>
             </Button>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? 'Création…' : 'Créer le devis'}
+            <Button type="submit" disabled={busy}>
+              {busy ? 'Création…' : 'Créer le devis'}
             </Button>
           </div>
         </form>

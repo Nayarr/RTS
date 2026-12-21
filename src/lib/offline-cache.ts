@@ -49,6 +49,9 @@ export const indexedDbStorage = {
   removeItem: async (key: string) => {
     await run('readwrite', (s) => s.delete(key));
   },
+  clear: async () => {
+    await run('readwrite', (s) => s.clear());
+  },
 };
 
 const CACHE_KEY = 'rts-query-cache';
@@ -97,6 +100,18 @@ export function createOfflinePersister(isOnline: () => boolean = () => onlineMan
 export async function forgetOfflineCache(): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
   await accountStorage.removeItem(CACHE_KEY);
+}
+
+/** Session gardée par Supabase sur l'appareil, même expirée faute de réseau pour la renouveler. */
+const hasStoredSession = () => Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key));
+
+/**
+ * Plus aucune session sur l'appareil (déconnexion forcée, compte désactivé, session expirée) : les
+ * caches de tous les comptes sont effacés. Une session en attente de réseau garde les siens.
+ */
+export async function forgetOrphanCaches(): Promise<void> {
+  if (typeof indexedDB === 'undefined' || hasStoredSession()) return;
+  await indexedDbStorage.clear();
 }
 
 /**

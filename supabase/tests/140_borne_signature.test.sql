@@ -35,7 +35,8 @@ select throws_ok(format($$ select public.kiosk_sign_repair_order(%L, '   ', %L) 
 select ok(exists (select 1 from jsonb_array_elements(public.kiosk_pending_signatures()) x
                   where x ->> 'id' = :'second'::jsonb ->> 'id'),
           'Signature refusée : la demande reste à signer');
-select lives_ok(format($$ select public.kiosk_sign_repair_order(%L, 'Client 2', %L) $$, :'second'::jsonb ->> 'id', :'sig'),
+select lives_ok(format($$ select public.kiosk_sign_repair_order(%1$L, 'Client 2', %2$L, public.kiosk_signature_json(%1$L) ->> 'fingerprint') $$,
+                       :'second'::jsonb ->> 'id', :'sig'),
   'Le deuxième client signe le sien sans attendre le premier');
 select ok(not exists (select 1 from jsonb_array_elements(public.kiosk_pending_signatures()) x
                       where x ->> 'id' = :'second'::jsonb ->> 'id'),

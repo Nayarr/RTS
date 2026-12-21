@@ -159,19 +159,23 @@ describe('contrats : écran', () => {
     );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() =>
-      expect(saveAppointment).toHaveBeenCalledWith(null, {
-        client_name: 'Transports Martin',
-        plate: 'GH-512-RT',
-        vehicle_type: 'pl',
-        scheduled_date: addDays(todayIso(), 2),
-        start_time: '09:00',
-        end_time: '10:00',
-        end_date: null,
-        reason: 'Entretien contrat : Vidange + contrôle général',
-        technician_note: null,
-        technician_id: null,
-        maintenance_contract_id: 'k1',
-      }),
+      expect(saveAppointment).toHaveBeenCalledWith(
+        null,
+        {
+          client_name: 'Transports Martin',
+          plate: 'GH-512-RT',
+          vehicle_type: 'pl',
+          scheduled_date: addDays(todayIso(), 2),
+          start_time: '09:00',
+          end_time: '10:00',
+          end_date: null,
+          reason: 'Entretien contrat : Vidange + contrôle général',
+          technician_note: null,
+          technician_id: null,
+          maintenance_contract_id: 'k1',
+        },
+        expect.any(String),
+      ),
     );
   });
 
@@ -202,6 +206,7 @@ describe('contrats : écran', () => {
           plates: ['ZZ-111-AA', 'ZZ-222-BB'],
           frequency_months: 12,
         }),
+        expect.any(String),
       ),
     );
   });

@@ -59,7 +59,7 @@ const COMPANY = {
 
 beforeEach(() => {
   vi.mocked(fetchActiveTechnicians).mockResolvedValue([]);
-  vi.mocked(saveAppointment).mockResolvedValue(appointment());
+  vi.mocked(saveAppointment).mockResolvedValue({} as never);
 });
 
 const renderList = () =>
@@ -111,6 +111,7 @@ describe('rendez-vous : motifs et note pour le technicien', () => {
           reason: 'Contrôle freinage\nPneus',
           technician_note: 'Client attend sur place',
         }),
+        expect.any(String),
       ),
     );
   });
@@ -128,6 +129,7 @@ describe('rendez-vous : motifs et note pour le technicien', () => {
       expect(saveAppointment).toHaveBeenCalledWith(
         'a1',
         expect.objectContaining({ reason: '', technician_note: null }),
+        expect.any(String),
       ),
     );
   });

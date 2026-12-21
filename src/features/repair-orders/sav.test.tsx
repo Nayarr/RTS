@@ -10,7 +10,6 @@ import {
   fetchRepairOrder,
   fetchSavOrigin,
   findVehicleByPlate,
-  markRepairOrderSav,
 } from './api';
 import type * as RoApi from './api';
 import { NewRepairOrderPage } from './NewRepairOrderPage';
@@ -115,7 +114,6 @@ describe('SAV : création de l’OR de reprise', () => {
     ]);
     vi.mocked(findVehicleByPlate).mockResolvedValue(null);
     vi.mocked(createRepairOrder).mockResolvedValue({ id: 'ro9', number: 'OR00099' } as never);
-    vi.mocked(markRepairOrderSav).mockResolvedValue();
     vi.mocked(fetchRepairOrder).mockResolvedValue(null);
     renderRoutes(
       [
@@ -138,7 +136,10 @@ describe('SAV : création de l’OR de reprise', () => {
     await userEvent.type(screen.getByLabelText('Tâche à faire'), 'Reprise embrayage');
     await userEvent.click(screen.getByRole('button', { name: 'Créer l’OR' }));
 
-    await waitFor(() => expect(markRepairOrderSav).toHaveBeenCalledWith('ro9', 'ro1', 't2'));
+    await waitFor(() => expect(createRepairOrder).toHaveBeenCalledOnce());
+    expect(vi.mocked(createRepairOrder).mock.calls[0]?.[0]).toMatchObject({
+      sav: { origin_id: 'ro1', responsible_id: 't2' },
+    });
   });
 
   it('OR normal : rien de SAV', async () => {

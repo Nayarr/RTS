@@ -15,6 +15,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { withSupabase } from '@supabase/server';
 import { z } from 'zod';
 import { ObjectStorage, storageConfigFromEnv } from '../_shared/storage.ts';
+import { releaseUsage, reserveUsage } from '../_shared/usage.ts';
 import { sourceBlock } from './source.ts';
 import {
   INSPECTION_READING_SCHEMA,
@@ -43,6 +44,9 @@ import {
 } from './registration-reading.ts';
 
 z.config(z.locales.fr());
+
+/** Lectures par personne sur 24 h : bien au-dessus d'une journée d'atelier, borne le coût. */
+const DAILY_LIMIT = 80;
 
 const requestSchema = z.object({
   file_id: z.guid(),
@@ -119,6 +123,9 @@ export default {
     if (!storage) return fail(503, 'Stockage des fichiers non configuré');
     if (!claude) return fail(503, 'Lecture automatique non configurée : saisis la date à la main');
 
+    const userId = ctx.userClaims?.id;
+    if (!userId) return fail(401, 'Session expirée : reconnecte-toi');
+
     const parsed = requestSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return fail(400, 'Requête invalide');
 
@@ -178,6 +185,8 @@ export default {
       : inspection
       ? 'saisis la date à la main'
       : 'choisis le mois à la main';
+    const reservation = await reserveUsage(ctx.supabaseAdmin, 'label_read', userId, DAILY_LIMIT);
+    if (!reservation) return fail(429, `Limite de ${DAILY_LIMIT} lectures par jour atteinte : ${manual}`);
     let message;
     try {
       message = await claude.beta.messages.create({
@@ -191,6 +200,7 @@ export default {
         messages: [{ role: 'user', content: [...images, { type: 'text', text: prompt }] }],
       });
     } catch (err) {
+      await releaseUsage(ctx.supabaseAdmin, reservation);
       if (err instanceof Anthropic.RateLimitError) return fail(503, 'Assistant de lecture occupé : réessaie');
       if (err instanceof Anthropic.APIError) {
         console.error('label-read', err.status, err.message);

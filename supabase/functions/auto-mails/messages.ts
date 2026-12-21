@@ -3,6 +3,8 @@
 export type AutoMailKind =
   | 'appointment_reminder'
   | 'appointment_confirmed'
+  | 'appointment_moved'
+  | 'appointment_declined'
   | 'ct'
   | 'tailgate'
   | 'antipollution'
@@ -24,7 +26,7 @@ export interface AutoMailItem {
   /** Rendez-vous : jour et heure. */
   date?: string | null;
   time?: string | null;
-  /** Échéance : date limite et jeton du lien de prise de rendez-vous. */
+  /** Échéance ou demande refusée : date limite et jeton du lien de prise de rendez-vous. */
   due_date?: string | null;
   token?: string | null;
   /** Fin de location : numéro du contrat, reconduction tacite et son unité (« un jour »). */
@@ -126,7 +128,36 @@ export function buildAutoMail(item: AutoMailItem, context: AutoMailContext): Aut
     };
   }
 
-  if (item.kind === 'appointment_reminder' || item.kind === 'appointment_confirmed') {
+  // Demande en ligne refusée ou sans réponse : le même lien repropose des créneaux
+  if (item.kind === 'appointment_declined') {
+    if (!item.date || !item.time) return null;
+    const choose = context.appUrl && item.token
+      ? {
+        label: 'Choisir un autre créneau',
+        url: `${context.appUrl.replace(/\/+$/, '')}/rdv/${item.token}`,
+      }
+      : null;
+    return {
+      subject: `Votre demande de rendez-vous du ${frenchDay(item.date)}`,
+      text: [
+        greeting,
+        `Votre demande de rendez-vous du ${frenchDay(item.date)} à ${
+          hour(item.time)
+        }${vehicle} n’a pas pu être confirmée.`,
+        choose
+          ? 'Vous pouvez choisir un autre créneau en ligne.'
+          : 'Contactez-nous pour choisir un autre créneau.',
+        context.phone ? `Pour toute question : ${context.phone}.` : '',
+        signature(context),
+      ].filter(Boolean).join('\n\n'),
+      ...(choose ? { link: choose } : {}),
+    };
+  }
+
+  if (
+    item.kind === 'appointment_reminder' || item.kind === 'appointment_confirmed' ||
+    item.kind === 'appointment_moved'
+  ) {
     if (!item.date || !item.time) return null;
     const when = `${frenchDay(item.date)} à ${hour(item.time)}`;
     const what = reason ? ` (${lower(reason)})` : '';
@@ -143,6 +174,17 @@ export function buildAutoMail(item: AutoMailItem, context: AutoMailContext): Aut
           signature(context),
         ]
           .join('\n\n'),
+      };
+    }
+    if (item.kind === 'appointment_moved') {
+      return {
+        subject: `Rendez-vous déplacé : ${frenchDay(item.date)} à ${hour(item.time)}`,
+        text: [
+          greeting,
+          `Votre rendez-vous est déplacé : il est désormais prévu le ${when}${vehicle}${what}.`,
+          call,
+          signature(context),
+        ].join('\n\n'),
       };
     }
     return {

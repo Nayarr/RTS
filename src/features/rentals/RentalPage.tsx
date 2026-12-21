@@ -32,7 +32,7 @@ import { PhotoViewer } from '@/components/PhotoViewer';
 import type { ViewerPhoto } from '@/components/photo-viewer';
 import { useFileUrls } from '@/features/files/hooks';
 import { StoredImage } from '@/features/files/StoredImage';
-import { formatEuro } from '@/lib/numbers';
+import { formatEuro, formatQuantity } from '@/lib/numbers';
 import { cn } from '@/lib/utils';
 import { hasEngine, vehicleTitle } from './fleet-domain';
 import { updateRental, type RentalDetail } from './rental-api';
@@ -414,7 +414,7 @@ function RentalView({ detail }: { detail: RentalDetail }) {
               <dl className="card-b dl">
                 <dt>Tarif</dt>
                 <dd>
-                  {formatEuro(rental.unit_price)} HT / {period.unit} · {rental.periods}{' '}
+                  {formatEuro(rental.unit_price)} HT / {period.unit} · {formatQuantity(rental.periods)}{' '}
                   {rental.periods > 1 ? period.units : period.unit}
                   {rental.discount_percent ? ` · remise ${rental.discount_percent} %` : ''} ={' '}
                   {formatEuro(rentalBase(rental))} HT
@@ -555,7 +555,10 @@ function ExtendDialog({ detail, onClose }: { detail: RentalDetail; onClose: () =
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Prolonger {rental.number}</DialogTitle>
-          <DialogDescription>Refusé si le véhicule est déjà réservé après ce contrat.</DialogDescription>
+          <DialogDescription>
+            Refusé si le véhicule est déjà réservé après ce contrat.
+            {rental.billable && ' Les périodes en plus seront proposées à la facture du retour.'}
+          </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="field">

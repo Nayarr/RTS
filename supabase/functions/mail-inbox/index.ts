@@ -63,21 +63,30 @@ import {
   REPLY_MAX_STEPS,
   REPLY_MODEL,
   REPLY_SYSTEM,
-  REPLY_TOOL_NAMES,
-  REPLY_TOOLS,
   replyRequest,
 } from './reply.ts';
+import { replyTools, runReplyTool } from './reply-tools.ts';
+import {
+  MAX_EMAIL_BYTES,
+  MAX_LIST_BYTES,
+  MAX_WEBHOOK_BYTES,
+  notesRefusal,
+  overTriageLimit,
+  readBounded,
+  readJson,
+  SENDER_REPLY_LIMIT,
+} from './limits.ts';
 import { parisToday } from '../agent/prompt.ts';
-import { runTool } from '../agent/tools.ts';
 
 z.config(z.locales.fr());
 
-/** Garde-fou contre un envoi en masse vers la boîte : mails triés par période de 24 h. */
-const DAILY_LIMIT = 400;
 /** Mails triés à chaque passage de la tâche de secours. */
 const RETRY_BATCH = 20;
 /** Réponses préparées à chaque passage de la tâche de secours (une dizaine de secondes chacune). */
 const REPLY_BATCH = 5;
+
+/** Début de la période des quotas (24 h glissantes). */
+const dayAgo = () => new Date(Date.now() - 24 * 3_600_000).toISOString();
 
 const json = (status: number, body: unknown) => Response.json(body, { status });
 
@@ -132,7 +141,7 @@ async function readAttachments(providerId: string): Promise<ReadFile[]> {
       console.error('Resend pièces jointes', response.status);
       return [];
     }
-    const list = attachmentListSchema.safeParse(await response.json().catch(() => null));
+    const list = attachmentListSchema.safeParse(await readJson(response, MAX_LIST_BYTES));
     if (!list.success) {
       console.error('mail-inbox pièces jointes : liste de Resend illisible');
       return [];
@@ -150,8 +159,8 @@ async function readAttachments(providerId: string): Promise<ReadFile[]> {
           console.error('mail-inbox pièce jointe : téléchargement', download.status);
           return null;
         }
-        const bytes = new Uint8Array(await download.arrayBuffer());
-        if (!bytes.byteLength || bytes.byteLength > MAX_FILE_BYTES) return null;
+        const bytes = await readBounded(download, MAX_FILE_BYTES);
+        if (!bytes?.byteLength) return null;
         const filename = file.filename ?? 'fichier';
         if (kind.kind === 'pdf' || kind.kind === 'image') return { filename, bytes, kind };
         // Word, Excel, CSV : texte extrait ici ; fichier illisible ou vide, seulement nommé au tri
@@ -294,6 +303,7 @@ async function proposeActions(
 
 interface ReplyMail {
   id: string;
+  client_id: string | null;
   mailbox: string | null;
   from_name: string;
   from_address: string;
@@ -305,11 +315,11 @@ interface ReplyMail {
   clients: { name: string } | null;
 }
 const REPLY_COLUMNS =
-  'id, mailbox, from_name, from_address, subject, body, summary, attachments, reply_attempts, clients(name)';
+  'id, client_id, mailbox, from_name, from_address, subject, body, summary, attachments, reply_attempts, clients(name)';
 
 /**
- * Prépare la réponse d'un mail : l'agent lit les données utiles (outils en lecture seule, client de
- * service : la réponse n'est lue que par la direction), puis écrit. En cas d'échec, la réponse reste
+ * Prépare la réponse d'un mail : l'agent lit les données utiles (outils en lecture seule, bornés au
+ * client reconnu : reply-tools.ts), puis écrit. En cas d'échec, la réponse reste
  * en attente pour la tâche de secours (3 essais).
  */
 async function prepareReply(admin: SupabaseClient, mailId: string): Promise<boolean> {
@@ -319,11 +329,16 @@ async function prepareReply(admin: SupabaseClient, mailId: string): Promise<bool
   if (!mail) return false;
   await admin.from('inbox_emails').update({ reply_attempts: mail.reply_attempts + 1 }).eq('id', mail.id);
 
-  const { count } = await admin
-    .from('inbox_emails')
-    .select('id', { count: 'exact', head: true })
-    .gte('reply_prepared_at', new Date(Date.now() - 24 * 3_600_000).toISOString());
-  if ((count ?? 0) >= REPLY_DAILY_LIMIT) {
+  const prepared = () =>
+    admin
+      .from('inbox_emails')
+      .select('id', { count: 'exact', head: true })
+      .gte('reply_prepared_at', dayAgo());
+  const [all, sameSender] = await Promise.all([
+    prepared(),
+    prepared().eq('from_address', mail.from_address),
+  ]);
+  if ((all.count ?? 0) >= REPLY_DAILY_LIMIT || (sameSender.count ?? 0) >= SENDER_REPLY_LIMIT) {
     await admin.from('inbox_emails').update({ reply_status: 'failed' }).eq('id', mail.id);
     return false;
   }
@@ -356,7 +371,7 @@ async function prepareReply(admin: SupabaseClient, mailId: string): Promise<bool
         model: REPLY_MODEL,
         max_tokens: 3000,
         system: [{ type: 'text', text: REPLY_SYSTEM, cache_control: { type: 'ephemeral' } }],
-        tools: REPLY_TOOLS,
+        tools: replyTools(mail.client_id),
         output_config: { effort: 'low', format: { type: 'json_schema', schema: REPLY_JSON_SCHEMA } },
         messages,
       });
@@ -367,21 +382,10 @@ async function prepareReply(admin: SupabaseClient, mailId: string): Promise<bool
         const calls = response.content.filter((block) => block.type === 'tool_use');
         if (calls.length) {
           const results = await Promise.all(calls.map(async (call) => {
-            // Seules les lectures prévues pour les réponses sont permises
-            if (!(REPLY_TOOL_NAMES as readonly string[]).includes(call.name)) {
-              return {
-                type: 'tool_result' as const,
-                tool_use_id: call.id,
-                content: 'Outil indisponible',
-                is_error: true,
-              };
-            }
-            used.add(call.name);
-            return {
-              type: 'tool_result' as const,
-              tool_use_id: call.id,
-              ...(await runTool(admin, call.name, call.input)),
-            };
+            // Seules les lectures prévues pour cet expéditeur sont permises
+            const result = await runReplyTool(admin, mail.client_id, call.name, call.input);
+            if (!result.is_error) used.add(call.name);
+            return { type: 'tool_result' as const, tool_use_id: call.id, ...result };
           }));
           messages.push({ role: 'user', content: results });
         }
@@ -493,7 +497,9 @@ export default {
     }
 
     // ---------------------------------------------------------------- webhook Resend
-    const raw = await req.text();
+    const rawBytes = await readBounded(req, MAX_WEBHOOK_BYTES);
+    if (!rawBytes) return json(413, { error: 'Événement trop volumineux' });
+    const raw = new TextDecoder().decode(rawBytes);
     const signed = await verifyWebhook(
       webhookSecret,
       {
@@ -504,7 +510,9 @@ export default {
       raw,
     );
     if (!signed) {
-      await noteWebhook(admin, 'bad_signature');
+      const { data: last } = await admin.from('inbox_webhook_status').select('result, received_at')
+        .maybeSingle();
+      if (notesRefusal(last, req.headers.has('svix-signature'))) await noteWebhook(admin, 'bad_signature');
       return json(401, { error: 'Signature invalide' });
     }
 
@@ -542,11 +550,12 @@ export default {
       return json(200, { ignored: 'déjà reçu' });
     }
 
-    const { count } = await admin
-      .from('inbox_emails')
-      .select('id', { count: 'exact', head: true })
-      .gte('created_at', new Date(Date.now() - 24 * 3_600_000).toISOString());
-    const overLimit = (count ?? 0) >= DAILY_LIMIT;
+    const from = parseAddress(received.from);
+    from.address = from.address.slice(0, 320);
+    const recent = () =>
+      admin.from('inbox_emails').select('id', { count: 'exact', head: true }).gte('created_at', dayAgo());
+    const [total, sender] = await Promise.all([recent(), recent().eq('from_address', from.address)]);
+    const overLimit = overTriageLimit({ total: total.count ?? 0, sender: sender.count ?? 0 });
 
     if (!resendKey) {
       await noteWebhook(admin, 'resend_key_missing', { domain });
@@ -554,6 +563,7 @@ export default {
     }
     const response = await fetch(`${resendUrl}/emails/receiving/${encodeURIComponent(received.email_id)}`, {
       headers: { Authorization: `Bearer ${resendKey}` },
+      signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) {
       console.error('Resend réception', response.status);
@@ -561,7 +571,7 @@ export default {
       // Resend rejoue le webhook plus tard
       return json(502, { error: 'Contenu du mail indisponible' });
     }
-    const content = receivedEmailSchema.safeParse(await response.json().catch(() => null));
+    const content = receivedEmailSchema.safeParse(await readJson(response, MAX_EMAIL_BYTES));
 
     // Boîte de l'atelier : « À » et « Cc », sinon en-têtes de remise (copie cachée, redirecteur)
     const listed = [...received.to, ...(received.cc ?? [])];
@@ -572,7 +582,6 @@ export default {
       return json(200, { ignored: 'hors des boîtes de l’atelier' });
     }
 
-    const from = parseAddress(received.from);
     const { data: client } = await admin
       .from('clients')
       .select('id, name')
@@ -587,10 +596,12 @@ export default {
         message_id: received.message_id || null,
         mailbox,
         from_name: from.name.slice(0, 200),
-        from_address: from.address.slice(0, 320),
+        from_address: from.address,
         to_addresses: received.to.slice(0, 20),
         subject: (received.subject ?? '').slice(0, 500),
-        body: mailBody(content.success ? content.data : {}),
+        body: content.success
+          ? mailBody(content.data)
+          : '[contenu du mail trop long ou illisible : à lire dans la boîte]',
         attachments: (received.attachments ?? []).slice(0, 20).map((file) => ({
           filename: file.filename ?? null,
           content_type: file.content_type ?? null,

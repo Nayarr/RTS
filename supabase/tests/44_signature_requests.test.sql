@@ -32,7 +32,8 @@ select results_eq(
 select throws_ok(format($$ select public.kiosk_sign_repair_order(%L, 'Paul Dupont', null) $$, :'pending'::jsonb ->> 'id'),
   '22023', 'Signez dans le cadre prévu', 'Signature obligatoire');
 select pg_temp.fake_file('signature') as sig \gset
-select lives_ok(format($$ select public.kiosk_sign_repair_order(%L, 'Paul Dupont', %L) $$, :'pending'::jsonb ->> 'id', :'sig'),
+select lives_ok(format($$ select public.kiosk_sign_repair_order(%L, 'Paul Dupont', %L, %L) $$, :'pending'::jsonb ->> 'id', :'sig',
+                       :'pending'::jsonb ->> 'fingerprint'),
   'Le client signe sur la borne');
 select is(public.kiosk_pending_signature(), null, 'Plus rien à afficher sur la borne');
 
@@ -77,9 +78,10 @@ select results_eq(
 reset role;
 select set_config('request.jwt.claims', '', true);
 select pg_temp.fake_file('signature') as mail_sig \gset
-select throws_ok(format($$ select public.public_sign_repair_order(%L, ' ', %L) $$, :'mail'::jsonb ->> 'token', :'mail_sig'),
+select throws_ok(format($$ select public.public_sign_link(%L, ' ', %L) $$, :'mail'::jsonb ->> 'token', :'mail_sig'),
   '22023', 'Indiquez votre nom', 'Nom obligatoire en ligne');
-select is((public.public_sign_repair_order(:'mail'::jsonb ->> 'token', 'Marie Martin', :'mail_sig')) ->> 'status', 'signed',
+select is((public.public_sign_link(:'mail'::jsonb ->> 'token', 'Marie Martin', :'mail_sig',
+                                   public.public_get_document(:'mail'::jsonb ->> 'token') ->> 'fingerprint')) ->> 'status', 'signed',
           'Le client absent signe en ligne');
 select pg_temp.act_as_anon();
 select is(public.public_get_document(:'mail'::jsonb ->> 'token') ->> 'status', 'signed', 'Le lien affiche « signé »');

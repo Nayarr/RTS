@@ -128,11 +128,12 @@ export interface NewQuoteInput {
   vehicle_type: VehicleType;
 }
 
-export async function createQuote(input: NewQuoteInput): Promise<string> {
+export async function createQuote(input: NewQuoteInput, requestId?: string): Promise<string> {
   const { data, error } = await supabase.rpc('create_quote', {
     p_client_name: input.client_name,
     p_plate: input.plate || undefined,
     p_vehicle_type: input.vehicle_type,
+    p_request_id: requestId,
   });
   if (error) throw error;
   return data.id;

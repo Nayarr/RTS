@@ -33,9 +33,9 @@ import { useServicePackages } from '@/features/documents/hooks';
 import { packageFitsVehicle } from '@/features/documents/lines';
 import { uploadFile } from '@/features/files/api';
 import { useSettings } from '@/features/settings/hooks';
-import { createRepairOrder, updateRepairOrder } from './api';
+import { createRepairOrder } from './api';
 import { TaskLinesInput } from './TaskLinesInput';
-import { NO_ROADSIDE, roadsidePatch, roadsideProblem, roadsideSummary, type RoadsideValue } from './roadside';
+import { NO_ROADSIDE, roadsideProblem, roadsideSummary, type RoadsideValue } from './roadside';
 import { RoadsideSummary } from './RoadsideSummary';
 import { PackagesSummary } from './PackagesSummary';
 import { taskLines } from './tasks';
@@ -51,10 +51,9 @@ import { InspectionRequiredToggle } from './InspectionRequiredToggle';
 import { NewClientFields } from './NewClientFields';
 import { NewOrderUpcoming } from './NewOrderUpcoming';
 import { mileageValue, NO_DECLARED_OIL, type DeclaredOil } from './upcoming-work';
-import { addOilChange } from './upcoming-work-api';
 import { useClientEntry } from './use-client-entry';
 // SAV : OR de reprise d'un autre OR
-import { fetchSavOrigin, markRepairOrderSav } from './api';
+import { fetchSavOrigin } from './api';
 import { SavResponsibleSelect } from './sav';
 import {
   newRepairOrderDefaults,
@@ -65,7 +64,9 @@ import {
 import { SignaturePad } from '@/components/SignaturePad';
 import { useSignaturePad } from '@/components/use-signature-pad';
 import { formatEuro } from '@/lib/numbers';
+import { useSubmitOnce } from '@/lib/use-submit-once';
 import { cn } from '@/lib/utils';
+import { ContractServiceToggle } from '@/features/contracts/ContractServiceToggle';
 
 const UNASSIGNED = 'none';
 
@@ -184,6 +185,14 @@ export function NewRepairOrderPage() {
     }
   }, [knownVehicle, getFieldState, setValue]);
 
+  // Entretien du contrat : choix gardé pour ce véhicule seulement
+  const [contractService, setContractService] = useState<{ vehicleId: string; contractId: string } | null>(
+    null,
+  );
+  const contractId =
+    contractService && contractService.vehicleId === knownVehicle?.id ? contractService.contractId : null;
+
+  const { busy, run, requestId } = useSubmitOnce();
   const create = useRepairOrderMutation(
     async ({ values, client }: Submission) => {
       // Nouveau client : sa fiche est créée d'abord, l'OR lui est rattaché par son nom.
@@ -192,35 +201,42 @@ export function NewRepairOrderPage() {
       const signatureFileId = blob
         ? await uploadFile(blob, { category: 'signature', name: 'signature-client.png' })
         : null;
-      const order = await createRepairOrder({
+      // Note, dépannage, vidange déclarée et SAV partent avec l'OR : tout est enregistré, ou rien
+      return createRepairOrder({
         ...toNewRepairOrderInput({ ...values, client_name: clientName }, signatureFileId),
         inspection_required: inspectionRequired,
+        request_id: requestId({
+          values,
+          signatureMode,
+          inspectionRequired,
+          roadside,
+          declaredOil,
+          contractId,
+          sav: [savOriginId, responsible],
+        }),
+        technician_note: values.technician_note.trim(),
+        ...(roadside.enabled
+          ? {
+              roadside: {
+                address: roadside.address,
+                km: roadside.km,
+                minutes: roadside.minutes,
+                price_ht: roadside.manualPrice,
+              },
+            }
+          : {}),
+        ...(declaredOil.date
+          ? { oil_change: { date: declaredOil.date, mileage: mileageValue(declaredOil.mileage) } }
+          : {}),
+        ...(origin?.id ? { sav: { origin_id: origin.id, responsible_id: responsible } } : {}),
+        ...(contractId ? { maintenance_contract_id: contractId } : {}),
       });
-      // Dépannage extérieur (lieu, trajet, prix) et note pour le technicien posés sur l'OR créé
-      const note = values.technician_note.trim();
-      if (roadside.enabled || note) {
-        await updateRepairOrder(order.id, {
-          ...(roadside.enabled ? roadsidePatch(roadside) : {}),
-          ...(note ? { technician_note: note } : {}),
-        });
-      }
-      // Vidange faite ailleurs, dite par le client : notée sur la fiche du véhicule
-      if (declaredOil.date) {
-        await addOilChange({
-          vehicleId: order.vehicle_id,
-          date: declaredOil.date,
-          mileage: mileageValue(declaredOil.mileage),
-        });
-      }
-      // SAV : rattaché à l'OR d'origine, gratuit pour le client
-      if (origin?.id) await markRepairOrderSav(order.id, origin.id, responsible);
-      return order;
     },
     null, // notification avec le numéro d'OR ci-dessous
   );
 
   const submit = (submission: Submission) =>
-    create.mutate(submission, {
+    create.mutateAsync(submission, {
       onSuccess: (order) => {
         toast.success(`${order.number} créé pour ${submission.values.plate.toUpperCase()}`);
         // Borne / e-mail : la fiche OR lance la demande de signature dès son ouverture.
@@ -231,19 +247,21 @@ export function NewRepairOrderPage() {
     });
 
   // Comme l'ancienne appli : confirmation si un OR non facturé existe déjà pour ce véhicule.
-  const confirmOrSubmit = (submission: Submission) => {
+  const confirmOrSubmit = async (submission: Submission) => {
     if (knownVehicle?.open_orders.length) setPending(submission);
-    else submit(submission);
+    else await submit(submission);
   };
   const onSubmit = handleSubmit(
-    async (values) => {
+    (values) => {
       const problem = roadsideProblem(roadside, settings.data?.app);
       if (problem) {
         toast.error(problem);
         return;
       }
-      const result = await clientEntry.check(values.client_name);
-      if (result.ok) confirmOrSubmit({ values, client: result.client });
+      return run(async () => {
+        const result = await clientEntry.check(values.client_name);
+        if (result.ok) await confirmOrSubmit({ values, client: result.client });
+      });
     },
     () => {
       if (isNewClient) void clientEntry.form.trigger();
@@ -274,8 +292,8 @@ export function NewRepairOrderPage() {
             <Button variant="ghost" asChild>
               <Link to="/or">Annuler</Link>
             </Button>
-            <Button type="submit" form="new-repair-order" disabled={create.isPending}>
-              <Check /> {create.isPending ? 'Création…' : 'Créer l’OR'}
+            <Button type="submit" form="new-repair-order" disabled={busy}>
+              <Check /> {busy ? 'Création…' : 'Créer l’OR'}
             </Button>
           </>
         }
@@ -636,6 +654,16 @@ ${task}`
             </div>
           </section>
 
+          {knownVehicle && (
+            <ContractServiceToggle
+              key={knownVehicle.id}
+              vehicleId={knownVehicle.id}
+              value={contractId}
+              onChange={(id) =>
+                setContractService(id ? { vehicleId: knownVehicle.id, contractId: id } : null)
+              }
+            />
+          )}
           <InspectionRequiredToggle
             id="new-ro-inspection-required"
             checked={inspectionRequired}
@@ -720,9 +748,9 @@ ${task}`
         title="Créer un autre OR pour ce véhicule ?"
         description={`Un OR non facturé existe déjà (${openOrders.map((o) => o.number).join(', ')}).`}
         confirmLabel="Créer quand même"
-        pending={create.isPending}
+        pending={busy}
         onConfirm={() => {
-          if (pending) submit(pending);
+          if (pending) void run(() => submit(pending));
           setPending(null);
         }}
       />
