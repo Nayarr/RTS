@@ -9491,6 +9491,13 @@ export type Database = {
           unit_price: number;
         }[];
       };
+      accepted_quote_terms: {
+        Args: { p_ro_line_id: string };
+        Returns: {
+          discount_percent: number;
+          unit_price: number;
+        }[];
+      };
       active_invoice_number: {
         Args: { p_exclude_invoice_id?: string; p_repair_order_id: string };
         Returns: string;
@@ -9660,6 +9667,7 @@ export type Database = {
       cancel_payment: { Args: { p_payment_id: string; p_reason?: string }; Returns: string };
       cancel_rental: { Args: { p_rental_id: string }; Returns: undefined };
       cancel_signature_request: { Args: { p_request_id: string }; Returns: undefined };
+      check_fiscal_journal: { Args: Record<PropertyKey, never>; Returns: boolean };
       claim_push_batch: { Args: { p_limit?: number }; Returns: Json };
       clean_task_lines: { Args: { p_text: string }; Returns: string };
       clear_technician_pin: { Args: { p_technician_id: string }; Returns: undefined };
@@ -10541,6 +10549,13 @@ export type Database = {
         Returns: number;
       };
       queue_work_push: { Args: { p_event: string; p_repair_order_id: string }; Returns: undefined };
+      quote_line_billed_twice: {
+        Args: { p_invoice_id: string };
+        Returns: {
+          description: string;
+          invoice_number: string;
+        }[];
+      };
       quote_roadside_summary: { Args: { p_quote_id: string }; Returns: Json };
       quote_signature_request: { Args: { p_quote_id: string }; Returns: Json };
       rebuild_invoice_draft: {
@@ -10802,6 +10817,7 @@ export type Database = {
       resume_without_client_approval: { Args: { p_repair_order_id: string }; Returns: undefined };
       retry_inbox_triage: { Args: Record<PropertyKey, never>; Returns: number };
       return_rental: { Args: { p_rental_id: string; p_returned_at: string }; Returns: undefined };
+      ro_line_moved_by_quote: { Args: { p_ro_line_id: string }; Returns: boolean };
       roadside_summary: { Args: { p_repair_order_id: string }; Returns: Json };
       roadside_travel: {
         Args: { p_km: number; p_manual_price: number; p_minutes: number };
