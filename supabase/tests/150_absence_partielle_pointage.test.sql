@@ -8,7 +8,10 @@ select plan(6);
 \ir helpers/fixtures.psql
 
 update public.app_settings set expected_arrival = '09:00', late_tolerance = '09:05';
-select (public.paris_date(now()) - 1) as day \gset
+-- Dernier jour ouvré : hier peut être un dimanche ou un férié, sans retard compté
+select max(d)::date as day
+from generate_series(public.paris_date(now()) - 10, public.paris_date(now()) - 1, interval '1 day') d
+where extract(isodow from d) < 6 and not public.is_public_holiday(d::date) \gset
 
 -- Alice : congés payés de 09:00 à 14:00 ; Bruno : congés toute la journée
 insert into public.leave_requests (technician_id, leave_type, starts_on, ends_on, start_time, end_time, status) values
