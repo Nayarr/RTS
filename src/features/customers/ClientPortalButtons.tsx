@@ -116,7 +116,7 @@ export function ClientPortalButtons({ clientId, clientName }: { clientId: string
         open={confirmReset}
         onOpenChange={setConfirmReset}
         title="Changer le lien de l’espace client ?"
-        description="L’ancien lien cessera aussitôt de fonctionner. Il faudra envoyer le nouveau au client."
+        description="L’ancien lien cessera aussitôt de fonctionner, comme les liens de factures et de devis déjà envoyés. Il faudra envoyer le nouveau au client."
         confirmLabel="Changer le lien"
         pending={reset.isPending}
         onConfirm={() => reset.mutate()}

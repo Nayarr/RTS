@@ -2,6 +2,7 @@
 import { decodeBase64, encodeBase64 } from '@std/encoding';
 import { z } from 'zod';
 import { sameSecret } from '../_shared/cron.ts';
+import { stripTags, tidyLines } from './html.ts';
 
 /** Au-delà, le texte gardé est coupé (les longues chaînes de réponses citées n'apportent rien). */
 export const MAX_BODY_CHARS = 20_000;
@@ -71,10 +72,12 @@ export async function verifyWebhook(
 
 /** « Jean Dupont <jean@exemple.fr> » → nom et adresse (adresse en minuscules). */
 export function parseAddress(value: string): { name: string; address: string } {
-  const match = value.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
-  const name = (match?.[1] ?? '').trim();
-  const address = (match?.[2] ?? value).trim().toLowerCase();
-  return { name, address };
+  const text = value.slice(0, 1_000).trim();
+  const open = text.lastIndexOf('<');
+  const inside = open >= 0 && text.endsWith('>') ? text.slice(open + 1, -1).trim() : '';
+  if (!inside) return { name: '', address: text.toLowerCase() };
+  const name = text.slice(0, open).trim().replace(/^"/, '').replace(/"$/, '').trim();
+  return { name, address: inside.toLowerCase() };
 }
 
 /**
@@ -143,24 +146,20 @@ const NO_BREAK_SPACE = String.fromCharCode(0xa0);
 
 /** Texte lisible d'un mail envoyé seulement en HTML (balises retirées, rien n'est exécuté). */
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|tr|li|h[1-6])>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
-    .replace(/&([a-z]+);/gi, (entity, name: string) => ENTITIES[name.toLowerCase()] ?? entity)
+  return stripTags(
+    html,
+    (name) => (/^(?:br|\/(?:p|div|tr|li|h[1-6]))$/.test(name) ? '\n' : ''),
+    ['script', 'style', 'head'],
+  )
+    .replace(/&#(\d{1,6});/g, (_, code: string) => String.fromCharCode(Number(code)))
+    .replace(/&([a-z]{1,10});/gi, (entity, name: string) => ENTITIES[name.toLowerCase()] ?? entity)
     .replaceAll(NO_BREAK_SPACE, ' ');
 }
 
 /** Texte gardé : version texte du mail (sinon HTML converti), espaces resserrés, longueur bornée. */
 export function mailBody(content: { text?: string | null; html?: string | null }): string {
   const raw = content.text?.trim() ? content.text : htmlToText(content.html ?? '');
-  const clean = raw
-    .replace(/\r\n?/g, '\n')
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  const clean = tidyLines(raw.replace(/\r\n?/g, '\n'));
   return clean.length > MAX_BODY_CHARS
     ? `${clean.slice(0, MAX_BODY_CHARS - 20).trimEnd()}\n[mail coupé]`
     : clean;

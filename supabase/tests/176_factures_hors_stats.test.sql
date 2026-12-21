@@ -88,8 +88,8 @@ select results_eq($$select excluded, reason, changed_by from public.invoice_stat
 select ok((select stats_excluded from public.v_invoices_overview where id = '86000000-0000-0000-0000-000000000001'),
           'visible dans la liste des factures');
 
-select is(pg_temp.m('avant', 'perf', 'labor_ht') - pg_temp.m('hors', 'perf', 'labor_ht'), 100::numeric, 'performance : main d''œuvre retirée');
-select is(pg_temp.m('avant', 'perf', 'sales_margin_ht') - pg_temp.m('hors', 'perf', 'sales_margin_ht'), 30::numeric, 'performance : marge de la pièce retirée');
+select is(pg_temp.m('avant', 'perf', 'labor_ht') - pg_temp.m('hors', 'perf', 'labor_ht'), 93.33, 'performance : main d''œuvre retirée, avoir de 10 déduit');
+select is(pg_temp.m('avant', 'perf', 'sales_margin_ht') - pg_temp.m('hors', 'perf', 'sales_margin_ht'), 26.67, 'performance : marge de la pièce retirée, avoir déduit');
 select is(pg_temp.m('avant', 'perf', 'billed_hours') - pg_temp.m('hors', 'perf', 'billed_hours'), 1::numeric, 'performance : heures facturées retirées');
 select is(pg_temp.m('avant', 'perf', 'worked_hours') - pg_temp.m('hors', 'perf', 'worked_hours'), 2::numeric, 'performance : heures badgées de l''OR retirées');
 select is(pg_temp.m('hors', 'perf', 'excluded_hours'), 2::numeric, 'heures retirées données à part (occupation)');
@@ -100,7 +100,7 @@ select is(pg_temp.m('avant', 'mois', 'total_ht') - pg_temp.m('hors', 'mois', 'to
 select is(pg_temp.m('avant', 'mois', 'parts_margin_ht') - pg_temp.m('hors', 'mois', 'parts_margin_ht'), 30::numeric, 'marge des pièces du mois');
 select is(pg_temp.m('avant', 'mois', 'invoice_count') - pg_temp.m('hors', 'mois', 'invoice_count'), 1::numeric, 'nombre de factures du mois');
 select is(pg_temp.m('avant', 'rapport', 'revenue_ht') - pg_temp.m('hors', 'rapport', 'revenue_ht'), 140::numeric, 'rapport mensuel');
-select is(pg_temp.m('avant', 'renta') - pg_temp.m('hors', 'renta'), 150::numeric, 'rentabilité');
+select is(pg_temp.m('avant', 'renta') - pg_temp.m('hors', 'renta'), 140::numeric, 'rentabilité : facture moins son avoir');
 select is(pg_temp.m('hors', 'piece'), 0::numeric, 'ventes de la pièce');
 select is(pg_temp.m('avant', 'client', 'revenue_ht') - pg_temp.m('hors', 'client', 'revenue_ht'), 150::numeric, 'CA de la fiche client');
 

@@ -161,6 +161,7 @@ describe('signature : borne de signature', () => {
     vehicle_plate: 'GH-512-RT',
     client_name: 'Transports Dupont',
     requested_work: 'Freins avant\nVidange',
+    fingerprint: 'empreinte-vue',
   };
   const renderKiosk = () => renderRoutes([{ path: '/', element: <SignatureKioskPage /> }]);
   /** Le client touche « Signer » sur son document : la fenêtre de signature s'ouvre. */
@@ -207,7 +208,9 @@ describe('signature : borne de signature', () => {
     await userEvent.type(within(dialog).getByLabelText('Votre nom'), 'Paul Dupont');
     vi.mocked(fetchKioskPendingSignatures).mockResolvedValue([]);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Valider ma signature' }));
-    await waitFor(() => expect(kioskSign).toHaveBeenCalledWith('sr1', 'Paul Dupont', 'file1'));
+    await waitFor(() =>
+      expect(kioskSign).toHaveBeenCalledWith('sr1', 'Paul Dupont', 'file1', 'empreinte-vue'),
+    );
     expect(uploadFile).toHaveBeenCalledWith(expect.any(Blob), {
       category: 'signature',
       name: 'signature-client.png',
@@ -296,7 +299,7 @@ describe('signature : lien e-mail (page publique)', () => {
   });
 
   it('le client absent signe en ligne, puis voit la confirmation', async () => {
-    vi.mocked(fetchPublicDocument).mockResolvedValue(document());
+    vi.mocked(fetchPublicDocument).mockResolvedValue(document({ fingerprint: 'empreinte-vue' }));
     vi.mocked(signOnline).mockResolvedValue({ status: 'signed' });
     setup();
     expect(await screen.findByRole('heading', { name: 'ORDRE DE RÉPARATION' })).toBeInTheDocument();
@@ -313,6 +316,7 @@ describe('signature : lien e-mail (page publique)', () => {
         token: TOKEN,
         signer_name: 'Marie Dupont',
         signature: 'data:image/png;base64,SIGNATURE',
+        fingerprint: 'empreinte-vue',
       }),
     );
     expect(await screen.findByText(/Signé par Marie Dupont le 02\/10\/2026/)).toBeInTheDocument();
