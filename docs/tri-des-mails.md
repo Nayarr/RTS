@@ -36,9 +36,10 @@ sur son texte.
 
 Quand un mail attend une réponse (demande de devis, intervention, suivi, facture, location,
 fournisseur), Claude Sonnet prépare la réponse juste après le tri, en tâche de fond. Il lit d'abord
-les données utiles de l'atelier (client, véhicule, OR, rendez-vous, congés, factures, devis,
-réglages) et n'invente ni prix ni disponibilité : s'il manque une information, la réponse la
-demande au client. Environ 3 centimes par réponse, 60 réponses par jour au plus.
+les données utiles (véhicules, OR, rendez-vous, factures et devis du client reconnu à son adresse,
+créneaux libres, catalogue, réglages) et n'invente ni prix ni disponibilité : s'il manque une
+information, la réponse la demande au client. Pour un expéditeur inconnu, il ne lit aucune donnée de
+client. Environ 3 centimes par réponse, 60 réponses par jour au plus, dont 10 par expéditeur.
 
 Dans le point du jour, après les phrases du point, l'agent lit pour chaque mail : ce que demande
 l'expéditeur, puis la réponse préparée, puis « Je l'envoie ? ». Trois choix, au clic ou à la voix :
