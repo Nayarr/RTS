@@ -115,6 +115,9 @@ export function OfficeInfoForm({ order }: { order: RepairOrderOverview }) {
               {...register('requested_work')}
             />
             {errors.requested_work && <p className="err">{errors.requested_work.message}</p>}
+            {order.customer_signature_file_id && !invoiced && (
+              <p className="hint">OR signé : si tu changes les travaux, le client devra signer de nouveau.</p>
+            )}
           </div>
         </div>
 

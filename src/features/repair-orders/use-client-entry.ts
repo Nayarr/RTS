@@ -51,11 +51,17 @@ export function useClientEntry(clientName: string, { label }: { label: string })
     if (!trimmed) return { ok: true, client: null };
     if (!isNewClient) {
       const key = normalizeKey(trimmed);
-      const existing = await queryClient.fetchQuery({
-        queryKey: ['clients', 'by-name', key],
-        queryFn: () => findClientByName(trimmed),
-        staleTime: 30_000,
-      });
+      let existing;
+      try {
+        existing = await queryClient.fetchQuery({
+          queryKey: ['clients', 'by-name', key],
+          queryFn: () => findClientByName(trimmed),
+          staleTime: 30_000,
+        });
+      } catch {
+        toast.error('Client non vérifié : réessaie');
+        return { ok: false };
+      }
       if (existing !== null) return { ok: true, client: null };
       setCheckedNew(key);
       toast.info(`Nouveau client : complète sa fiche pour ${label}`);
@@ -70,6 +76,8 @@ export function useClientEntry(clientName: string, { label }: { label: string })
   const createNewClient = async (client: NewClientValues): Promise<string> => {
     const fields = newClientFromForm(client);
     await createClient(fields);
+    // Fiche créée : un nouvel essai la retrouve au lieu de la recréer
+    setCheckedNew(null);
     await queryClient.invalidateQueries({ queryKey: ['clients'] });
     return fields.name ?? client.name;
   };

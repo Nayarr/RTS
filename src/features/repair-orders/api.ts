@@ -231,6 +231,17 @@ export interface NewRepairOrderInput {
   inspection_required?: boolean;
   /** Forfaits du catalogue : lignes « forfait » de l'OR, prix montré au client qui signe. */
   package_ids?: string[];
+  /** Identifiant de la saisie : renvoyée, elle retrouve l'OR déjà créé. */
+  request_id?: string;
+  technician_note?: string;
+  /** Dépannage extérieur : lieu, trajet aller-retour et prix imposé. */
+  roadside?: { address: string; km: number | null; minutes: number | null; price_ht: number | null };
+  /** SAV : OR d'origine et responsable. */
+  sav?: { origin_id: string; responsible_id: string | null };
+  /** Vidange faite ailleurs, dite par le client. */
+  oil_change?: { date: string; mileage: number | null };
+  /** Entretien prévu par ce contrat. */
+  maintenance_contract_id?: string;
 }
 
 export async function createRepairOrder(input: NewRepairOrderInput): Promise<Tables<'repair_orders'>> {
@@ -248,6 +259,14 @@ export async function createRepairOrder(input: NewRepairOrderInput): Promise<Tab
     p_signature_file_id: input.signature_file_id ?? undefined,
     p_inspection_required: input.inspection_required ?? false,
     ...(input.package_ids?.length ? { p_package_ids: input.package_ids } : {}),
+    p_request_id: input.request_id,
+    p_technician_note: input.technician_note || undefined,
+    p_roadside: input.roadside,
+    p_sav_origin_id: input.sav?.origin_id,
+    p_sav_responsible_id: input.sav?.responsible_id ?? undefined,
+    p_oil_change_on: input.oil_change?.date,
+    p_oil_change_mileage: input.oil_change?.mileage ?? undefined,
+    p_maintenance_contract_id: input.maintenance_contract_id,
   });
   if (error) throw error;
   return data;

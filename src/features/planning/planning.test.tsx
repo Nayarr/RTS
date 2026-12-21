@@ -411,18 +411,22 @@ describe('rendez-vous', () => {
     await userEvent.selectOptions(within(dialog).getByLabelText('Technicien (facultatif)'), 't2');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() =>
-      expect(saveAppointment).toHaveBeenCalledWith(null, {
-        client_name: '',
-        plate: 'AB-123-CD',
-        vehicle_type: 'pl',
-        scheduled_date: '2026-10-07',
-        start_time: '09:00',
-        end_time: '10:00',
-        end_date: null,
-        reason: 'Freins\nVidange',
-        technician_note: 'Clés au bureau',
-        technician_id: 't2',
-      }),
+      expect(saveAppointment).toHaveBeenCalledWith(
+        null,
+        {
+          client_name: '',
+          plate: 'AB-123-CD',
+          vehicle_type: 'pl',
+          scheduled_date: '2026-10-07',
+          start_time: '09:00',
+          end_time: '10:00',
+          end_date: null,
+          reason: 'Freins\nVidange',
+          technician_note: 'Clés au bureau',
+          technician_id: 't2',
+        },
+        expect.any(String),
+      ),
     );
   });
 

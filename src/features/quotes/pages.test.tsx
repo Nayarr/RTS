@@ -230,11 +230,14 @@ describe('liste des devis', () => {
     await userEvent.type(screen.getByLabelText('Immatriculation (facultatif)'), 'ab123cd');
     await userEvent.click(screen.getByRole('button', { name: 'Créer le devis' }));
     await waitFor(() =>
-      expect(createQuote).toHaveBeenCalledWith({
-        client_name: 'Garage Nouveau',
-        plate: 'AB-123-CD',
-        vehicle_type: 'pl',
-      }),
+      expect(createQuote).toHaveBeenCalledWith(
+        {
+          client_name: 'Garage Nouveau',
+          plate: 'AB-123-CD',
+          vehicle_type: 'pl',
+        },
+        expect.any(String),
+      ),
     );
     expect(await screen.findByRole('heading', { name: 'DEVIS' })).toBeInTheDocument();
   });
