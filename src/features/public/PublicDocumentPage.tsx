@@ -124,10 +124,13 @@ function ResponseForm({ token, fingerprint }: { token: string; fingerprint?: str
         fingerprint,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['public-document', token] }),
-    onError: (err) =>
+    onError: (err) => {
       setError(
         err instanceof Error ? err.message : 'Impossible d’enregistrer votre réponse. Contactez l’atelier.',
-      ),
+      );
+      // Déjà répondu, expiré ou modifié : la page montre l'état actuel du devis
+      void queryClient.invalidateQueries({ queryKey: ['public-document', token] });
+    },
   });
 
   const accept = () => {
@@ -392,7 +395,10 @@ function InvoiceDocument({ invoice }: { invoice: PublicInvoice }) {
 
         {balance > 0.01 ? (
           <Notice tone="s-blue">
-            Facture à régler avant le {formatDate(invoice.due_date)}
+            {invoice.due_date < todayIso()
+              ? 'Facture à régler, échue depuis le'
+              : 'Facture à régler avant le'}{' '}
+            {formatDate(invoice.due_date)}
             {balance < invoice.totals.total_ttc - 0.01 && `, reste dû : ${formatEuro(balance)}`}. Merci de
             votre confiance.
             {invoice.iban && (
