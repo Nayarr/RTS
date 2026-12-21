@@ -1,4 +1,5 @@
 import { ensureSupplier } from '@/features/catalogs/api';
+import { fetchAllRows } from '@/lib/all-rows';
 import { supabase } from '@/lib/supabase';
 import type { Enums, Tables } from '@/types/database';
 
@@ -12,12 +13,15 @@ export type PartCore = Omit<CoreRow, Guaranteed> & { [K in Guaranteed]: NonNulla
 
 /** Toutes les consignes, les plus anciennes d'abord (les premières à renvoyer). */
 export async function fetchPartCores(): Promise<PartCore[]> {
-  const { data, error } = await supabase
-    .from('v_part_cores')
-    .select('*')
-    .order('created_at', { ascending: true });
-  if (error) throw error;
-  return data as PartCore[];
+  const rows = await fetchAllRows((from, to) =>
+    supabase
+      .from('v_part_cores')
+      .select('*')
+      .order('created_at', { ascending: true })
+      .order('id')
+      .range(from, to),
+  );
+  return rows as PartCore[];
 }
 
 /** Consignes des pièces d'un OR, par ligne de pièce. */

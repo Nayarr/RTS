@@ -8,7 +8,14 @@ import { fetchActiveTechnicians } from '@/features/repair-orders/api';
 import type * as RepairOrdersApi from '@/features/repair-orders/api';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { renderRoutes } from '@/test/render';
-import { buildContractInvoice, endContract, fetchContracts, saveContract, type Contract } from './api';
+import {
+  buildContractInvoice,
+  endContract,
+  fetchContracts,
+  fetchOtherOwners,
+  saveContract,
+  type Contract,
+} from './api';
 import type * as ContractsApi from './api';
 import { ContractsPage } from './ContractsPage';
 import { contractFromForm, contractTerms, contractToForm, parsePlates, vehicleServiceState } from './domain';
@@ -17,6 +24,7 @@ vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof ContractsApi>()),
   fetchContracts: vi.fn(),
   saveContract: vi.fn(),
+  fetchOtherOwners: vi.fn().mockResolvedValue([]),
   endContract: vi.fn(),
   buildContractInvoice: vi.fn(),
 }));
@@ -209,6 +217,24 @@ describe('contrats : écran', () => {
         expect.any(String),
       ),
     );
+  });
+
+  it('véhicule d’un autre client : confirmation avant de l’ajouter au contrat', async () => {
+    vi.mocked(fetchOtherOwners).mockResolvedValueOnce([{ plate: 'ZZ-111-AA', owner: 'Logistique Durand' }]);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouveau contrat' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nouveau contrat d’entretien' });
+    await userEvent.type(within(dialog).getByLabelText('Client'), 'Transports Neuf');
+    await userEvent.type(within(dialog).getByLabelText(/Véhicules/), 'zz111aa');
+    await userEvent.type(within(dialog).getByLabelText('Tous les … mois'), '12');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    const confirm = await screen.findByRole('dialog', { name: 'Véhicule d’un autre client' });
+    expect(confirm).toHaveTextContent('ZZ-111-AA (Logistique Durand)');
+    expect(fetchOtherOwners).toHaveBeenCalledWith('Transports Neuf', ['ZZ-111-AA']);
+    expect(saveContract).not.toHaveBeenCalled();
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Ajouter au contrat' }));
+    await waitFor(() => expect(saveContract).toHaveBeenCalledOnce());
   });
 
   it('mettre fin à un contrat après confirmation', async () => {

@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -81,7 +82,7 @@ vi.mock('@/features/documents/hooks', async (importOriginal) => ({
     data: [{ category: 'pl', label: 'PL', labor_line_label: 'MO PL', hourly_rate: 90, updated_at: '' }],
   }),
 }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const quote = (overrides: Partial<QuoteOverview> = {}): QuoteOverview =>
   ({
@@ -368,6 +369,25 @@ describe('éditeur de devis', () => {
     expect(within(dialog).getByRole('link', { name: /Envoyer par e-mail/ })).toHaveAttribute(
       'href',
       expect.stringMatching(/^mailto:compta@martin\.fr\?subject=Devis%20DV00012/),
+    );
+  });
+
+  it('devis expiré envoyé de nouveau : la nouvelle validité est annoncée', async () => {
+    vi.mocked(shareQuote).mockResolvedValue('b'.repeat(64));
+    vi.mocked(fetchClientContact).mockResolvedValue({ email: null, phone: null });
+    const detail = (valid_until: string) => ({
+      quote: quote({ number: 'DV00012', status: 'sent', valid_until }),
+      lines: [line()],
+      laborRate: 90,
+      clientDiscount: 10,
+    });
+    setup('/devis/q1', detail('2026-01-10'));
+    await waitFor(() => expect(screen.getByText('Valable jusqu’au 10/01/2026')).toBeInTheDocument());
+    vi.mocked(fetchQuote).mockResolvedValue(detail('2099-01-10'));
+    await userEvent.click(screen.getByRole('button', { name: /Envoyer au client/ }));
+    await screen.findByRole('dialog', { name: 'Devis DV00012 prêt à envoyer' });
+    expect(toast.info).toHaveBeenCalledWith(
+      'Devis expiré : nouvelle validité jusqu’au 10/01/2099. Vérifie les prix.',
     );
   });
 

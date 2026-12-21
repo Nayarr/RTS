@@ -1,4 +1,4 @@
-import type { VehicleType } from '@/features/repair-orders/constants';
+import { normalizeKey, type VehicleType } from '@/features/repair-orders/constants';
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database';
 
@@ -37,6 +37,18 @@ export interface ContractInput {
   frequency_km: number | null;
   monthly_price_ht: number | null;
   starts_on: string;
+}
+
+/** Véhicules déjà en base au nom d'un autre client que celui du contrat. */
+export async function fetchOtherOwners(clientName: string, plates: string[]) {
+  const { data, error } = await supabase
+    .from('vehicles')
+    .select('plate, client:clients(name)')
+    .in('plate_key', plates.map(normalizeKey));
+  if (error) throw error;
+  return data.flatMap(({ plate, client }) =>
+    client && normalizeKey(client.name) !== normalizeKey(clientName) ? [{ plate, owner: client.name }] : [],
+  );
 }
 
 /** Contrats en cours d'un véhicule, avec l'entretien à faire ou non. */

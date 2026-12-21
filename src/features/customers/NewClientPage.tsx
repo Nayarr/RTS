@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,7 +22,7 @@ import {
 import { LicenseEditor } from '@/features/rentals/LicenseEditor';
 import { cn } from '@/lib/utils';
 import { accountOptions } from '@/lib/account-type';
-import { createClient } from './api';
+import { createClient, updateClient } from './api';
 import { CompanyIdFields } from './CompanyIdFields';
 import { emptyNewClient, newClientFromForm, newClientSchema, type NewClientValues } from './domain';
 
@@ -74,9 +74,14 @@ export function NewClientPage() {
     [getValues, setValue],
   );
 
+  // Fiche déjà créée quand le permis n'a pas pu être enregistré : un nouvel essai la complète
+  const createdId = useRef<string | null>(null);
   const save = useMutation({
     mutationFn: async ({ client, license }: { client: NewClientValues; license: LicenseOutput | null }) => {
-      const id = await createClient(newClientFromForm(client));
+      const fields = newClientFromForm(client);
+      if (createdId.current) await updateClient(createdId.current, fields);
+      const id = createdId.current ?? (await createClient(fields));
+      createdId.current = id;
       if (license) await saveLicense(null, licenseFromForm(license, id));
       return id;
     },

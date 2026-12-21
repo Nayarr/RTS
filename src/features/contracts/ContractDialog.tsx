@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { FormField } from '@/components/FormField';
 import { SuggestField } from '@/components/SuggestField';
@@ -19,8 +20,8 @@ import { todayIso } from '@/features/repair-orders/schemas';
 import { useClientEntry } from '@/features/repair-orders/use-client-entry';
 import { useSubmitOnce } from '@/lib/use-submit-once';
 import { cn } from '@/lib/utils';
-import { endContract, saveContract, type Contract } from './api';
-import { contractFromForm, contractSchema, contractToForm, type ContractValues } from './domain';
+import { endContract, fetchOtherOwners, saveContract, type Contract } from './api';
+import { contractFromForm, contractSchema, contractToForm, parsePlates, type ContractValues } from './domain';
 import { useContractMutation } from './hooks';
 
 /** Nouveau contrat d'entretien, ou modification / fin d'un contrat. */
@@ -49,6 +50,23 @@ export function ContractDialog({ contract, onClose }: { contract: Contract | nul
     },
     'Contrat enregistré',
   );
+  // Véhicule au nom d'un autre client : à confirmer (véhicule loué ou vendu, ou plaque mal saisie)
+  const [otherOwners, setOtherOwners] = useState<{ text: string; submit: () => Promise<unknown> } | null>(
+    null,
+  );
+  const known = contract?.vehicles.map((vehicle) => vehicle.plate) ?? [];
+  const checkOwners = async (values: ContractValues, submit: () => Promise<unknown>) => {
+    const added = parsePlates(values.plates).filter((plate) => !known.includes(plate));
+    let others: Awaited<ReturnType<typeof fetchOtherOwners>> = [];
+    try {
+      if (added.length) others = await fetchOtherOwners(values.client_name, added);
+    } catch {
+      toast.error('Véhicules non vérifiés : réessaie');
+      return;
+    }
+    if (!others.length) return submit();
+    setOtherOwners({ text: others.map(({ plate, owner }) => `${plate} (${owner})`).join(', '), submit });
+  };
   const end = useContractMutation((id: string) => endContract(id, todayIso()), 'Contrat terminé');
 
   return (
@@ -70,8 +88,10 @@ export function ContractDialog({ contract, onClose }: { contract: Contract | nul
             (values) =>
               run(async () => {
                 const result = await clientEntry.check(values.client_name);
-                if (result.ok)
-                  await save.mutateAsync({ values, client: result.client }, { onSuccess: onClose });
+                if (!result.ok) return;
+                await checkOwners(values, () =>
+                  save.mutateAsync({ values, client: result.client }, { onSuccess: onClose }),
+                );
               }),
             () => {
               if (clientEntry.isNewClient) void clientEntry.form.trigger();
@@ -161,6 +181,18 @@ export function ContractDialog({ contract, onClose }: { contract: Contract | nul
           </div>
         </DialogFooter>
       </DialogContent>
+      <ConfirmDialog
+        open={otherOwners !== null}
+        onOpenChange={(open) => !open && setOtherOwners(null)}
+        title="Véhicule d’un autre client"
+        description={`${otherOwners?.text ?? ''} : la fiche du véhicule est au nom d’un autre client. L’ajouter quand même à ce contrat ?`}
+        confirmLabel="Ajouter au contrat"
+        pending={busy}
+        onConfirm={() => {
+          if (otherOwners) void run(otherOwners.submit);
+          setOtherOwners(null);
+        }}
+      />
       {contract && (
         <ConfirmDialog
           open={confirmEnd}

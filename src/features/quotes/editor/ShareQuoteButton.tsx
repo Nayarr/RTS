@@ -12,6 +12,8 @@ import {
 } from '@/features/documents/client-contact';
 import { canEditClients } from '@/features/auth/roles';
 import { useProfile } from '@/features/auth/useProfile';
+import { formatDate } from '@/features/repair-orders/constants';
+import { todayIso } from '@/features/repair-orders/schemas';
 import { fetchSettings } from '@/features/settings/api';
 import { fetchQuote, shareQuote, type QuoteOverview } from '../api';
 import { quoteShareMessage } from '../domain';
@@ -40,7 +42,13 @@ export function ShareQuoteButton({ quote, disabled }: { quote: QuoteOverview; di
         : Promise.resolve<ClientContact>({ email: null, phone: null }),
     ]);
     // Numéro attribué à l'envoi : repris dans le message.
-    const number = (await fetchQuote(quote.id))?.quote.number ?? quote.number;
+    const sent = (await fetchQuote(quote.id))?.quote;
+    const number = sent?.number ?? quote.number;
+    if (quote.valid_until && quote.valid_until < todayIso() && sent?.valid_until) {
+      toast.info(
+        `Devis expiré : nouvelle validité jusqu’au ${formatDate(sent.valid_until)}. Vérifie les prix.`,
+      );
+    }
     const link = publicDocumentUrl(token);
     setPrepared({
       number,
