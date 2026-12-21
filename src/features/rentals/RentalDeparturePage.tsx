@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
@@ -23,7 +23,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { uploadFile } from '@/features/files/api';
 import { StoredImage } from '@/features/files/StoredImage';
-import { formatEuro } from '@/lib/numbers';
+import { formatEuro, formatQuantity } from '@/lib/numbers';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/features/settings/hooks';
 import { hasEngine, vehicleTitle } from './fleet-domain';
@@ -75,7 +75,12 @@ function Departure({ detail }: { detail: RentalDetail }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const step = Math.min(4, Math.max(1, Number(params.get('etape') ?? 1)));
-  const goTo = (next: number) => setParams({ etape: String(next) }, { replace: true });
+  // Tarifs modifiés : enregistrés avant de changer d'étape
+  const rates = useRef<RatesHandle>(null);
+  const goTo = async (next: number) => {
+    if (rates.current && !(await rates.current.saveChanges())) return;
+    setParams({ etape: String(next) }, { replace: true });
+  };
   const isLoan = rental.kind === 'loan';
   const missing = useMissing(rental.id, 'departure');
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -144,22 +149,22 @@ function Departure({ detail }: { detail: RentalDetail }) {
         steps={RENTAL_STEPS}
         current={step}
         done={[0]}
-        onSelect={(index) => index > 0 && goTo(index)}
+        onSelect={(index) => index > 0 && void goTo(index)}
       />
 
       <div className="split grid-cols-1! lg:grid-cols-[minmax(0,1fr)_320px]!">
         <div className="col gap-4">
           {step === 1 && <LicenseStep detail={detail} />}
-          {step === 2 && <RatesStep detail={detail} />}
+          {step === 2 && <RatesStep detail={detail} ref={rates} />}
           {step === 3 && <InspectionEditor detail={detail} phase="departure" editable required={!isLoan} />}
           {step === 4 && <ContractStep detail={detail} />}
 
           <div className="row between">
-            <Button variant="outline" disabled={step === 1} onClick={() => goTo(step - 1)}>
+            <Button variant="outline" disabled={step === 1} onClick={() => void goTo(step - 1)}>
               <ArrowLeft /> Étape précédente
             </Button>
             {step < 4 ? (
-              <Button onClick={() => goTo(step + 1)}>
+              <Button onClick={() => void goTo(step + 1)}>
                 Continuer <ArrowRight />
               </Button>
             ) : (
@@ -356,7 +361,12 @@ function LicenseStep({ detail }: { detail: RentalDetail }) {
 
 // ---------------------------------------------------------------- Étape 3 : tarifs et caution
 
-function RatesStep({ detail }: { detail: RentalDetail }) {
+interface RatesHandle {
+  /** Enregistre les tarifs modifiés ; faux si l'étape doit rester ouverte (saisie invalide ou échec). */
+  saveChanges: () => Promise<boolean>;
+}
+
+function RatesStep({ detail, ref }: { detail: RentalDetail; ref: Ref<RatesHandle> }) {
   const { rental, vehicle } = detail;
   const days = rentalDays(rental.departure_at, rental.planned_return_at);
   const text = (value: number | null | undefined) => (!present(value) ? '' : String(value).replace('.', ','));
@@ -376,6 +386,8 @@ function RatesStep({ detail }: { detail: RentalDetail }) {
     billable: rental.billable,
     tacit_renewal: rental.tacit_renewal,
   });
+  const [saved, setSaved] = useState(values);
+  const vatRate = useSettings().data?.company.default_vat_rate ?? 20;
   const num = (value: string) => (value.trim() ? Number(value.replace(/\s/g, '').replace(',', '.')) : null);
   const invalid = Object.entries(values).some(
     ([key, value]) =>
@@ -404,6 +416,20 @@ function RatesStep({ detail }: { detail: RentalDetail }) {
       }),
     'Tarifs enregistrés',
   );
+  const store = () => save.mutateAsync(undefined).then(() => setSaved(values));
+  useImperativeHandle(ref, () => ({
+    saveChanges: async () => {
+      if (JSON.stringify(values) === JSON.stringify(saved)) return true;
+      if (invalid) {
+        toast.error('Tarifs : un montant n’est pas un nombre');
+        return false;
+      }
+      return store().then(
+        () => true,
+        () => false,
+      );
+    },
+  }));
   const set =
     (key: keyof typeof values) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setValues((current) => ({ ...current, [key]: event.target.value }));
@@ -419,7 +445,7 @@ function RatesStep({ detail }: { detail: RentalDetail }) {
     periods: num(values.periods) ?? 1,
     discount_percent: num(values.discount_percent) ?? 0,
   });
-  const vat = round2(estimate * 0.2);
+  const vat = round2((estimate * vatRate) / 100);
   const field = (key: keyof typeof values, label: string, hint?: string) => (
     <div className="field">
       <Label htmlFor={`rate-${key}`}>{label}</Label>
@@ -440,7 +466,7 @@ function RatesStep({ detail }: { detail: RentalDetail }) {
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (!invalid) save.mutate(undefined);
+        if (!invalid) store().catch(() => undefined); // échec déjà signalé
       }}
     >
       {rental.kind === 'loan' && (
@@ -491,7 +517,9 @@ function RatesStep({ detail }: { detail: RentalDetail }) {
                       : values.rate_period === 'week'
                         ? 'une semaine'
                         : 'un jour'}{' '}
-                  à la fois, facturé en plus ; le client est prévenu avant chaque fin.
+                  à la fois, facturé en plus
+                  {values.rate_period === 'weekend' ? ' (un demi week-end)' : ''} ; le client est prévenu
+                  avant chaque fin.
                 </span>
               </span>
               <Switch
@@ -552,7 +580,7 @@ function RatesStep({ detail }: { detail: RentalDetail }) {
         <dl className="card-b dl">
           <dt>Total HT</dt>
           <dd className="num">{formatEuro(values.billable ? estimate : 0)}</dd>
-          <dt>TVA 20 %</dt>
+          <dt>TVA {formatQuantity(vatRate)} %</dt>
           <dd className="num">{formatEuro(values.billable ? vat : 0)}</dd>
           <dt>Total TTC estimé</dt>
           <dd className="num b">{formatEuro(values.billable ? round2(estimate + vat) : 0)}</dd>

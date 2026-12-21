@@ -33,12 +33,12 @@ select is(cardinality(public.rental_missing('a0000000-0000-0000-0000-00000000008
 -- Facture préparée à la remise des clés
 select lives_ok($$ select public.start_rental('a0000000-0000-0000-0000-000000000085') $$, 'Clés remises');
 select results_eq(
-  $$ select i.status::text, l.line_type::text, split_part(l.description, ' du ', 1), l.quantity, l.unit_price, r.departure_invoiced_periods
+  $$ select i.status::text, l.line_type::text, split_part(l.description, ' du ', 1), l.quantity, l.net_ht, r.departure_invoiced_periods
        from public.rentals r
        join public.invoices i on i.id = r.departure_invoice_id
        join public.invoice_lines l on l.invoice_id = i.id
       where r.id = 'a0000000-0000-0000-0000-000000000085' $$,
-  $$ values ('draft', 'rental', 'Location Schmitz Cargobull · RM-085-TR', 3::numeric, 54.00::numeric, 3) $$,
+  $$ values ('draft', 'rental', 'Location Schmitz Cargobull · RM-085-TR', 3::numeric, 162.00::numeric, 3) $$,
   'Facture de départ en brouillon : 3 jours à 54 € HT (remise de 10 %)');
 select is((select departure_invoice_status from public.v_rentals_overview where id = 'a0000000-0000-0000-0000-000000000085'),
           'draft'::public.invoice_status, 'Facture de départ dans la liste des contrats');
