@@ -32,7 +32,7 @@ async function subscribedEndpoints(email: string) {
 // services de push : autorisation et abonnement sont simulés (adresse unique, vraie clé
 // de chiffrement), conservés au rechargement. Tout le reste est celui de l'appli.
 test.beforeEach(async ({ page }, testInfo) => {
-  const endpoint = `https://push.example/e2e-${testInfo.project.name.includes('mobile') ? 'm' : 'd'}-${Date.now()}`;
+  const endpoint = `https://e2e.push.services.mozilla.com/e2e-${testInfo.project.name.includes('mobile') ? 'm' : 'd'}-${Date.now()}`;
   await page.addInitScript((pushEndpoint) => {
     const PERMISSION = 'e2e_notification_permission';
     const SUBSCRIPTION = 'e2e_push_subscription';
@@ -92,7 +92,7 @@ test('le technicien active les notifications ; la déconnexion les coupe sur cet
   await expect(banner).toHaveCount(0);
   await expect
     .poll(() => subscribedEndpoints('bruno@rts.local'))
-    .toContainEqual(expect.stringMatching(/^https:\/\/push\.example\/e2e-/));
+    .toContainEqual(expect.stringMatching(/^https:\/\/e2e\.push\.services\.mozilla\.com\/e2e-/));
 
   // Rechargement : l'appareil est reconnu comme abonné, plus d'invitation
   await page.reload();

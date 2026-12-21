@@ -19,6 +19,7 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import Anthropic from '@anthropic-ai/sdk';
 import { withSupabase } from '@supabase/server';
 import { z } from 'zod';
+import { releaseUsage, reserveUsage } from '../_shared/usage.ts';
 import {
   answerText,
   conversationTitle,
@@ -54,6 +55,8 @@ const EFFORT = 'medium';
 
 /** Points du jour faits par personne et par jour (le premier plus les actualisations). */
 const BRIEFINGS_PER_DAY = 6;
+/** Demandes de point du jour sur 24 h glissantes, simultanées comprises (deux journées à cheval). */
+const BRIEFING_REQUESTS = BRIEFINGS_PER_DAY * 2;
 
 const briefingSchema = z.object({ briefing: z.literal(true), refresh: z.boolean().default(false) });
 const requestSchema = z.object({
@@ -130,6 +133,9 @@ export default {
         );
       }
 
+      const reservation = await reserveUsage(admin, 'briefing', userId, BRIEFING_REQUESTS);
+      if (!reservation) return fail(429, 'Point du jour demandé trop de fois : réessaie plus tard');
+
       const [sections, context] = await Promise.all([
         gatherBriefing(ctx.supabase, today, allowed),
         loadContext(),
@@ -147,6 +153,7 @@ export default {
           messages: [{ role: 'user', content: briefingRequest(today, sections) }],
         });
       } catch (err) {
+        await releaseUsage(admin, reservation);
         if (err instanceof Anthropic.RateLimitError) {
           return fail(503, 'Assistant occupé : réessaie dans un instant');
         }
@@ -188,15 +195,6 @@ export default {
     if (!parsed.success) return fail(400, 'Question vide ou trop longue');
     const { conversation_id: conversationId, question, spoken, alternatives } = parsed.data;
 
-    const { count: today } = await admin
-      .from('agent_turns')
-      .select('id', { count: 'exact', head: true })
-      .eq('profile_id', userId)
-      .gte('created_at', new Date(Date.now() - 24 * 3_600_000).toISOString());
-    if ((today ?? 0) >= DAILY_LIMIT) {
-      return fail(429, `Limite de ${DAILY_LIMIT} questions par jour atteinte : reprends demain`);
-    }
-
     let transcript: Anthropic.MessageParam[] = [];
     if (conversationId) {
       const { data: conversation } = await admin
@@ -215,6 +213,11 @@ export default {
       transcript = conversation.transcript as Anthropic.MessageParam[];
     }
 
+    const reservation = await reserveUsage(admin, 'agent', userId, DAILY_LIMIT);
+    if (!reservation) {
+      return fail(429, `Limite de ${DAILY_LIMIT} questions par jour atteinte : reprends demain`);
+    }
+
     // Échanges de cette question, ajoutés à la suite sans jamais réécrire les précédents
     const messages: Anthropic.MessageParam[] = [
       ...transcript,
@@ -225,6 +228,7 @@ export default {
     const used = new Set<string>();
     const proposed: ProposedAction[] = [];
     const tables: AgentTable[] = [];
+    let billed = false;
     let answer: string | null = null;
     let keep = true;
 
@@ -244,6 +248,7 @@ export default {
           output_config: { effort: EFFORT },
           messages,
         });
+        billed = true;
         usage.input += response.usage.input_tokens;
         usage.output += response.usage.output_tokens;
         usage.cacheRead += response.usage.cache_read_input_tokens ?? 0;
@@ -297,6 +302,8 @@ export default {
         }
       }
     } catch (err) {
+      // Service en panne dès le premier appel : la question ne compte pas
+      if (!billed) await releaseUsage(admin, reservation);
       if (err instanceof Anthropic.RateLimitError) {
         return fail(503, 'Assistant occupé : réessaie dans un instant');
       }
