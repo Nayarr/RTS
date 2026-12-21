@@ -9,6 +9,7 @@ import {
   RATE_PERIODS,
   rentalDays,
   rentalStatus,
+  rentalBase,
   returnFees,
   vehicleFree,
 } from './rental-domain';
@@ -135,15 +136,33 @@ describe('location : frais du retour et facture', () => {
     expect(renewed).toMatchObject({ key: 'base', quantity: 1, unit_price: 95 });
     expect(renewed?.description).toMatch(/^Prolongation de la location/);
     expect(renewed?.detail).toBe('1 jour après les 2 facturés au départ');
+    const weekend = { ...rental, rate_period: 'weekend', unit_price: 180, departure_invoiced_periods: 1 };
+    expect(
+      proposedLines({ ...weekend, periods: 1.5 }, vehicle, fees, '2026-10-07T18:30:00Z', null)[0],
+    ).toMatchObject({
+      quantity: 0.5,
+      unit_price: 180,
+      detail: '0,5 week-end après les 1 facturé au départ',
+    });
   });
 
-  it('remise appliquée au prix ; prêt gratuit : rien à facturer', () => {
+  it('remise portée par la ligne : le total est celui du contrat, au centime', () => {
+    const discounted = { ...rental, unit_price: 99.99, periods: 30, discount_percent: 10 };
+    const fees = returnFees(rental, vehicle, departure, departure, rental.planned_return_at);
+    const line = proposedLines(discounted, vehicle, fees, rental.planned_return_at, true)[0]!;
+    expect(lineTotal(line)).toBe(2699.73);
+    expect(lineTotal(line)).toBe(rentalBase(discounted));
+    expect(line.detail).toContain('remise 10 %');
+  });
+
+  it('remise du contrat ; prêt gratuit : rien à facturer', () => {
     const fees = returnFees(rental, vehicle, departure, departure, rental.planned_return_at);
     expect(
       proposedLines({ ...rental, discount_percent: 10 }, vehicle, fees, rental.planned_return_at, true)[0],
     ).toMatchObject({
       quantity: 2,
-      unit_price: 85.5,
+      unit_price: 95,
+      discount_percent: 10,
     });
     expect(
       proposedLines(

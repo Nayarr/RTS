@@ -107,7 +107,7 @@ function LinesTable({ lines, title, ttc = false }: { lines: TableLine[]; title: 
 }
 
 /** Bon pour accord : nom + signature, ou refus. */
-function ResponseForm({ token }: { token: string }) {
+function ResponseForm({ token, fingerprint }: { token: string; fingerprint?: string }) {
   const queryClient = useQueryClient();
   const pad = useSignaturePad();
   const [name, setName] = useState('');
@@ -116,12 +116,21 @@ function ResponseForm({ token }: { token: string }) {
 
   const respond = useMutation({
     mutationFn: (accept: boolean) =>
-      respondToQuote({ token, accept, signer_name: name.trim(), signature: accept ? pad.toDataUrl() : null }),
+      respondToQuote({
+        token,
+        accept,
+        signer_name: name.trim(),
+        signature: accept ? pad.toDataUrl() : null,
+        fingerprint,
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['public-document', token] }),
-    onError: (err) =>
+    onError: (err) => {
       setError(
         err instanceof Error ? err.message : 'Impossible d’enregistrer votre réponse. Contactez l’atelier.',
-      ),
+      );
+      // Déjà répondu, expiré ou modifié : la page montre l'état actuel du devis
+      void queryClient.invalidateQueries({ queryKey: ['public-document', token] });
+    },
   });
 
   const accept = () => {
@@ -293,7 +302,9 @@ function QuoteDocument({ quote, token }: { quote: PublicQuote; token: string }) 
           </Notice>
         )}
         {quote.status === 'refused' && <Notice tone="s-bad">Devis refusé.</Notice>}
-        {quote.status === 'sent' && !expired && <ResponseForm token={token} />}
+        {quote.status === 'sent' && !expired && (
+          <ResponseForm token={token} fingerprint={quote.fingerprint} />
+        )}
         {quote.status === 'sent' && expired && (
           <Notice tone="s-grey">
             Ce devis a expiré le {formatDate(quote.valid_until ?? '')} : contactez l’atelier pour recevoir une
@@ -384,7 +395,10 @@ function InvoiceDocument({ invoice }: { invoice: PublicInvoice }) {
 
         {balance > 0.01 ? (
           <Notice tone="s-blue">
-            Facture à régler avant le {formatDate(invoice.due_date)}
+            {invoice.due_date < todayIso()
+              ? 'Facture à régler, échue depuis le'
+              : 'Facture à régler avant le'}{' '}
+            {formatDate(invoice.due_date)}
             {balance < invoice.totals.total_ttc - 0.01 && `, reste dû : ${formatEuro(balance)}`}. Merci de
             votre confiance.
             {invoice.iban && (
@@ -620,6 +634,7 @@ function SignatureDocument({ request, token }: { request: PublicSignature; token
             </Notice>
             <OnlineSignatureForm
               token={token}
+              fingerprint={request.fingerprint}
               title="Accord avant intervention"
               submitLabel="Signer l’ordre de réparation"
             />

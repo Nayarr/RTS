@@ -1,4 +1,5 @@
 import type { FleetVehicle } from './fleet-api';
+import { formatQuantity } from '@/lib/numbers';
 import { hasEngine, vehicleTitle } from './fleet-domain';
 import type {
   InvoiceLineDraft,
@@ -204,7 +205,9 @@ export function proposedLines(
 ): ProposedLine[] {
   if (rental.kind === 'loan' && !rental.billable) return [];
   const period = RATE_PERIODS.find((entry) => entry.value === rental.rate_period) ?? RATE_PERIODS[0];
-  const unitPrice = round2(rental.unit_price * (1 - rental.discount_percent / 100));
+  // Remise sur la ligne : un seul arrondi, sur le total, comme au contrat
+  const price = { unit_price: rental.unit_price, discount_percent: rental.discount_percent };
+  const discount = rental.discount_percent ? ` · remise ${formatQuantity(rental.discount_percent)} %` : '';
   const invoiced = rental.departure_invoiced_periods ?? 0;
   const extra = rental.periods - invoiced;
   const lines: ProposedLine[] = [];
@@ -212,11 +215,11 @@ export function proposedLines(
     lines.push({
       key: 'base',
       description: `${rental.kind === 'loan' ? 'Prêt' : 'Location'} ${vehicleTitle(vehicle)} · ${vehicle.plate}`,
-      detail: `du ${frDateTime(rental.departure_at)} au ${frDateTime(returnedAt)} · ${rental.periods} ${
+      detail: `du ${frDateTime(rental.departure_at)} au ${frDateTime(returnedAt)} · ${formatQuantity(rental.periods)} ${
         rental.periods > 1 ? period.units : period.unit
-      }`,
+      }${discount}`,
       quantity: rental.periods,
-      unit_price: unitPrice,
+      ...price,
       checked: true,
     });
   } else if (extra > 0) {
@@ -224,11 +227,11 @@ export function proposedLines(
     lines.push({
       key: 'base',
       description: `Prolongation ${rental.kind === 'loan' ? 'du prêt' : 'de la location'} ${vehicleTitle(vehicle)} · ${vehicle.plate}`,
-      detail: `${extra} ${extra > 1 ? period.units : period.unit} après les ${invoiced} facturé${
+      detail: `${formatQuantity(extra)} ${extra > 1 ? period.units : period.unit} après les ${invoiced} facturé${
         invoiced > 1 ? 's' : ''
-      } au départ`,
+      } au départ${discount}`,
       quantity: extra,
-      unit_price: unitPrice,
+      ...price,
       checked: true,
     });
   }
@@ -275,7 +278,8 @@ export function proposedLines(
   return lines;
 }
 
-export const lineTotal = (line: InvoiceLineDraft) => round2(line.quantity * line.unit_price);
+export const lineTotal = (line: InvoiceLineDraft) =>
+  round2(line.quantity * line.unit_price * (1 - (line.discount_percent ?? 0) / 100));
 
 /** Fuseau de l'atelier : « AAAA-MM-JJ » et « HH:MM » à Paris → instant ISO. */
 export function parisInstant(date: string, time: string): string {
