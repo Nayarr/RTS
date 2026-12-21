@@ -212,6 +212,8 @@ function MailRow({
             <p className="hint">
               De {mail.from_name ? `${mail.from_name} <${mail.from_address}>` : mail.from_address}
               {mail.mailbox && ` · reçu sur ${mail.mailbox}`} · {receivedLabel(mail.received_at)}
+              {/* Client reconnu à son adresse, que n’importe qui peut écrire sur un mail */}
+              {mail.clients && ' · expéditeur non vérifié'}
             </p>
             {readFiles.length > 0 && (
               <div className="mail-files">
