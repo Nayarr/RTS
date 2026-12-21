@@ -132,7 +132,7 @@ export const OFFICE_TOPICS: HelpTopic[] = [
     items: [
       'Sur l’OR, carte « Informer le client » : « Véhicule pris en charge », « Devis disponible », « Véhicule prêt ». Le bouton en vert est celui conseillé ; une coche indique un message déjà envoyé.',
       'L’appli prépare le message ; il part par ta messagerie (e-mail) ou ton téléphone (SMS). Chaque envoi est noté dans l’historique de l’OR.',
-      'Fiche client : « Espace client en ligne » envoie au client un lien permanent vers ses véhicules, devis et factures. « Changer le lien » désactive l’ancien.',
+      'Fiche client : « Espace client en ligne » envoie au client un lien permanent vers ses véhicules, devis et factures. « Changer le lien » désactive l’ancien, et les liens de factures et de devis déjà envoyés.',
       'Clients › Échéances : « Relancer les échéances » rédige un mail par client pour tous ses véhicules au contrôle dépassé ou dans les 30 jours. Un véhicule relancé (par ce bouton, par l’Agent Direction ou par le rappel automatique) ne se relance plus pendant 3 mois : « Relancé le … » s’affiche sur sa ligne.',
       'Renseigne une fois l’e-mail, le téléphone, l’adresse et le SIRET du client : ils sont repris partout.',
       'Client étranger (entreprise hors de France, sans SIRET) : coche « Client étranger » sous le SIRET, choisis le pays et, si tu l’as, son n° d’entreprise. Il est imprimé sur les devis et factures à la place du SIRET.',

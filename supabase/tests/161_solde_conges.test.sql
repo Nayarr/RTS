@@ -101,11 +101,13 @@ select is((select author from public.leave_balance_ledger('10000000-0000-0000-00
 
 -- ---------------------------------------------------------------- Acquisition réglable
 update public.technicians set leave_days_per_month = 2.08 where id = '10000000-0000-0000-0000-0000000000a1';
+reset role;  -- fonction interne, fermée à l'appli
 select results_eq(
   $$ select public.leave_rate_at('10000000-0000-0000-0000-0000000000a1', public.paris_date(now()) - 1),
             public.leave_rate_at('10000000-0000-0000-0000-0000000000a1', public.paris_date(now())) $$,
   $$ values (2.5::numeric, 2.08::numeric) $$,
   'Nouvelle acquisition mensuelle à partir d''aujourd''hui, les mois passés gardent 2,5 j');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
 select is((select comment from public.leave_balance_ledger('10000000-0000-0000-0000-0000000000a1') where kind = 'rate'),
           'Acquisition passée de 2,5 à 2,08 j par mois', 'Changement d''acquisition dans l''historique');
 select is((select balance from public.leave_balances('2026-10-31')

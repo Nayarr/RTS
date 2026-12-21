@@ -98,10 +98,13 @@ export function OnlineSignatureForm({
     mutationFn: () =>
       signOnline({ token, signer_name: name.trim(), signature: pad.toDataUrl() ?? '', fingerprint }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['public-document', token] }),
-    onError: (err) =>
+    onError: (err) => {
       setError(
         err instanceof Error ? err.message : 'Impossible d’enregistrer votre signature. Contactez l’atelier.',
-      ),
+      );
+      // Déjà signé, expiré ou modifié : la page montre l'état actuel du document
+      void queryClient.invalidateQueries({ queryKey: ['public-document', token] });
+    },
   });
 
   const submit = () => {

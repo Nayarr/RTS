@@ -204,6 +204,17 @@ describe('devis en ligne (client, sans compte)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Ce devis a déjà reçu une réponse');
   });
 
+  it('réponse déjà donnée ailleurs : la page montre l’état actuel du devis', async () => {
+    pad.isEmpty = false;
+    vi.mocked(respondToQuote).mockRejectedValue(new Error('Ce devis a déjà reçu une réponse'));
+    setup(quote());
+    await userEvent.type(await screen.findByLabelText('Votre nom'), 'Jean');
+    vi.mocked(fetchPublicDocument).mockResolvedValue(quote({ status: 'refused' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Accepter et signer' }));
+    expect(await screen.findByText('Devis refusé.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accepter et signer' })).toBeNull();
+  });
+
   it('devis déjà traité, en cours de modification, ou lien inconnu', async () => {
     const { unmount } = setup(quote({ status: 'refused' }));
     expect(await screen.findByText('Devis refusé.')).toBeInTheDocument();
@@ -225,7 +236,7 @@ describe('facture en ligne (client, sans compte)', () => {
     number: 'F11887',
     issued_at: '2026-09-27T10:00:00Z',
     service_date: '2026-09-26',
-    due_date: '2026-10-27',
+    due_date: '2099-10-27',
     client_name: 'Transports Martin',
     client_address: '1 rue du Test, 95190 Goussainville',
     vehicle_label: 'GH-512-RT',
@@ -255,7 +266,7 @@ describe('facture en ligne (client, sans compte)', () => {
     expect(screen.getByText(/F11887/)).toBeInTheDocument();
     expect(screen.getByText(/1 rue du Test/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Facture à régler avant le 27\/10\/2026, reste dû : 124,00\s€/),
+      screen.getByText(/Facture à régler avant le 27\/10\/2099, reste dû : 124,00\s€/),
     ).toBeInTheDocument();
     expect(screen.getByText('TVA sur les encaissements.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Conditions générales de vente/ })).toBeInTheDocument();
@@ -263,6 +274,12 @@ describe('facture en ligne (client, sans compte)', () => {
     expect(screen.queryByRole('button', { name: 'Accepter et signer' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /Imprimer/ }));
     expect(print).toHaveBeenCalled();
+  });
+
+  it('facture échue : l’échéance passée est dite telle quelle', async () => {
+    setup(invoice({ due_date: '2026-10-27' }));
+    expect(await screen.findByText(/Facture à régler, échue depuis le 27\/10\/2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/à régler avant/)).toBeNull();
   });
 
   it('facture soldée', async () => {
