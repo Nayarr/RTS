@@ -1357,9 +1357,11 @@ export type Database = {
           invoice_id: string;
           issued_at: string;
           legacy_id: string | null;
+          margin_vat: number | null;
           number: string;
           pdf_file_id: string | null;
           reason: string | null;
+          restock_tires: boolean;
           total_ttc: number | null;
           total_vat: number | null;
           vat_rate: number;
@@ -1372,9 +1374,11 @@ export type Database = {
           invoice_id: string;
           issued_at?: string;
           legacy_id?: string | null;
+          margin_vat?: number | null;
           number: string;
           pdf_file_id?: string | null;
           reason?: string | null;
+          restock_tires?: boolean;
           total_ttc?: never;
           total_vat?: never;
           vat_rate?: number;
@@ -1387,9 +1391,11 @@ export type Database = {
           invoice_id?: string;
           issued_at?: string;
           legacy_id?: string | null;
+          margin_vat?: number | null;
           number?: string;
           pdf_file_id?: string | null;
           reason?: string | null;
+          restock_tires?: boolean;
           total_ttc?: never;
           total_vat?: never;
           vat_rate?: number;
@@ -2788,6 +2794,7 @@ export type Database = {
           unit_price: number | null;
           updated_at: string;
           vat_rate: number;
+          vat_rate_before_exempt: number | null;
           vehicle_ref: string | null;
         };
         Insert: {
@@ -2820,6 +2827,7 @@ export type Database = {
           unit_price?: number | null;
           updated_at?: string;
           vat_rate?: number;
+          vat_rate_before_exempt?: number | null;
           vehicle_ref?: string | null;
         };
         Update: {
@@ -2852,6 +2860,7 @@ export type Database = {
           unit_price?: number | null;
           updated_at?: string;
           vat_rate?: number;
+          vat_rate_before_exempt?: number | null;
           vehicle_ref?: string | null;
         };
         Relationships: [
@@ -10119,6 +10128,7 @@ export type Database = {
       invoice_in_reporting: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_in_stats: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_is_sav: { Args: { p_invoice_id: string }; Returns: boolean };
+      invoice_kept_share: { Args: { p_invoice_id: string; p_total_ttc: number }; Returns: number };
       invoice_margin_vat: { Args: { p_purchase: number; p_rate: number; p_ttc: number }; Returns: number };
       invoice_service_date: { Args: { p_invoice_id: string }; Returns: string };
       invoiced_ro_lines: {

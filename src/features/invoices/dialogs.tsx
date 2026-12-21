@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TriangleAlert } from 'lucide-react';
@@ -5,6 +6,7 @@ import { z } from 'zod';
 import { FormField } from '@/components/FormField';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -266,15 +268,19 @@ type CreditNoteValues = z.infer<typeof creditNoteSchema>;
 
 export function CreditNoteDialog({
   number,
-  suggestedHt,
-  vatRate,
+  suggestion,
+  margin = false,
+  soldTires = 0,
   pending,
   onSubmit,
   onClose,
 }: {
   number: string;
-  suggestedHt: number;
-  vatRate: number;
+  suggestion: { amount: number; vatRate: number; severalRates: boolean };
+  /** Vente à la TVA sur la marge : montant TTC, TVA jamais détaillée. */
+  margin?: boolean;
+  /** Pneus du stock vendus par la facture. */
+  soldTires?: number;
   pending: boolean;
   onSubmit: (input: CreditNoteInput) => void;
   onClose: () => void;
@@ -285,8 +291,13 @@ export function CreditNoteDialog({
     formState: { errors },
   } = useForm<CreditNoteValues>({
     resolver: zodResolver(creditNoteSchema),
-    defaultValues: { amount: decimalText(suggestedHt), vat_rate: decimalText(vatRate), reason: '' },
+    defaultValues: {
+      amount: decimalText(suggestion.amount),
+      vat_rate: decimalText(suggestion.vatRate),
+      reason: '',
+    },
   });
+  const [restock, setRestock] = useState(true);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -306,25 +317,44 @@ export function CreditNoteDialog({
               amount_ht: decimalValue(values.amount) ?? 0,
               vat_rate: decimalValue(values.vat_rate) ?? 0,
               reason: values.reason,
+              ...(soldTires > 0 ? { restock_tires: restock } : {}),
             }),
           )}
         >
           <div className="grid grid-cols-2 gap-3">
             <FormField
               id="credit-note-amount"
-              label="Montant HT à créditer (€)"
+              label={margin ? 'Montant TTC à créditer (€)' : 'Montant HT à créditer (€)'}
               inputMode="decimal"
               error={errors.amount?.message}
               {...register('amount')}
             />
-            <FormField
-              id="credit-note-vat"
-              label="TVA (%)"
-              inputMode="decimal"
-              error={errors.vat_rate?.message}
-              {...register('vat_rate')}
-            />
+            {!margin && (
+              <FormField
+                id="credit-note-vat"
+                label="TVA (%)"
+                inputMode="decimal"
+                error={errors.vat_rate?.message}
+                {...register('vat_rate')}
+              />
+            )}
           </div>
+          {suggestion.severalRates && (
+            <p className="hint">Facture à plusieurs taux de TVA : fais un avoir par taux.</p>
+          )}
+          {soldTires > 0 && (
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="credit-note-tires"
+                checked={restock}
+                onCheckedChange={(checked) => setRestock(checked === true)}
+              />
+              <div className="col gap-0.5">
+                <Label htmlFor="credit-note-tires">Remettre les pneus en stock ({soldTires})</Label>
+                <span className="hint">Seulement quand les avoirs couvrent toute la facture.</span>
+              </div>
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="credit-note-reason">Motif</Label>
             <textarea

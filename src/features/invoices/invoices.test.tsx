@@ -10,6 +10,7 @@ import type * as SettingsApi from '@/features/settings/api';
 import { fakeSession, renderRoutes } from '@/test/render';
 import {
   addCreditNote,
+  fetchSoldTires,
   addInvoiceLine,
   addPayment,
   buildInvoiceDraft,
@@ -30,7 +31,7 @@ import {
 } from './api';
 import type * as InvoicesApi from './api';
 import {
-  balanceHt,
+  creditSuggestion,
   invoiceShareMessage,
   invoicesCsvRows,
   isOverdue,
@@ -38,7 +39,7 @@ import {
   recordedLabel,
   issueBlockers,
   issueWarnings,
-  mainVatRate,
+  overpaidAmount,
 } from './domain';
 import { InvoicePage } from './InvoicePage';
 import { InvoicesPage } from './InvoicesPage';
@@ -65,6 +66,7 @@ vi.mock('./api', async (importOriginal) => ({
   addPayment: vi.fn(),
   cancelPayment: vi.fn(),
   addCreditNote: vi.fn(),
+  fetchSoldTires: vi.fn(() => Promise.resolve(0)),
   shareInvoice: vi.fn(),
   recordInvoiceReminder: vi.fn(),
   reorderInvoiceLines: vi.fn(),
@@ -280,14 +282,33 @@ describe('règles de facturation', () => {
   });
 
   it('avoir proposé : reste dû en HT, au taux de TVA principal', () => {
-    expect(balanceHt(issued({ balance_due: 360 }))).toBe(300);
-    expect(
-      mainVatRate(
-        [line({ vat_rate: 5.5, unit_price: 10, quantity: 1 }), line({ id: 'b', vat_rate: 20 })],
-        20,
-      ),
-    ).toBe(20);
-    expect(mainVatRate([], 20)).toBe(20);
+    const invoice = issued({ balance_due: 360 });
+    expect(creditSuggestion(invoice, [line({ vat_rate: 20 })], 10)).toEqual({
+      amount: 300,
+      vatRate: 20,
+      severalRates: false,
+    });
+    expect(creditSuggestion(invoice, [], 20)).toMatchObject({ amount: 300, vatRate: 20 });
+    // Deux taux : jamais plus que ce que la facture porte au taux principal
+    const several = creditSuggestion(
+      issued({ balance_due: 130.55 }),
+      [
+        line({ vat_rate: 5.5, unit_price: 10, quantity: 1 }),
+        line({ id: 'b', vat_rate: 20, unit_price: 100, quantity: 1 }),
+      ],
+      20,
+    );
+    expect(several).toEqual({ amount: 100, vatRate: 20, severalRates: true });
+    // TVA sur la marge : prix TTC
+    expect(creditSuggestion(issued({ balance_due: 12000, vat_scheme: 'margin' }), [], 20)).toMatchObject({
+      amount: 12000,
+      vatRate: 0,
+    });
+  });
+
+  it('trop-perçu : payé et avoirs au-delà du total', () => {
+    expect(overpaidAmount(issued({ total_ttc: 756, paid_ttc: 756, credited_ttc: 756 }))).toBe(756);
+    expect(overpaidAmount(issued({ total_ttc: 756, paid_ttc: 700, credited_ttc: 0 }))).toBe(0);
   });
 });
 
@@ -776,7 +797,7 @@ describe('facture émise', () => {
     >);
     setupInvoice({ invoice: issued({ balance_due: 360 }) });
     await userEvent.click(await screen.findByRole('button', { name: /Générer un avoir/ }));
-    const dialog = screen.getByRole('dialog', { name: 'Générer un avoir' });
+    const dialog = await screen.findByRole('dialog', { name: 'Générer un avoir' });
     expect(within(dialog).getByLabelText('Montant HT à créditer (€)')).toHaveValue('300');
     expect(within(dialog).getByLabelText('TVA (%)')).toHaveValue('20');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Générer l’avoir' }));
@@ -790,6 +811,27 @@ describe('facture émise', () => {
         reason: 'Geste commercial',
       }),
     );
+  });
+
+  it('avoir d’une facture de pneus : remise en stock cochée d’office', async () => {
+    vi.mocked(fetchSoldTires).mockResolvedValue(2);
+    vi.mocked(addCreditNote).mockResolvedValue({ id: 'cn1', number: 'AV1' } as Awaited<
+      ReturnType<typeof addCreditNote>
+    >);
+    setupInvoice({ invoice: issued({ balance_due: 360 }) });
+    await userEvent.click(await screen.findByRole('button', { name: /Générer un avoir/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Générer un avoir' });
+    expect(within(dialog).getByLabelText('Remettre les pneus en stock (2)')).toBeChecked();
+    await userEvent.type(within(dialog).getByLabelText('Motif'), 'Erreur');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Générer l’avoir' }));
+    await waitFor(() =>
+      expect(addCreditNote).toHaveBeenCalledWith('i1', expect.objectContaining({ restock_tires: true })),
+    );
+  });
+
+  it('facture payée puis annulée par un avoir : trop-perçu affiché', async () => {
+    setupInvoice({ invoice: issued({ total_ttc: 756, paid_ttc: 756, credited_ttc: 756, balance_due: 0 }) });
+    expect(await screen.findByText(/Trop-perçu de 756,00/)).toBeInTheDocument();
   });
 });
 
