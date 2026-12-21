@@ -8,8 +8,8 @@ select plan(21);
 
 \ir helpers/fixtures.psql
 
-select ((current_date::timestamp + interval '10 hours') at time zone 'Europe/Paris') as now10 \gset
-select ((current_date::timestamp + interval '1 day 10 hours') at time zone 'Europe/Paris') as next10 \gset
+select ((public.paris_date(now())::timestamp + interval '10 hours') at time zone 'Europe/Paris') as now10 \gset
+select ((public.paris_date(now())::timestamp + interval '1 day 10 hours') at time zone 'Europe/Paris') as next10 \gset
 
 create function pg_temp.mails(p_kind text, p_now timestamptz) returns bigint language sql as $$
   select count(*) from jsonb_array_elements(public.prepare_auto_mails(p_now)) i where i ->> 'kind' = p_kind
@@ -39,14 +39,14 @@ delete from public.appointments;
 -- ---------------------------------------------------------------- Rendez-vous déplacé après le rappel
 insert into public.appointments (id, client_id, vehicle_id, scheduled_date, start_time, reason)
 values ('80000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001',
-        '30000000-0000-0000-0000-000000000002', current_date + 1, '10:00', 'Vidange');
+        '30000000-0000-0000-0000-000000000002', public.paris_date(now()) + 1, '10:00', 'Vidange');
 update public.appointments set start_time = '09:00' where id = '80000000-0000-0000-0000-000000000001';
 select is(pg_temp.mails('appointment_moved', :'now10'), 0::bigint, 'Client jamais prévenu : aucun e-mail de déplacement');
 select pg_temp.send('appointment_reminder', :'now10');
 update public.appointments set reason = 'Vidange et filtres' where id = '80000000-0000-0000-0000-000000000001';
 select isnt((select reminder_sent_at from public.appointments where id = '80000000-0000-0000-0000-000000000001'), null,
             'Motif corrigé : le rappel reste noté');
-update public.appointments set scheduled_date = current_date + 2 where id = '80000000-0000-0000-0000-000000000001';
+update public.appointments set scheduled_date = public.paris_date(now()) + 2 where id = '80000000-0000-0000-0000-000000000001';
 select is((select reminder_sent_at from public.appointments where id = '80000000-0000-0000-0000-000000000001'), null,
           'Déplacé : le rappel est à refaire');
 select is(pg_temp.mails('appointment_moved', :'now10'), 1::bigint, 'Déplacé après le rappel : le client est prévenu');
@@ -57,7 +57,7 @@ select pg_temp.send('appointment_reminder', :'next10');
 select is(pg_temp.mails('appointment_reminder', :'next10'), 0::bigint, 'Ce rappel ne part qu''une fois');
 
 -- Ramené à demain : l'e-mail de déplacement tient lieu de rappel
-update public.appointments set scheduled_date = current_date + 1 where id = '80000000-0000-0000-0000-000000000001';
+update public.appointments set scheduled_date = public.paris_date(now()) + 1 where id = '80000000-0000-0000-0000-000000000001';
 select is(array[pg_temp.mails('appointment_moved', :'now10'), pg_temp.mails('appointment_reminder', :'now10')],
           array[1, 0]::bigint[], 'Déplacé à demain : un seul e-mail à la fois');
 select pg_temp.send('appointment_moved', :'now10');
@@ -79,7 +79,7 @@ select is(pg_temp.mails('appointment_declined', :'now10'), 0::bigint, 'L''e-mail
 select is((public.public_book_appointment('jeton-refus', :'d', :'t')) ->> 'status', 'requested',
           'Le même lien accepte une nouvelle demande');
 
-update public.appointments set scheduled_date = current_date - 1 where status = 'requested';
+update public.appointments set scheduled_date = public.paris_date(now()) - 1 where status = 'requested';
 select is(public.expire_booking_requests(:'now10'), 1, 'Jour passé sans réponse : demande close');
 select is((select count(*) from public.notifications where dedupe_key like 'appointment_expired:%'), 2::bigint,
           'Direction et réception prévenues');
