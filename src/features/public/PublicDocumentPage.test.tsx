@@ -159,7 +159,7 @@ describe('devis en ligne (client, sans compte)', () => {
   it('accord signé envoyé, puis confirmation affichée', async () => {
     pad.isEmpty = false;
     vi.mocked(respondToQuote).mockResolvedValue({ status: 'accepted' });
-    setup(quote());
+    setup(quote({ fingerprint: 'empreinte-vue' }));
     await userEvent.type(await screen.findByLabelText('Votre nom'), '  Jean Martin ');
     vi.mocked(fetchPublicDocument).mockResolvedValue(
       quote({ status: 'accepted', accepted_by_name: 'Jean Martin' }),
@@ -171,6 +171,7 @@ describe('devis en ligne (client, sans compte)', () => {
         accept: true,
         signer_name: 'Jean Martin',
         signature: 'data:image/png;base64,SIGNATURE',
+        fingerprint: 'empreinte-vue',
       }),
     );
     expect(await screen.findByText(/Devis accepté par Jean Martin/)).toBeInTheDocument();
