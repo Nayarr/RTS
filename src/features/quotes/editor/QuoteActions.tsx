@@ -216,7 +216,7 @@ export function QuoteActions({
   const canCreateOrder =
     profile?.role !== 'accountant' &&
     !complement &&
-    (standalone || (quote.status === 'accepted' && !quote.resulting_repair_order_id));
+    (standalone ? quote.status !== 'refused' : quote.status === 'accepted' && !quote.order_created);
 
   return (
     <section data-slot="card" className="card" aria-labelledby="quote-actions">
