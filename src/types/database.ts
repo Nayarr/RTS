@@ -9648,6 +9648,7 @@ export type Database = {
       cancel_payment: { Args: { p_payment_id: string; p_reason?: string }; Returns: string };
       cancel_rental: { Args: { p_rental_id: string }; Returns: undefined };
       cancel_signature_request: { Args: { p_request_id: string }; Returns: undefined };
+      check_fiscal_journal: { Args: Record<PropertyKey, never>; Returns: boolean };
       claim_push_batch: { Args: { p_limit?: number }; Returns: Json };
       clean_task_lines: { Args: { p_text: string }; Returns: string };
       clear_technician_pin: { Args: { p_technician_id: string }; Returns: undefined };
