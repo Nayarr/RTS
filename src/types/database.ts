@@ -354,6 +354,7 @@ export type Database = {
           client_id: string | null;
           created_at: string;
           created_by: string | null;
+          declined_at: string | null;
           end_date: string | null;
           end_time: string | null;
           id: string;
@@ -362,6 +363,7 @@ export type Database = {
           reason: string | null;
           reminder_sent_at: string | null;
           repair_order_id: string | null;
+          rescheduled_at: string | null;
           scheduled_date: string;
           start_time: string;
           status: Database['public']['Enums']['appointment_status'];
@@ -375,6 +377,7 @@ export type Database = {
           client_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          declined_at?: string | null;
           end_date?: string | null;
           end_time?: string | null;
           id?: string;
@@ -383,6 +386,7 @@ export type Database = {
           reason?: string | null;
           reminder_sent_at?: string | null;
           repair_order_id?: string | null;
+          rescheduled_at?: string | null;
           scheduled_date: string;
           start_time: string;
           status?: Database['public']['Enums']['appointment_status'];
@@ -396,6 +400,7 @@ export type Database = {
           client_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          declined_at?: string | null;
           end_date?: string | null;
           end_time?: string | null;
           id?: string;
@@ -404,6 +409,7 @@ export type Database = {
           reason?: string | null;
           reminder_sent_at?: string | null;
           repair_order_id?: string | null;
+          rescheduled_at?: string | null;
           scheduled_date?: string;
           start_time?: string;
           status?: Database['public']['Enums']['appointment_status'];
@@ -10036,6 +10042,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      expire_booking_requests: { Args: { p_now?: string }; Returns: number };
       expire_pending_files: { Args: Record<PropertyKey, never>; Returns: number };
       file_max_bytes: { Args: { p_category: Database['public']['Enums']['file_category'] }; Returns: number };
       file_mime_allowed: {
@@ -10832,6 +10839,7 @@ export type Database = {
           client_id: string | null;
           created_at: string;
           created_by: string | null;
+          declined_at: string | null;
           end_date: string | null;
           end_time: string | null;
           id: string;
@@ -10840,6 +10848,7 @@ export type Database = {
           reason: string | null;
           reminder_sent_at: string | null;
           repair_order_id: string | null;
+          rescheduled_at: string | null;
           scheduled_date: string;
           start_time: string;
           status: Database['public']['Enums']['appointment_status'];

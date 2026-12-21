@@ -138,6 +138,13 @@ test('rappel du rendez-vous de demain', async ({ page }, testInfo) => {
     'href',
     new RegExp(`${plate}.*Contr%C3%B4le`),
   );
+  // Fenêtre fermée sans envoyer : le rappel reste à faire
+  await page.keyboard.press('Escape');
+  await expect(item).toContainText('Rappel à envoyer');
+  await item.getByRole('button').click();
+  await page.getByRole('button', { name: 'Envoyer un rappel au client' }).click();
+  await reminder.getByLabel('E-mail du client').fill('client@e2e.fr');
+  await reminder.getByRole('link', { name: /Envoyer par e-mail/ }).click();
   await page.keyboard.press('Escape');
   await expect(item).toContainText('Rappel envoyé');
 });

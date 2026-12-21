@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, Check, ChevronRight, Globe, MessageSquare, Plus, X } from 'lucide-react';
 import { PageHeader } from '@/app/PageHeader';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { cancelAppointment, confirmAppointmentRequest, type Appointment } from './api';
@@ -39,6 +40,7 @@ export function AppointmentsPage() {
     (id: string) => confirmAppointmentRequest(id),
     'Rendez-vous confirmé : le client reçoit la confirmation par e-mail',
   );
+  const [declining, setDeclining] = useState<Appointment | null>(null);
   const decline = usePlanningMutation((id: string) => cancelAppointment(id), 'Demande refusée');
   const days = new Map<string, Appointment[]>();
   for (const appointment of list) {
@@ -113,7 +115,7 @@ export function AppointmentsPage() {
                     size="sm"
                     variant="outline"
                     disabled={decline.isPending || confirm.isPending}
-                    onClick={() => decline.mutate(appointment.id)}
+                    onClick={() => setDeclining(appointment)}
                   >
                     <X /> Refuser
                   </Button>
@@ -206,6 +208,16 @@ export function AppointmentsPage() {
         </section>
       )}
 
+      <ConfirmDialog
+        open={declining !== null}
+        onOpenChange={(value) => !value && setDeclining(null)}
+        title="Refuser cette demande ?"
+        description="Le client est prévenu par e-mail (si les envois automatiques sont activés) et peut choisir un autre créneau."
+        confirmLabel="Refuser la demande"
+        destructive
+        pending={decline.isPending}
+        onConfirm={() => declining && decline.mutate(declining.id, { onSuccess: () => setDeclining(null) })}
+      />
       {open && <AppointmentDialog appointment={open.appointment} onClose={() => setOpen(null)} />}
     </>
   );

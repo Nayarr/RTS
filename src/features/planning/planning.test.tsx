@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RepairOrderOverview } from '@/features/repair-orders/api';
 import { createClient } from '@/features/customers/api';
-import { fetchActiveTechnicians, findClientByName, updateRepairOrder } from '@/features/repair-orders/api';
+import {
+  fetchActiveTechnicians,
+  findClientByName,
+  findVehicleByPlate,
+  updateRepairOrder,
+} from '@/features/repair-orders/api';
 import type * as RepairOrdersApi from '@/features/repair-orders/api';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { fetchSettings, type Settings } from '@/features/settings/api';
@@ -389,7 +394,7 @@ describe('planning : écran', () => {
 
 describe('rendez-vous', () => {
   it('nouveau rendez-vous : client ou immatriculation obligatoire, puis enregistrement', async () => {
-    vi.mocked(saveAppointment).mockResolvedValue(appointment());
+    vi.mocked(saveAppointment).mockResolvedValue({} as never);
     renderPlanning();
     await userEvent.click(await screen.findByRole('button', { name: 'Nouveau rendez-vous' }));
     const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
@@ -423,7 +428,7 @@ describe('rendez-vous', () => {
 
   it('nouveau client : sa fiche est demandée, puis créée avec le rendez-vous', async () => {
     vi.mocked(findClientByName).mockResolvedValue(null);
-    vi.mocked(saveAppointment).mockResolvedValue(appointment());
+    vi.mocked(saveAppointment).mockResolvedValue({} as never);
     renderPlanning();
     await userEvent.click(await screen.findByRole('button', { name: 'Nouveau rendez-vous' }));
     const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
@@ -459,19 +464,49 @@ describe('rendez-vous', () => {
     expect(convertAppointment).toHaveBeenCalledWith('a1', false);
   });
 
-  it('rappel au client : enregistré puis message prêt à envoyer', async () => {
+  it('rappel au client : message prêt à envoyer, noté seulement quand il part', async () => {
     vi.mocked(markAppointmentReminded).mockResolvedValue(undefined);
     renderPlanning();
     await userEvent.click(await screen.findByRole('button', { name: 'Rendez-vous 09:00 AB-123-CD' }));
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer un rappel au client' }));
     const dialog = await screen.findByRole('dialog', { name: 'Rappel du rendez-vous' });
-    expect(markAppointmentReminded).toHaveBeenCalledWith('a1');
     expect(within(dialog).getByLabelText('E-mail du client')).toHaveValue('contact@martin.fr');
     expect(within(dialog).getByRole('link', { name: /Envoyer par e-mail/ })).toHaveAttribute(
       'href',
       expect.stringContaining('subject=Rappel%20rendez-vous%20mercredi%207%20octobre'),
     );
     expect(within(dialog).queryByLabelText('Lien')).toBeNull();
+    expect(markAppointmentReminded).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('link', { name: /Envoyer par e-mail/ }));
+    await waitFor(() => expect(markAppointmentReminded).toHaveBeenCalledExactlyOnceWith('a1'));
+  });
+
+  it('client du rendez-vous gardé quand le véhicule est au nom d’un autre client', async () => {
+    vi.mocked(findClientByName).mockResolvedValue({ id: 'c1', name: 'Logistique Durand' });
+    vi.mocked(findVehicleByPlate).mockResolvedValue({
+      id: 'v1',
+      plate: 'AB-123-CD',
+      vehicle_type: 'vul',
+      client_name: 'Propriétaire SA',
+      open_orders: [],
+    });
+    vi.mocked(saveAppointment).mockResolvedValue({} as never);
+    renderPlanning();
+    await userEvent.click(await screen.findByRole('button', { name: 'Rendez-vous 09:00 AB-123-CD' }));
+    await waitFor(() => expect(findVehicleByPlate).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(saveAppointment).toHaveBeenCalled(), { timeout: 5000 });
+    expect(vi.mocked(saveAppointment).mock.calls[0]?.[1]).toMatchObject({ client_name: 'Logistique Durand' });
+  });
+
+  it('le véhicule est arrivé : les modifications sont d’abord enregistrées', async () => {
+    renderPlanning();
+    await userEvent.click(await screen.findByRole('button', { name: 'Rendez-vous 09:00 AB-123-CD' }));
+    const arrived = screen.getByRole('button', { name: 'Le véhicule est arrivé : créer l’OR' });
+    expect(arrived).toBeEnabled();
+    await userEvent.type(screen.getByLabelText('Note pour le technicien'), 'Clés au bureau');
+    expect(arrived).toBeDisabled();
+    expect(screen.getByText('Enregistre d’abord les modifications du rendez-vous.')).toBeInTheDocument();
   });
 
   it('annulation après confirmation', async () => {
@@ -527,6 +562,9 @@ describe('rendez-vous', () => {
     await userEvent.click(within(requests).getByRole('button', { name: /Confirmer/ }));
     await waitFor(() => expect(confirmAppointmentRequest).toHaveBeenCalledWith('r1'));
     await userEvent.click(within(requests).getByRole('button', { name: /Refuser/ }));
+    expect(cancelAppointment).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: 'Refuser cette demande ?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Refuser la demande' }));
     await waitFor(() => expect(cancelAppointment).toHaveBeenCalledWith('r1'));
   });
 });
