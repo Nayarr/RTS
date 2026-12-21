@@ -42,7 +42,7 @@ select is(public.go_live_at(), '-infinity'::timestamptz, 'Sans date réglée : a
 select ok(public.invoice_in_reporting('83000000-0000-0000-0000-000000000001'), 'Sans date réglée : l''essai compte');
 select is((select labor_ht from public.technician_performance(:'today'::date - 30, :'today'::date + 1)
            where technician_id = '10000000-0000-0000-0000-0000000000a1'),
-          400::numeric, 'Sans date réglée : CA MO de l''essai et de la vraie facture');
+          300::numeric, 'Sans date réglée : CA MO de la vraie facture, l''essai est annulé par son avoir');
 
 -- Mise en service il y a 5 jours
 reset role;

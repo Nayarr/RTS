@@ -166,6 +166,8 @@ export interface CreditNotePdfInput {
 /** Avoir au format de l'ancienne appli (montants négatifs, en-tête de tableau rouge). */
 export async function buildCreditNotePdf({ creditNote, invoice, company, logo }: CreditNotePdfInput) {
   const { doc, table } = await createPdf();
+  // TVA sur la marge : jamais détaillée sur le document remis au client
+  const margin = creditNote.margin_vat !== null && creditNote.margin_vat !== undefined;
   drawLetterhead(doc, company, logo, 'AVOIR');
 
   let y = 44;
@@ -198,8 +200,13 @@ export async function buildCreditNotePdf({ creditNote, invoice, company, logo }:
     table({
       startY: y,
       margin: { left: MARGIN, right: MARGIN },
-      head: [['Motif', 'Montant HT']],
-      body: [[pdfText(creditNote.reason || 'Avoir client'), `-${pdfMoney(creditNote.amount_ht)}`]],
+      head: [['Motif', margin ? 'Montant TTC' : 'Montant HT']],
+      body: [
+        [
+          pdfText(creditNote.reason || 'Avoir client'),
+          `-${pdfMoney(margin ? (creditNote.total_ttc ?? 0) : creditNote.amount_ht)}`,
+        ],
+      ],
       theme: 'grid',
       styles: { fontSize: 10, cellPadding: 3, lineColor: [180, 180, 180], lineWidth: 0.2 },
       headStyles: { fillColor: RED, textColor: 255, fontStyle: 'bold' },
@@ -210,12 +217,20 @@ export async function buildCreditNotePdf({ creditNote, invoice, company, logo }:
   const right = PAGE_W - MARGIN;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  doc.text('Total HT :', label, y);
-  doc.text(`-${pdfMoney(creditNote.amount_ht)}`, right, y, { align: 'right' });
-  y += 6;
-  doc.text(`TVA (${String(creditNote.vat_rate).replace('.', ',')}%) :`, label, y);
-  doc.text(`-${pdfMoney(creditNote.total_vat ?? 0)}`, right, y, { align: 'right' });
-  y += 6;
+  if (margin) {
+    doc.text(
+      'TVA sur la marge : régime particulier - biens d’occasion (articles 297 A et 297 E du CGI).',
+      MARGIN,
+      y + 8,
+    );
+  } else {
+    doc.text('Total HT :', label, y);
+    doc.text(`-${pdfMoney(creditNote.amount_ht)}`, right, y, { align: 'right' });
+    y += 6;
+    doc.text(`TVA (${String(creditNote.vat_rate).replace('.', ',')}%) :`, label, y);
+    doc.text(`-${pdfMoney(creditNote.total_vat ?? 0)}`, right, y, { align: 'right' });
+    y += 6;
+  }
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.text('Total TTC :', label, y);

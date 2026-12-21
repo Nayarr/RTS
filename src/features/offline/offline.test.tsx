@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   accountStorage,
   createOfflinePersister,
+  forgetOrphanCaches,
   indexedDbStorage,
   shouldPersistQuery,
 } from '@/lib/offline-cache';
@@ -80,6 +81,23 @@ describe('cache gardé sur l’appareil', () => {
     get.mockClear();
     await expect(accountStorage.getItem('rts-query-cache')).resolves.toBeNull();
     expect(get).not.toHaveBeenCalled();
+  });
+
+  it('effacé dès qu’aucune session n’est gardée ; conservé si elle attend le réseau', async () => {
+    vi.stubGlobal('indexedDB', {});
+    const clear = vi.spyOn(indexedDbStorage, 'clear').mockResolvedValue();
+    try {
+      localStorage.setItem('sb-projet-auth-token', '{}');
+      await forgetOrphanCaches();
+      expect(clear).not.toHaveBeenCalled();
+
+      localStorage.removeItem('sb-projet-auth-token');
+      await forgetOrphanCaches();
+      expect(clear).toHaveBeenCalledOnce();
+    } finally {
+      localStorage.removeItem('sb-projet-auth-token');
+      vi.unstubAllGlobals();
+    }
   });
 
   it('relu seulement au démarrage sans réseau (sinon, données du serveur)', async () => {

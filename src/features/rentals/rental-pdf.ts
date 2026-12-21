@@ -1,3 +1,4 @@
+import { formatQuantity } from '@/lib/numbers';
 import type { PdfFile } from '@/components/PdfPreviewDialog';
 import { loadPdfContext } from '@/features/documents/pdf-context';
 import { fetchFileUrls } from '@/features/files/api';
@@ -149,7 +150,7 @@ export async function buildRentalPdf(detail: RentalDetail): Promise<PdfFile> {
           pdfText(
             `${loan ? 'Prêt' : 'Location'} ${vehicleTitle(vehicle)}${rental.km_included ? ` (${rental.km_included} km inclus)` : ''}`,
           ),
-          `${rental.periods} ${rental.periods > 1 ? period.units : period.unit}`,
+          `${formatQuantity(rental.periods)} ${rental.periods > 1 ? period.units : period.unit}`,
           pdfMoney(rental.unit_price * (1 - rental.discount_percent / 100)),
           pdfMoney(base),
         ],

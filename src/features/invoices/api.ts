@@ -413,6 +413,19 @@ export interface CreditNoteInput {
   amount_ht: number;
   vat_rate: number;
   reason: string | null;
+  /** Avoir de toute la facture : les pneus vendus reviennent en stock. */
+  restock_tires?: boolean;
+}
+
+/** Pneus sortis du stock par la facture (nombre). */
+export async function fetchSoldTires(invoiceId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('tire_movements')
+    .select('quantity')
+    .eq('invoice_id', invoiceId)
+    .eq('reason', 'sale');
+  if (error) throw error;
+  return data.reduce((sum, movement) => sum - movement.quantity, 0);
 }
 
 /** Avoir numéroté par la base ; renvoyé pour son PDF. */

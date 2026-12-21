@@ -99,7 +99,7 @@ describe('contrat de location en ligne (client, sans compte)', () => {
   });
 
   it('signature : nom et case des conditions obligatoires, puis confirmation', async () => {
-    vi.mocked(fetchPublicDocument).mockResolvedValue(contract());
+    vi.mocked(fetchPublicDocument).mockResolvedValue(contract({ fingerprint: 'empreinte-vue' }));
     vi.mocked(signOnline).mockResolvedValue({ status: 'signed' });
     setup();
     const submit = await screen.findByRole('button', { name: 'Signer le contrat' });
@@ -120,6 +120,7 @@ describe('contrat de location en ligne (client, sans compte)', () => {
         token: TOKEN,
         signer_name: 'Julie Martin',
         signature: 'data:image/png;base64,SIGNATURE',
+        fingerprint: 'empreinte-vue',
       }),
     );
     expect(await screen.findByText(/Contrat signé\. Merci/)).toBeInTheDocument();
