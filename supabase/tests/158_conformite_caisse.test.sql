@@ -154,9 +154,13 @@ select is((public.verify_fiscal_journal() ->> 'ok')::boolean, true, 'Retour à l
 -- Archives
 -- ---------------------------------------------------------------------------
 -- Paiement enregistré le mois dernier
+-- Saisi hors de l'appli : dans l'appli, la date de saisie est toujours celle du moment
+reset role;
+select set_config('request.jwt.claims', '', true);
 insert into public.payments (invoice_id, amount_ttc, method, paid_on, created_at)
 values (:'invoice', 20, 'card', (date_trunc('month', public.paris_date(now())) - interval '10 days')::date,
         date_trunc('month', now()) - interval '10 days');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
 select (date_trunc('month', public.paris_date(now())) - interval '1 month')::date as month_from,
        (date_trunc('month', public.paris_date(now())) - interval '1 day')::date as month_to \gset
 
