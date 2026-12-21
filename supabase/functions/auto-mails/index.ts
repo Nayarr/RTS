@@ -4,7 +4,7 @@
 // Appelée toutes les 15 minutes par la tâche planifiée run_auto_mails() (pg_cron → pg_net,
 // secret partagé x-cron-secret), si la direction a activé l'envoi par l'appli et les envois
 // automatiques. La base prépare les e-mails (prepare_auto_mails : rappel la veille, confirmation
-// d'un rendez-vous demandé en ligne, échéances à 48 h et entretiens de contrat avec un lien de
+// d'un rendez-vous demandé en ligne, déplacement, demande refusée, échéances à 48 h et entretiens de contrat avec un lien de
 // prise de rendez-vous) ; chaque résultat est noté (record_auto_mail) : un e-mail ne part qu'une fois.
 // Secrets : RESEND_API_KEY, CRON_SECRET, APP_URL (adresse de l'appli pour les liens), MAIL_FROM
 // tant qu'aucun domaine n'est réglé.

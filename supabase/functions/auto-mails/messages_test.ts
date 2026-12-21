@@ -135,3 +135,21 @@ Deno.test('entretien de contrat ; sans adresse de l’appli, pas d’e-mail d’
   );
   assertEquals(buildAutoMail(item, { ...context, appUrl: null }), null);
 });
+
+Deno.test('rendez-vous déplacé : la nouvelle date', () => {
+  const item = { key: 'k', to: 'client@exemple.fr', plate: 'AB-123-CD', date: '2026-10-14', time: '14:00' };
+  const mail = buildAutoMail({ ...item, kind: 'appointment_moved' }, context);
+  assertEquals(mail?.subject, 'Rendez-vous déplacé : mercredi 14 octobre à 14h00');
+  assertStringIncludes(mail!.text, 'désormais prévu le mercredi 14 octobre à 14h00');
+  assertEquals(mail?.link, undefined);
+});
+
+Deno.test('demande refusée : lien pour choisir un autre créneau, téléphone sans lien', () => {
+  const item = { key: 'k', to: 'client@exemple.fr', date: '2026-10-14', time: '14:00', token: 'abc' };
+  const mail = buildAutoMail({ ...item, kind: 'appointment_declined' }, context);
+  assertStringIncludes(mail!.text, 'du mercredi 14 octobre à 14h00 n’a pas pu être confirmée');
+  assertEquals(mail?.link, { label: 'Choisir un autre créneau', url: 'https://atelier.exemple.fr/rdv/abc' });
+  const offline = buildAutoMail({ ...item, kind: 'appointment_declined' }, { ...context, appUrl: null });
+  assertEquals(offline?.link, undefined);
+  assertStringIncludes(offline!.text, 'Contactez-nous');
+});

@@ -59,7 +59,7 @@ const COMPANY = {
 
 beforeEach(() => {
   vi.mocked(fetchActiveTechnicians).mockResolvedValue([]);
-  vi.mocked(saveAppointment).mockResolvedValue(appointment());
+  vi.mocked(saveAppointment).mockResolvedValue({} as never);
 });
 
 const renderList = () =>

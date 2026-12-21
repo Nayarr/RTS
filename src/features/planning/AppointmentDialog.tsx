@@ -25,7 +25,7 @@ import {
   updateClientContact,
   type ClientContact,
 } from '@/features/documents/client-contact';
-import { formatPlate, VEHICLE_TYPES } from '@/features/repair-orders/constants';
+import { formatPlate, normalizeKey, VEHICLE_TYPES } from '@/features/repair-orders/constants';
 import { useActiveTechnicians, useKnownVehicle } from '@/features/repair-orders/hooks';
 import { NewClientFields } from '@/features/repair-orders/NewClientFields';
 import { InspectionRequiredToggle } from '@/features/repair-orders/InspectionRequiredToggle';
@@ -88,7 +88,7 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
     handleSubmit,
     setValue,
     getFieldState,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<AppointmentValues>({
     resolver: zodResolver(appointmentSchema),
     defaultValues: appointmentToForm(appointment, preset),
@@ -98,14 +98,19 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
   const clientEntry = useClientEntry(clientName, { label: 'enregistrer le rendez-vous' });
   const knownVehicle = useKnownVehicle(plate).data ?? null;
 
-  // Véhicule connu : type et client repris, sauf s'ils ont déjà été saisis.
+  // Véhicule connu : type et client repris, sauf s'ils ont déjà été saisis ou enregistrés
+  // (le client d'un rendez-vous n'est pas toujours le propriétaire du véhicule).
+  const prefilled = Boolean(
+    (appointment ?? preset)?.client_name &&
+    normalizeKey(plate) === normalizeKey((appointment ?? preset)?.plate ?? ''),
+  );
   useEffect(() => {
-    if (!knownVehicle) return;
+    if (!knownVehicle || prefilled) return;
     if (!getFieldState('vehicle_type').isDirty) setValue('vehicle_type', knownVehicle.vehicle_type);
     if (!getFieldState('client_name').isDirty && knownVehicle.client_name) {
       setValue('client_name', knownVehicle.client_name);
     }
-  }, [knownVehicle, getFieldState, setValue]);
+  }, [knownVehicle, prefilled, getFieldState, setValue]);
 
   const save = usePlanningMutation(
     ({ values, client }: { values: AppointmentValues; client: NewClientValues | null }) =>
@@ -125,8 +130,9 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
     'OR créé depuis le rendez-vous',
   );
   const cancel = usePlanningMutation((id: string) => cancelAppointment(id), 'Rendez-vous annulé');
+  // Rappel noté quand le message part, pas à l'ouverture de la fenêtre
+  const reminded = usePlanningMutation((id: string) => markAppointmentReminded(id), null);
   const remind = usePlanningMutation(async (current: Appointment) => {
-    await markAppointmentReminded(current.id);
     const [settings, contact] = await Promise.all([
       fetchSettings(),
       current.client_id
@@ -161,6 +167,7 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
         mailCategory="workshop"
         contact={reminder.contact}
         onContactSave={saveContact}
+        onSend={() => reminded.mutate(appointment.id)}
         onClose={onClose}
       />
     );
@@ -224,7 +231,7 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
               className="uppercase"
               {...plateField}
               onChange={(event) => {
-                setValue('plate', formatPlate(event.target.value));
+                setValue('plate', formatPlate(event.target.value), { shouldDirty: true });
               }}
             />
             <div className="space-y-2">
@@ -335,13 +342,14 @@ export function AppointmentDialog({ appointment, preset, onClose }: AppointmentD
             />
             <Button
               variant="outline"
-              disabled={convert.isPending}
+              disabled={convert.isPending || isDirty}
               onClick={() =>
                 convert.mutate(appointment.id, { onSuccess: (orderId) => void navigate(`/or/${orderId}`) })
               }
             >
               <CarFront /> Le véhicule est arrivé : créer l’OR
             </Button>
+            {isDirty && <p className="hint">Enregistre d’abord les modifications du rendez-vous.</p>}
             <Button variant="ghost" disabled={remind.isPending} onClick={() => remind.mutate(appointment)}>
               <BellRing /> Envoyer un rappel au client
             </Button>
