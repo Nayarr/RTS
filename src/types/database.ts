@@ -7265,6 +7265,38 @@ export type Database = {
         };
         Relationships: [];
       };
+      usage_reservations: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          profile_id: string | null;
+          quantity: number;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          profile_id?: string | null;
+          quantity?: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          profile_id?: string | null;
+          quantity?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'usage_reservations_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       vehicle_deadline_renewals: {
         Row: {
           created_at: string;
@@ -10116,6 +10148,7 @@ export type Database = {
       is_migration_context: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_office: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_public_holiday: { Args: { p_day: string }; Returns: boolean };
+      is_push_service: { Args: { p_endpoint: string }; Returns: boolean };
       is_sav_repair_order: { Args: { p_repair_order_id: string }; Returns: boolean };
       is_short_replacement: { Args: { p_description: string }; Returns: boolean };
       is_signature_kiosk: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -10681,6 +10714,7 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_user_agent?: string };
         Returns: undefined;
       };
+      release_usage: { Args: { p_id: string }; Returns: undefined };
       remove_part_reference: { Args: { p_reference_id: string }; Returns: undefined };
       renew_overdue_rentals: { Args: { p_now?: string }; Returns: number };
       renewal_kinds_of: { Args: { p_texts: string[] }; Returns: string[] };
@@ -10764,6 +10798,8 @@ export type Database = {
         Args: { p_vehicle_type: Database['public']['Enums']['vehicle_type'] };
         Returns: string[];
       };
+      reserve_emails: { Args: { p_count: number; p_limit: number }; Returns: string };
+      reserve_usage: { Args: { p_kind: string; p_limit: number; p_profile_id: string }; Returns: string };
       reset_client_portal: { Args: { p_client_id: string }; Returns: string };
       resolve_part: {
         Args: {
