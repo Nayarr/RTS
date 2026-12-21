@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parisDay } from '@/lib/paris-day';
 import type { InvoiceLine, InvoiceOverview } from './api';
 import {
   accountingSheets,
@@ -6,7 +7,6 @@ import {
   entriesSheet,
   fecText,
   latin9Bytes,
-  parisDay,
   sheetFileName,
   type AccountingData,
   type AccountingSheet,

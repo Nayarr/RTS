@@ -1,6 +1,8 @@
 import { computeTotals, lineNet } from '@/features/documents/lines';
 import type { CompanySettings } from '@/features/settings/api';
+import { invoiceDueDate } from '@/lib/account-type';
 import { formatIban } from '@/lib/iban';
+import { parisDay } from '@/lib/paris-day';
 import {
   createPdf,
   drawLetterhead,
@@ -27,7 +29,7 @@ import {
   offeredValue,
   type DocumentLine,
 } from '@/lib/pdf-document';
-import type { ClientBilling, CreditNote, InvoiceLine, InvoiceOverview } from './api';
+import type { AccountType, ClientBilling, CreditNote, InvoiceLine, InvoiceOverview } from './api';
 
 const RED: [number, number, number] = [176, 58, 46];
 const isoDate = (value: string) => new Date(value.length === 10 ? `${value}T12:00:00` : value);
@@ -38,7 +40,7 @@ export interface InvoicePdfInput {
   company: CompanySettings;
   logo: string | null;
   /** Brouillon : facture pro forma sans numéro (coordonnées client actuelles). */
-  proforma?: { client: ClientBilling; paymentTermsDays: number; now?: Date };
+  proforma?: { client: ClientBilling; accountType: AccountType; paymentTermsDays: number; now?: Date };
 }
 
 /** Lignes imprimées. */
@@ -68,7 +70,9 @@ export async function buildInvoicePdf({ invoice, lines, company, logo, proforma 
   const now = proforma?.now ?? new Date();
   const issuedAt = proforma ? now : isoDate(invoice.issued_at ?? invoice.created_at);
   const dueDate = proforma
-    ? new Date(now.getTime() + proforma.paymentTermsDays * 86_400_000)
+    ? isoDate(
+        invoiceDueDate(proforma.accountType, parisDay(now.toISOString()) ?? '', proforma.paymentTermsDays),
+      )
     : isoDate(invoice.due_date ?? invoice.created_at);
   const vatNumber = invoice.vat_exempt ? invoice.client_vat_number : null;
   const client = proforma
@@ -123,7 +127,7 @@ export async function buildInvoicePdf({ invoice, lines, company, logo, proforma 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.4);
   doc.setTextColor(...MUTED);
-  doc.text(`Paiement à ${company.payment_terms_days} jours, avant le ${pdfDate(dueDate)}.`, MARGIN, y + 4, {
+  doc.text(`À régler au plus tard le ${pdfDate(dueDate)}.`, MARGIN, y + 4, {
     maxWidth: 98,
   });
   let below = y + 10;

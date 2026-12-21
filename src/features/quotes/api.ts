@@ -1,3 +1,4 @@
+import { fetchAllRows } from '@/lib/all-rows';
 import { supabase } from '@/lib/supabase';
 import type { Enums, Tables, TablesInsert, TablesUpdate } from '@/types/database';
 import type { RoadsideValue } from '@/features/repair-orders/roadside';
@@ -36,13 +37,15 @@ const NO_CLIENT = '00000000-0000-0000-0000-000000000000';
 // ---------------------------------------------------------------- Lecture
 
 export async function fetchQuotes(): Promise<QuoteOverview[]> {
-  const { data, error } = await supabase
-    .from('v_quotes_overview')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(1000);
-  if (error) throw error;
-  return data as QuoteOverview[];
+  const rows = await fetchAllRows((from, to) =>
+    supabase
+      .from('v_quotes_overview')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
+  return rows as QuoteOverview[];
 }
 
 export async function fetchRepairOrderQuotes(repairOrderId: string): Promise<QuoteOverview[]> {

@@ -1,3 +1,4 @@
+import { invoicesCsvRows } from './domain';
 import { describe, expect, it } from 'vitest';
 import type { CreditNote, InvoiceOverview } from './api';
 import {
@@ -140,5 +141,17 @@ describe('extrait de compte', () => {
     expect(statementPeriod(rows, all, TODAY)).toEqual({ from: '2026-08-01', to: '2026-09-30' });
     expect(clientNumber('GTA-41100091')).toBe('41100091');
     expect(clientNumber(null)).toBeNull();
+  });
+
+  it('facture émise juste après minuit : datée du jour de Paris', () => {
+    const night = {
+      ...invoices[0],
+      id: 'nuit',
+      issued_at: '2026-08-31T22:30:00Z',
+    } as (typeof invoices)[number];
+    expect(
+      statementRows([night], [], vehicles, { ...all, from: '2026-09-01', to: '2026-09-30' }, TODAY),
+    ).toMatchObject([{ date: '2026-09-01' }]);
+    expect(invoicesCsvRows([night]).rows[0]).toContain('01/09/2026');
   });
 });

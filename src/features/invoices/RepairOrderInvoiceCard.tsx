@@ -79,7 +79,7 @@ export function RepairOrderInvoiceCard({ order }: { order: RepairOrderOverview }
         open={confirmUnfinished}
         onOpenChange={setConfirmUnfinished}
         title="OR pas encore terminé"
-        description="Le technicien n’a pas terminé cet OR à l’atelier. Facturer quand même (acompte, travaux partiels) ?"
+        description="Le technicien n’a pas terminé cet OR à l’atelier. À l’émission de la facture, l’OR est clos : plus aucun travail ni seconde facture dessus. Facturer quand même ?"
         confirmLabel="Facturer quand même"
         pending={prepare.isPending}
         onConfirm={() => {

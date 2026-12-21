@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { expect, test } from '@playwright/test';
 import { loadEnv } from 'vite';
+import { parisDay } from '../src/lib/paris-day';
 import type { Database } from '../src/types/database';
 
 const env = loadEnv('production', process.cwd(), 'VITE_');
@@ -56,7 +57,8 @@ test('sommes dues : période, type de règlement, reste dû par client, PDF', as
     .select('issued_at, balance_due')
     .eq('id', draft.data)
     .single();
-  const day = (invoice?.issued_at ?? '').slice(0, 10);
+  // Jour de Paris, comme dans l'appli : autour de minuit, il diffère du jour UTC de la base
+  const day = parisDay(invoice?.issued_at ?? null) ?? '';
 
   await page.goto('/connexion');
   await page.getByLabel('E-mail').fill('direction@rts.local');
