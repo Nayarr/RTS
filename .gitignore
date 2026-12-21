@@ -42,3 +42,12 @@ forfaits-legacy.sql
 # Reprise des clients et véhicules de GTA PRO (données du client, scripts/reprise/import-gta.py)
 reprise-gta/
 agent-eval-resultats.json
+
+# Sauvegardes et exports SQL posés à la racine (données du client)
+/*.sql
+
+# Échanges avec le comptable (données du client)
+docs/comptable/
+
+# Rapports d'audit (gardés en local)
+docs/audit-*.md
