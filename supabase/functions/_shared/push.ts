@@ -25,8 +25,31 @@ export interface PushTarget {
   auth: string;
 }
 
-/** delivered : reçu par le service de push ; gone : appareil désabonné ; retry : réessayer plus tard. */
-export type PushOutcome = 'delivered' | 'gone' | 'retry';
+/**
+ * delivered : reçu par le service de push ; gone : appareil désabonné ; retry : réessayer plus tard ;
+ * refused : adresse qui n'est pas celle d'un service de push connu, rien n'est envoyé.
+ */
+export type PushOutcome = 'delivered' | 'gone' | 'retry' | 'refused';
+
+/** Temps laissé à un service de push : un seul qui ne répond pas ne retient pas les autres messages. */
+export const PUSH_TIMEOUT_MS = 10_000;
+
+/** Services de push des navigateurs (même liste que is_push_service dans la base). */
+const PUSH_HOSTS = ['fcm.googleapis.com', 'android.googleapis.com', 'jmt17.google.com'];
+const PUSH_DOMAINS = ['push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
+
+/** Adresse d'un service de push connu, en https et sur le port habituel. */
+export function isPushService(endpoint: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.port || url.username || url.password) return false;
+  return PUSH_HOSTS.includes(url.hostname) ||
+    PUSH_DOMAINS.some((domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`));
+}
 
 /** Lit la configuration dans les secrets de la fonction ; null si elle est incomplète. */
 export function pushConfigFromEnv(env: (name: string) => string | undefined): PushConfig | null {
@@ -76,11 +99,22 @@ export async function sendPush(
   server: ApplicationServer,
   target: PushTarget,
   message: PushMessage,
+  timeoutMs = PUSH_TIMEOUT_MS,
 ): Promise<PushOutcome> {
+  if (!isPushService(target.endpoint)) {
+    console.error('push : service inconnu, rien envoyé');
+    return 'refused';
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await server
-      .subscribe({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } })
-      .pushTextMessage(pushPayload(message), { ttl: 24 * 3600, urgency: Urgency.High });
+    await Promise.race([
+      server
+        .subscribe({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } })
+        .pushTextMessage(pushPayload(message), { ttl: 24 * 3600, urgency: Urgency.High }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('push : service sans réponse')), timeoutMs);
+      }),
+    ]);
     return 'delivered';
   } catch (error) {
     if (error instanceof PushMessageError) {
@@ -90,5 +124,7 @@ export async function sendPush(
     }
     console.error(error);
     return 'retry';
+  } finally {
+    clearTimeout(timer);
   }
 }

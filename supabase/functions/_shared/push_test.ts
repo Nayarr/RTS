@@ -1,6 +1,13 @@
 import { assertEquals, assertExists, assertMatch } from '@std/assert';
 import { encodeBase64Url } from '@std/encoding/base64url';
-import { createPushServer, importVapidKeys, pushConfigFromEnv, pushPayload, sendPush } from './push.ts';
+import {
+  createPushServer,
+  importVapidKeys,
+  isPushService,
+  pushConfigFromEnv,
+  pushPayload,
+  sendPush,
+} from './push.ts';
 
 /** Clés VAPID de test, au format de « web-push generate-vapid-keys ». */
 async function testVapidConfig() {
@@ -33,7 +40,7 @@ function fakePushService(status: number) {
     return Promise.resolve(new Response(null, { status }));
   };
   return {
-    url: 'https://push.example/push/abc',
+    url: 'https://fcm.googleapis.com/fcm/send/abc',
     received,
     close: () => {
       globalThis.fetch = realFetch;
@@ -96,5 +103,50 @@ Deno.test('appareil désabonné (410, 404) → gone ; panne du service (500) →
     } finally {
       service.close();
     }
+  }
+});
+
+Deno.test('services de push connus seulement : rien n’est envoyé ailleurs', async () => {
+  for (
+    const endpoint of [
+      'https://fcm.googleapis.com/fcm/send/abc',
+      'https://jmt17.google.com/fcm/send/abc',
+      'https://updates.push.services.mozilla.com/wpush/v2/abc',
+      'https://web.push.apple.com/abc',
+      'https://wns2-par02p.notify.windows.com/w/?token=abc',
+    ]
+  ) assertEquals(isPushService(endpoint), true, endpoint);
+  for (
+    const endpoint of [
+      'http://fcm.googleapis.com/x',
+      'https://fcm.googleapis.com:8443/x',
+      'https://fcm.googleapis.com.exemple.fr/x',
+      'https://moi@fcm.googleapis.com/x',
+      'https://faux-push.apple.com.exemple.fr/x',
+      'https://fauxpush.apple.com/x',
+      'https://127.0.0.1/x',
+      'pas une adresse',
+    ]
+  ) assertEquals(isPushService(endpoint), false, endpoint);
+
+  const service = fakePushService(201);
+  try {
+    const server = await createPushServer(await testVapidConfig());
+    assertEquals(await sendPush(server, await testTarget('https://exemple.fr/x'), message), 'refused');
+    assertEquals(service.received.length, 0);
+  } finally {
+    service.close();
+  }
+});
+
+Deno.test('service de push sans réponse : abandonné après le délai, message à réessayer', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = () => new Promise(() => {});
+  try {
+    const server = await createPushServer(await testVapidConfig());
+    const target = await testTarget('https://fcm.googleapis.com/fcm/send/abc');
+    assertEquals(await sendPush(server, target, message, 50), 'retry');
+  } finally {
+    globalThis.fetch = realFetch;
   }
 });

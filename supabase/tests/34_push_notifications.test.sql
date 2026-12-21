@@ -10,7 +10,7 @@ select plan(20);
 -- Appareils abonnés : Alice et la direction (Bruno et la réception n'ont rien activé).
 insert into public.push_subscriptions (id, profile_id, endpoint, p256dh, auth_key) values
   ('70000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a1', 'https://push.test/alice', 'p', 'a'),
-  ('70000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d1', 'https://push.test/direction', 'p', 'a');
+  ('70000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d1', 'https://fcm.googleapis.com/fcm/send/direction', 'p', 'a');
 
 -- ---------------------------------------------------------------- Technicien : OR nouveau / modifié
 insert into public.repair_orders (id, vehicle_id, requested_work, technician_id, status, planned_date, planned_start) values
@@ -92,15 +92,15 @@ select ok((select sent_at is null and attempts = 1 from public.push_outbox where
 
 -- ---------------------------------------------------------------- Abonnement depuis l'appli
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b1');
-select lives_ok($$select public.register_push_subscription('https://push.test/direction', 'p2', 'a2', 'Chrome')$$,
+select lives_ok($$select public.register_push_subscription('https://fcm.googleapis.com/fcm/send/direction', 'p2', 'a2', 'Chrome')$$,
                 'Bruno abonne un appareil');
 reset role;
 select set_config('request.jwt.claims', '', true);  -- plus d'utilisateur connecté
-select is((select profile_id from public.push_subscriptions where endpoint = 'https://push.test/direction'),
+select is((select profile_id from public.push_subscriptions where endpoint = 'https://fcm.googleapis.com/fcm/send/direction'),
           '00000000-0000-0000-0000-0000000000b1'::uuid, 'Appareil déjà utilisé par un autre compte : abonnement remplacé');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b1');
-select throws_ok($$select public.register_push_subscription('http://push.test/x', 'p', 'a')$$, '22023', null,
+select throws_ok($$select public.register_push_subscription('http://fcm.googleapis.com/x', 'p', 'a')$$, '22023', null,
                  'Adresse d''abonnement non sécurisée refusée');
 select lives_ok('select public.send_test_push()', 'Notification d''essai sur ses appareils');
 reset role;

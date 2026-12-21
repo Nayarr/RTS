@@ -11,6 +11,7 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import Anthropic from '@anthropic-ai/sdk';
 import { withSupabase } from '@supabase/server';
 import { z } from 'zod';
+import { releaseUsage, reserveUsage } from '../_shared/usage.ts';
 import { brandText, sheetsFor } from './brands.ts';
 import { diagnosticMessage, type KnowledgePassage, searchQuery, SYSTEM_WITH_SHEET } from './prompt.ts';
 
@@ -43,15 +44,6 @@ export default {
     const { repair_order_id: repairOrderId, question } = parsed.data;
 
     const admin = ctx.supabaseAdmin;
-    const { count } = await admin
-      .from('diagnostic_requests')
-      .select('id', { count: 'exact', head: true })
-      .eq('profile_id', userId)
-      .gte('created_at', new Date(Date.now() - 24 * 3_600_000).toISOString());
-    if ((count ?? 0) >= DAILY_LIMIT) {
-      return fail(429, `Limite de ${DAILY_LIMIT} demandes par jour atteinte : reprends demain`);
-    }
-
     // Historique lu avec les droits du technicien (OR qui lui est assigné, ou bureau)
     const { data: history, error } = await ctx.supabase.rpc('vehicle_history_for_diagnosis', {
       p_repair_order_id: repairOrderId,
@@ -69,6 +61,10 @@ export default {
       ?.vehicule;
     const brand = brandText(sheetsFor(vehicle, question));
 
+    const reservation = await reserveUsage(admin, 'diagnostic', userId, DAILY_LIMIT);
+    if (!reservation) {
+      return fail(429, `Limite de ${DAILY_LIMIT} demandes par jour atteinte : reprends demain`);
+    }
     let response: Anthropic.Message;
     try {
       response = await claude.messages.create({
@@ -79,6 +75,7 @@ export default {
         messages: [{ role: 'user', content: diagnosticMessage(question, history, passages, brand) }],
       });
     } catch (err) {
+      await releaseUsage(admin, reservation);
       if (err instanceof Anthropic.RateLimitError) {
         return fail(503, 'Assistant occupé : réessaie dans un instant');
       }
