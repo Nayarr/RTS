@@ -15,16 +15,20 @@ insert into public.quote_lines (quote_id, position, line_type, description, quan
   ('70000000-0000-0000-0000-000000000217', 0, 'part', 'Flexible', 1, 40);
 select public.paris_date(now()) as jour, quote_validity_days as duree from public.company_settings \gset
 
--- ---------------------------------------------------------------- Validité
+-- ---------------------------------------------------------------- Validité (date reculée hors de l'appli : un compte ne l'écrit pas)
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 select public.share_quote('70000000-0000-0000-0000-000000000216') as jeton \gset
 select is((select valid_until from public.quotes where id = '70000000-0000-0000-0000-000000000216'),
           :'jour'::date + :duree, 'Premier envoi : durée des Réglages, jour de Paris');
+reset role;
 update public.quotes set valid_until = :'jour'::date + 1 where id = '70000000-0000-0000-0000-000000000216';
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 select public.share_quote('70000000-0000-0000-0000-000000000216');
 select is((select valid_until from public.quotes where id = '70000000-0000-0000-0000-000000000216'),
           :'jour'::date + 1, 'Encore valable : la date ne bouge pas');
+reset role;
 update public.quotes set valid_until = :'jour'::date - 1 where id = '70000000-0000-0000-0000-000000000216';
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 select is(public.share_quote('70000000-0000-0000-0000-000000000216'), :'jeton', 'Expiré, envoyé de nouveau : même lien');
 select is((select valid_until from public.quotes where id = '70000000-0000-0000-0000-000000000216'),
           :'jour'::date + :duree, 'Nouvelle durée de validité');
@@ -39,7 +43,9 @@ select is((select count(*) from public.notifications where type = 'quote_respons
            and link = '/devis/70000000-0000-0000-0000-000000000216'), 2::bigint, 'Rouvert puis accepté : prévenue de nouveau');
 select is((select count(*) from public.notifications where type = 'quote_response' and title like '%accepté%'
            and link = '/devis/70000000-0000-0000-0000-000000000216'), 1::bigint, 'La seconde annonce l''accord');
+reset role;
 update public.quotes set valid_until = :'jour'::date - 1 where id = '70000000-0000-0000-0000-000000000216';
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 select public.share_quote('70000000-0000-0000-0000-000000000216');
 select is((select valid_until from public.quotes where id = '70000000-0000-0000-0000-000000000216'),
           :'jour'::date - 1, 'Devis accepté renvoyé : sa date reste celle de l''accord');
