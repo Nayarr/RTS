@@ -154,6 +154,7 @@ export const NAV_PATHS = [
   '/agent-direction',
   '/agent-direction/mails',
   '/agenda',
+  '/conges',
   '/reglages',
   '/aide',
 ];

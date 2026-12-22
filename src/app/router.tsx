@@ -272,7 +272,12 @@ export const routes: RouteObject[] = [
                       'TechRepairOrderPage',
                     ),
                   },
-                  // Onglet « Congés » de la barre du bas
+                ],
+              },
+              // Ses congés : onglet du bas (technicien, alternant compris), menu « Mes congés » (réception, comptable)
+              {
+                element: <RequireRole roles={['technician', 'reception', 'accountant']} />,
+                children: [
                   {
                     path: '/conges',
                     lazy: page(() => import('@/features/leave/TechLeavePage'), 'TechLeavePage'),
