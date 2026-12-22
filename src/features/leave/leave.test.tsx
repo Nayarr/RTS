@@ -9,6 +9,7 @@ import {
   deleteLeaveRequest,
   fetchLeavePeople,
   fetchLeaveRequests,
+  fetchMyLeaveRequests,
   saveLeaveRequest,
   type LeaveRequest,
 } from './api';
@@ -24,6 +25,7 @@ vi.mock('./api', async (importOriginal) => ({
   fetchUnexcusedAbsences: vi.fn().mockResolvedValue([]),
   fetchLeavePeople: vi.fn(),
   fetchLeaveRequests: vi.fn(),
+  fetchMyLeaveRequests: vi.fn(),
   saveLeaveRequest: vi.fn(),
   decideLeaveRequest: vi.fn(),
   deleteLeaveRequest: vi.fn(),
@@ -176,7 +178,7 @@ describe('congés : direction', () => {
 describe('congés : technicien', () => {
   it('demande de congé, suivi et annulation d’une demande en attente', async () => {
     const today = todayIso();
-    vi.mocked(fetchLeaveRequests).mockResolvedValue([
+    vi.mocked(fetchMyLeaveRequests).mockResolvedValue([
       leave({ starts_on: addDays(today, 10), ends_on: addDays(today, 12) }),
       leave({ id: 'l2', status: 'approved', starts_on: addDays(today, 30), ends_on: addDays(today, 30) }),
       leave({ id: 'l3', status: 'approved', starts_on: '2026-01-05', ends_on: '2026-01-06' }), // passé
@@ -211,7 +213,7 @@ describe('congés : technicien', () => {
 
   it('absence d’un après-midi ou de quelques heures', async () => {
     const today = todayIso();
-    vi.mocked(fetchLeaveRequests).mockResolvedValue([
+    vi.mocked(fetchMyLeaveRequests).mockResolvedValue([
       leave({
         status: 'approved',
         starts_on: addDays(today, 2),

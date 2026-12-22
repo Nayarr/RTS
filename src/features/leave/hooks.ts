@@ -1,13 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { todayIso } from '@/features/repair-orders/schemas';
-import { fetchLeavePeople, fetchLeaveRequests, fetchUnexcusedAbsences } from './api';
+import { fetchLeavePeople, fetchLeaveRequests, fetchMyLeaveRequests, fetchUnexcusedAbsences } from './api';
 import { fetchLeaveBalances, fetchLeaveLedger } from './balance';
 
 export const leaveKey = ['leave-requests'] as const;
 
 export function useLeaveRequests() {
   return useQuery({ queryKey: leaveKey, queryFn: fetchLeaveRequests, refetchOnWindowFocus: true });
+}
+
+/** Congés de la personne connectée (rechargés avec les congés après chaque demande). */
+export function useMyLeaveRequests() {
+  return useQuery({
+    queryKey: [...leaveKey, 'mine'],
+    queryFn: fetchMyLeaveRequests,
+    refetchOnWindowFocus: true,
+  });
 }
 
 /** Absences non justifiées (jours travaillés sans badgeage ni absence), rechargées avec les congés. */

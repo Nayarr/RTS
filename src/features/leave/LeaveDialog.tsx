@@ -63,7 +63,7 @@ const leaveSchema = z
 type LeaveValues = z.infer<typeof leaveSchema>;
 
 interface LeaveDialogProps {
-  /** Direction : choix du technicien, absence validée d'office. Sinon : demande du technicien connecté. */
+  /** Direction : choix du technicien, absence validée d'office. Sinon : demande de la personne connectée. */
   technicians?: { id: string; display_name: string }[];
   onClose: () => void;
 }
@@ -85,7 +85,7 @@ function useWorkdayHours() {
 }
 
 /**
- * « Ajouter une absence » (direction) ou « Demande de congé » (technicien) : jours entiers, matin,
+ * « Ajouter une absence » (direction) ou « Demande de congé » (technicien, réception, comptable) : jours entiers, matin,
  * après-midi ou quelques heures d'une journée.
  */
 export function LeaveDialog({ technicians, onClose }: LeaveDialogProps) {

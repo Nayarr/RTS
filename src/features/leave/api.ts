@@ -5,12 +5,29 @@ import { type LeaveType, type UnexcusedAbsence, unexcusedAbsences } from './doma
 
 export type LeaveRequest = Tables<'leave_requests'> & { technician_name: string };
 
-/** Congés et absences non supprimés (le technicien ne reçoit que les siens). */
+/** Congés et absences non supprimés de toute l'équipe (écran de la direction et du comptable). */
 export async function fetchLeaveRequests(): Promise<LeaveRequest[]> {
   const { data, error } = await supabase
     .from('leave_requests')
     .select('*, technician:technicians(display_name)')
     .eq('is_deleted', false)
+    .order('starts_on', { ascending: false })
+    .limit(300);
+  if (error) throw error;
+  return data.map(({ technician, ...leave }) => ({ ...leave, technician_name: technician.display_name }));
+}
+
+/** Congés et absences de la personne connectée : le bureau et le comptable lisent aussi ceux des autres. */
+export async function fetchMyLeaveRequests(): Promise<LeaveRequest[]> {
+  // Vide pour un compte sans fiche active
+  const { data: technicianId, error: technicianError } = await supabase.rpc('current_technician_id');
+  if (technicianError) throw technicianError;
+  if (!technicianId) return [];
+  const { data, error } = await supabase
+    .from('leave_requests')
+    .select('*, technician:technicians(display_name)')
+    .eq('is_deleted', false)
+    .eq('technician_id', technicianId)
     .order('starts_on', { ascending: false })
     .limit(300);
   if (error) throw error;
@@ -88,7 +105,7 @@ export async function fetchUnexcusedAbsences(
 }
 
 export interface LeaveInput {
-  /** Absent pour la demande du technicien lui-même. */
+  /** Absent quand la personne connectée demande pour elle-même. */
   technician_id: string | null;
   leave_type: LeaveType;
   starts_on: string;
@@ -99,7 +116,7 @@ export interface LeaveInput {
   comment: string;
 }
 
-/** Demande (technicien, en attente) ou absence saisie par la direction (validée d'office). */
+/** Demande (en attente) ou absence saisie par la direction (validée d'office). */
 export async function saveLeaveRequest(input: LeaveInput) {
   const { error } = await supabase.rpc('save_leave_request', {
     p_technician_id: input.technician_id ?? undefined,

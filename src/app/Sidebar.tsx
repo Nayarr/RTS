@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import {
   AudioLines,
   CalendarDays,
+  CalendarOff,
   ChevronDown,
   CircleHelp,
   House,
@@ -201,6 +202,18 @@ export function Sidebar({ className, onNavigate }: { className?: string; onNavig
           >
             <CalendarDays className="size-[18px]" />
             <span>Mon agenda</span>
+          </Link>
+        )}
+        {(role === 'reception' || role === 'accountant') && (
+          // Demander un congé et suivre ses demandes ; la direction, elle, saisit les siens directement
+          <Link
+            to="/conges"
+            className={cn('ni', current === '/conges' && 'on')}
+            aria-current={current === '/conges' ? 'page' : undefined}
+            onClick={onNavigate}
+          >
+            <CalendarOff className="size-[18px]" />
+            <span>Mes congés</span>
           </Link>
         )}
         <div className="nav-scroll">
