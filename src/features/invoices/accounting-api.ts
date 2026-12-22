@@ -1,6 +1,7 @@
 import { fetchAllRows } from '@/lib/all-rows';
 import { supabase } from '@/lib/supabase';
 import { fetchGoLiveAt, isBeforeGoLive, type InvoiceOverview } from './api';
+import { clientAccounts, type FecData } from './fec';
 import type { AccountingCreditNote, AccountingData, AccountingPayment } from './accounting-export';
 import { fetchInvoicesLines } from './statement-api';
 
@@ -67,6 +68,7 @@ async function fetchCreditNotes(
   });
   return rows.map(({ invoice, ...note }) => ({
     id: note.id,
+    invoice_id: note.invoice_id,
     number: note.number,
     issued_at: note.issued_at,
     reason: note.reason,
@@ -113,4 +115,30 @@ export async function fetchAccountingData({
     fetchMarginRates(counted),
   ]);
   return { from, to, invoices: counted, lines, payments, creditNotes, marginRates };
+}
+
+/** Comptes 411 des clients : ligne « Compte comptable » de leurs notes, sinon n° repris de GTA PRO. */
+async function fetchClientAccounts(clientIds: string[]) {
+  const accounts = new Map<string, string[]>();
+  for (let start = 0; start < clientIds.length; start += 100) {
+    const { data, error } = await supabase
+      .from('clients')
+      .select('id, notes, legacy_key')
+      .in('id', clientIds.slice(start, start + 100));
+    if (error) throw error;
+    for (const client of data) accounts.set(client.id, clientAccounts(client));
+  }
+  return accounts;
+}
+
+/** Données du TXT comptable : avec les comptes des clients et les lignes des factures créditées. */
+export async function fetchFecData(filters: Parameters<typeof fetchAccountingData>[0]): Promise<FecData> {
+  const data = await fetchAccountingData(filters);
+  const credited = data.creditNotes.map((note) => note.invoice_id).filter((id) => !data.lines.has(id));
+  const clientIds = [...data.invoices, ...data.creditNotes, ...data.payments].map((item) => item.client_id);
+  const [creditedLines, accounts] = await Promise.all([
+    fetchInvoicesLines([...new Set(credited)]),
+    fetchClientAccounts([...new Set(clientIds)]),
+  ]);
+  return { ...data, lines: new Map([...data.lines, ...creditedLines]), accounts };
 }

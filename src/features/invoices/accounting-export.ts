@@ -40,6 +40,7 @@ export interface AccountingPayment {
 }
 export interface AccountingCreditNote {
   id: string;
+  invoice_id: string;
   number: string;
   issued_at: string;
   reason: string | null;
@@ -63,15 +64,15 @@ export interface AccountingData {
   marginRates: Map<string, number>;
 }
 
-const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
-const sum = <T>(items: T[], pick: (item: T) => number | null | undefined) =>
+export const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+export const sum = <T>(items: T[], pick: (item: T) => number | null | undefined) =>
   round(items.reduce((total, item) => total + (pick(item) ?? 0), 0));
 
 const frDay = (day: string) => day.split('-').reverse().join('/');
 
 // ---------------------------------------------------------------- Comptes
 
-interface Account {
+export interface Account {
   number: string;
   label: string;
 }
@@ -120,7 +121,7 @@ const NATURE_LABELS: Partial<Record<InvoiceLine['line_type'], string>> = {
 
 const billedLines = (data: AccountingData, invoice: InvoiceOverview) =>
   (data.lines.get(invoice.id) ?? []).filter((line) => line.line_type !== 'text');
-const netOf = (line: InvoiceLine) => line.net_ht ?? lineNet(line);
+export const netOf = (line: InvoiceLine) => line.net_ht ?? lineNet(line);
 const isMargin = (invoice: InvoiceOverview) => invoice.vat_scheme === 'margin';
 const schemeLabel = (invoice: InvoiceOverview) =>
   isMargin(invoice) ? 'TVA sur la marge' : invoice.vat_exempt ? 'Exonération' : 'Normal';
@@ -138,10 +139,15 @@ function lineCost(invoice: InvoiceOverview, line: InvoiceLine) {
 }
 
 /** Produits de la facture par compte. Sans lignes détaillées (reprise) ou écart d'arrondi : sur le compte principal. */
-function salesByAccount(data: AccountingData, invoice: InvoiceOverview) {
+export function salesByAccount(
+  data: AccountingData,
+  invoice: InvoiceOverview,
+  pickAccount: (line: InvoiceLine) => Account = accountOf,
+  fallback = SERVICES,
+) {
   const byAccount = new Map<string, { account: Account; amount: number }>();
   for (const line of billedLines(data, invoice)) {
-    const account = accountOf(line);
+    const account = pickAccount(line);
     const entry = byAccount.get(account.number) ?? { account, amount: 0 };
     entry.amount = round(entry.amount + accountingNet(invoice, line));
     byAccount.set(account.number, entry);
@@ -151,7 +157,7 @@ function salesByAccount(data: AccountingData, invoice: InvoiceOverview) {
   if (gap !== 0) {
     const main = [...entries].sort((a, b) => b.amount - a.amount)[0];
     if (main) main.amount = round(main.amount + gap);
-    else entries.push({ account: SERVICES, amount: gap });
+    else entries.push({ account: fallback, amount: gap });
   }
   return entries;
 }
@@ -490,7 +496,7 @@ function paymentsSheet(data: AccountingData): AccountingSheet {
   };
 }
 
-const creditTotals = (note: AccountingCreditNote) => {
+export const creditTotals = (note: AccountingCreditNote) => {
   const vat = note.total_vat ?? round((note.amount_ht * note.vat_rate) / 100);
   return { vat, ttc: note.total_ttc ?? round(note.amount_ht + vat) };
 };
@@ -531,7 +537,29 @@ function creditNotesSheet(data: AccountingData): AccountingSheet {
   };
 }
 
-const compactDay = (day: string | null) => (day ?? '').replace(/-/g, '');
+export const compactDay = (day: string | null) => (day ?? '').replace(/-/g, '');
+
+/** Les 18 zones du fichier des écritures comptables (FEC). */
+export const ENTRY_COLUMNS: SheetColumn[] = [
+  text('JournalCode', 11),
+  text('JournalLib', 14),
+  text('EcritureNum', 12),
+  text('EcritureDate', 12),
+  text('CompteNum', 10),
+  text('CompteLib', 30),
+  text('CompAuxNum', 12),
+  text('CompAuxLib', 28),
+  text('PieceRef', 12),
+  text('PieceDate', 10),
+  text('EcritureLib', 40),
+  money('Debit'),
+  money('Credit'),
+  text('EcritureLet', 10),
+  text('DateLet', 10),
+  text('ValidDate', 10),
+  money('Montantdevise'),
+  text('Idevise', 8),
+];
 
 /** Écritures en partie double, colonnes du fichier des écritures comptables (FEC). */
 export function entriesSheet(data: AccountingData): AccountingSheet {
@@ -636,26 +664,7 @@ export function entriesSheet(data: AccountingData): AccountingSheet {
   }
   return {
     name: 'Écritures',
-    columns: [
-      text('JournalCode', 11),
-      text('JournalLib', 14),
-      text('EcritureNum', 12),
-      text('EcritureDate', 12),
-      text('CompteNum', 10),
-      text('CompteLib', 30),
-      text('CompAuxNum', 12),
-      text('CompAuxLib', 28),
-      text('PieceRef', 12),
-      text('PieceDate', 10),
-      text('EcritureLib', 40),
-      money('Debit'),
-      money('Credit'),
-      text('EcritureLet', 10),
-      text('DateLet', 10),
-      text('ValidDate', 10),
-      money('Montantdevise'),
-      text('Idevise', 8),
-    ],
+    columns: ENTRY_COLUMNS,
     rows,
   };
 }
@@ -703,33 +712,6 @@ export const fecText = (sheet: AccountingSheet) =>
   `${[sheet.columns.map((column) => column.header), ...sheet.rows]
     .map((row) => row.map(fecCell).join('\t'))
     .join('\r\n')}\r\n`;
-
-const LATIN9: Record<string, number> = {
-  '€': 0xa4,
-  Š: 0xa6,
-  š: 0xa8,
-  Ž: 0xb4,
-  ž: 0xb8,
-  Œ: 0xbc,
-  œ: 0xbd,
-  Ÿ: 0xbe,
-};
-const PLAIN: Record<string, string> = { '‘': "'", '’': "'", '“': '"', '”': '"', '…': '...', '–': '-' };
-const NOT_LATIN9 = new Set([0xa4, 0xa6, 0xa8, 0xb4, 0xb8, 0xbc, 0xbd, 0xbe]);
-
-/** Texte en ISO 8859-15, codage admis pour le FEC ; un caractère hors de ce jeu devient « ? ». */
-export function latin9Bytes(text: string): Uint8Array<ArrayBuffer> {
-  const plain = text.replace(/[‘’“”…–]/g, (char) => PLAIN[char]!);
-  const bytes: number[] = [];
-  for (const char of plain) {
-    const code = char.codePointAt(0)!;
-    const latin9 = LATIN9[char];
-    if (latin9 !== undefined) bytes.push(latin9);
-    else if (code <= 0xff && !NOT_LATIN9.has(code)) bytes.push(code);
-    else bytes.push(0x3f);
-  }
-  return new Uint8Array(bytes);
-}
 
 /** Nom de fichier d'un onglet : sans accents. */
 export const sheetFileName = (sheet: AccountingSheet) =>

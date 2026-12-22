@@ -39,7 +39,7 @@ const FORMATS: { value: Format; label: string; hint: string }[] = [
   {
     value: 'accounting-txt',
     label: 'TXT comptable',
-    hint: 'écritures au format FEC (tabulations), pour le logiciel du cabinet',
+    hint: 'écritures FEC pour le cabinet : ventes, règlements CB et espèces',
   },
   { value: 'csv', label: 'CSV simple', hint: 'une ligne par facture' },
   { value: 'pdf', label: 'PDF', hint: 'toutes les factures à la suite, en un seul fichier' },
@@ -100,19 +100,22 @@ export function InvoiceExportDialog({
       const period = [from && `du_${from}`, to && `au_${to}`].filter(Boolean).join('_') || todayIso();
       if (isAccounting(format)) {
         setProgress('Préparation de l’export comptable…');
-        const [{ fetchAccountingData }, accounting] = await Promise.all([
-          import('./accounting-api'),
-          import('./accounting-export'),
-        ]);
-        const data = await fetchAccountingData({ from, to, clientId, invoices: selected });
+        const { fetchAccountingData, fetchFecData } = await import('./accounting-api');
+        const accounting = await import('./accounting-export');
+        const filters = { from, to, clientId, invoices: selected };
         if (format === 'accounting-txt') {
-          const text = accounting.fecText(accounting.entriesSheet(data));
+          const { accountWarnings, fecSheet } = await import('./fec');
+          const data = await fetchFecData(filters);
           downloadFile(
-            new Blob([accounting.latin9Bytes(text)], { type: 'text/plain;charset=iso-8859-15' }),
+            new Blob([accounting.fecText(fecSheet(data))], { type: 'text/plain;charset=utf-8' }),
             `ecritures-fec-${period}.txt`,
           );
+          for (const warning of accountWarnings(data)) {
+            toast.warning(warning.title, { description: warning.names, duration: 30_000 });
+          }
           return;
         }
+        const data = await fetchAccountingData(filters);
         const sheets = accounting.accountingSheets(data);
         if (format === 'xlsx') {
           downloadFile(await accounting.buildAccountingWorkbook(sheets), `comptabilite-${period}.xlsx`);
