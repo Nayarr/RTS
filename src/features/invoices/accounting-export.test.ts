@@ -6,7 +6,6 @@ import {
   csvCells,
   entriesSheet,
   fecText,
-  latin9Bytes,
   sheetFileName,
   type AccountingData,
   type AccountingSheet,
@@ -98,6 +97,7 @@ const base: AccountingData = {
   creditNotes: [
     {
       id: 'c1',
+      invoice_id: 'i1',
       number: 'AV1',
       issued_at: '2026-10-25T10:00:00Z',
       reason: 'Geste',
@@ -395,11 +395,5 @@ describe('export comptable : fichiers', () => {
       rows: [['Ligne\tun\nligne deux', 1234.5]],
     };
     expect(fecText(sheet)).toBe('A\tB\r\nLigne un ligne deux\t1234,50\r\n');
-  });
-
-  it('TXT : codage ISO 8859-15', () => {
-    expect([...latin9Bytes('é€œ')]).toEqual([0xe9, 0xa4, 0xbd]);
-    expect(new TextDecoder('latin1').decode(latin9Bytes('cessions d’éléments'))).toBe("cessions d'éléments");
-    expect([...latin9Bytes('¤✓')]).toEqual([0x3f, 0x3f]);
   });
 });

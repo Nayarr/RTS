@@ -37,7 +37,10 @@ async function accountingCase(id: string) {
   const clientId = order.client_id ?? '';
   await api
     .from('clients')
-    .update({ billing_address: '12 rue des Transporteurs, 95190 Goussainville' })
+    .update({
+      billing_address: '12 rue des Transporteurs, 95190 Goussainville',
+      notes: 'Compte comptable GTA : 41101234',
+    })
     .eq('id', clientId);
   await api.from('ro_lines').insert({
     repair_order_id: order.id,
@@ -135,7 +138,7 @@ test('export comptable : classeur Excel de 7 onglets, puis les mêmes tableaux e
   expect(entries).toContain('445710');
   expect(strFromU8(files['paiements.csv']!)).toContain('Espèces');
 
-  // TXT : écritures au format FEC, en ISO 8859-15
+  // TXT : écritures au format FEC, comptes et journaux du cabinet
   await page.getByRole('button', { name: 'Exporter' }).click();
   await dialog.getByLabel('Client').selectOption({ label: clientName });
   await dialog.getByRole('radio', { name: /^TXT comptable/ }).check();
@@ -143,11 +146,14 @@ test('export comptable : classeur Excel de 7 onglets, puis les mêmes tableaux e
   await dialog.getByRole('button', { name: 'Exporter' }).click();
   const txtFile = await txt;
   expect(txtFile.suggestedFilename()).toMatch(/^ecritures-fec-.*\.txt$/);
-  const fec = new TextDecoder('latin1').decode(readFileSync(await txtFile.path()));
+  const fec = readFileSync(await txtFile.path(), 'utf8');
   const fecLines = fec.split('\r\n');
   expect(fecLines[0]).toMatch(/^JournalCode\tJournalLib\tEcritureNum\tEcritureDate/);
   expect(fecLines[1]!.split('\t')).toHaveLength(18);
-  expect(fec).toContain('\t775000\t');
-  expect(fec).toContain('\t445710\t');
+  expect(fec).toContain(`\t411000\tClients\t41101234\t${clientName}\t`);
+  expect(fec).toContain('CA2\tCaisse\tCA2-000001\t');
+  expect(fec).toContain('\t53100000\t');
+  expect(fec).toContain('\t707000\t');
+  expect(fec).toContain('\t445711\t');
   expect(fec).toContain(invoiceNumber);
 });
