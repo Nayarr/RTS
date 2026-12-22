@@ -89,6 +89,12 @@ export const OFFICE_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    title: 'Mes congés (réception)',
+    items: [
+      'Menu « Mes congés », puis « Demander un congé » : jours entiers, matin, après-midi ou quelques heures. La direction valide ou refuse, et tu peux annuler tant qu’elle n’a pas répondu.',
+    ],
+  },
+  {
     title: 'Devis',
     items: [
       'Sur l’OR, « Préparer le devis » reprend les travaux à prévoir, calcule la main d’œuvre au taux horaire et applique les forfaits. Ajoute pièces, main d’œuvre, texte et remises.',
@@ -165,6 +171,7 @@ export const ACCOUNTANT_TOPICS: HelpTopic[] = [
       '« Facturation » : tu crées, modifies, émets et envoies les devis et les factures, et tu exportes pour la comptabilité. Paiements, avoirs et relances se consultent ; le bureau les saisit. Les OR et les fiches clients restent au bureau.',
       '« Pilotage » : statistiques, trésorerie et rentabilité, en lecture. Le rapport mensuel se télécharge depuis ces écrans.',
       '« Équipe » : pointages, congés et relevé d’heures, en lecture. Le relevé s’exporte pour la paie ; les corrections et la validation des congés restent à la direction.',
+      'Pour toi : menu « Mes congés », puis « Demander un congé » : jours entiers, matin, après-midi ou quelques heures. La direction valide ou refuse, et tu peux annuler tant qu’elle n’a pas répondu.',
       'Tu badges à la borne avec ton code PIN, comme l’atelier. La direction le définit dans « Équipe ».',
     ],
   },

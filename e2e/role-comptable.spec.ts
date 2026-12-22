@@ -137,6 +137,7 @@ test('ses écrans se chargent sans refus de la base', async ({ page }) => {
     ['/factures/avoirs', 'Avoirs'],
     ['/pointages', 'Pointages'],
     ['/pointages/conges', 'Congés et absences'],
+    ['/conges', 'Mes congés'],
     ['/pointages/releve', 'Relevé d’heures'],
     ['/pilotage/statistiques', 'Pilotage'],
     ['/pilotage/tresorerie', 'Pilotage'],

@@ -6,12 +6,12 @@ import { todayIso } from '@/features/repair-orders/schemas';
 import { cn } from '@/lib/utils';
 import { deleteLeaveRequest, type LeaveRequest } from './api';
 import { LEAVE_LABELS, LEAVE_STATUS_META, leavePeriod } from './domain';
-import { useLeaveMutation, useLeaveRequests } from './hooks';
+import { useLeaveMutation, useMyLeaveRequests } from './hooks';
 import { LeaveDialog } from './LeaveDialog';
 
-/** Espace technicien : demander un congé, suivre ses demandes et ses absences à venir. */
+/** Technicien, réception et comptable : demander un congé, suivre ses demandes et ses absences à venir. */
 export function MyLeaveSection() {
-  const leaves = useLeaveRequests();
+  const leaves = useMyLeaveRequests();
   const [requesting, setRequesting] = useState(false);
   const [toCancel, setToCancel] = useState<LeaveRequest | null>(null);
   const cancel = useLeaveMutation((id: string) => deleteLeaveRequest(id), 'Demande annulée');
@@ -35,7 +35,9 @@ export function MyLeaveSection() {
           <CalendarOff /> Demander
         </Button>
       </div>
-      {upcoming.length === 0 ? (
+      {leaves.isError ? (
+        <p className="px-3.5 py-3 text-destructive">Impossible de charger tes congés.</p>
+      ) : upcoming.length === 0 ? (
         <p className="hint px-3.5 py-3">Aucun congé à venir.</p>
       ) : (
         <ul>
