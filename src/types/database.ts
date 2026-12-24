@@ -9654,6 +9654,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      add_missing_quote_lines: {
+        Args: { p_invoice_id: string; p_quote_line_ids: string[] };
+        Returns: number;
+      };
       add_mission_lines: { Args: { p_repair_order_id: string }; Returns: undefined };
       add_part_reference: { Args: { p_brand?: string; p_part_id: string; p_ref: string }; Returns: string };
       add_tires: {
@@ -10252,6 +10256,23 @@ export type Database = {
       invoice_is_sav: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_kept_share: { Args: { p_invoice_id: string; p_total_ttc: number }; Returns: number };
       invoice_margin_vat: { Args: { p_purchase: number; p_rate: number; p_ttc: number }; Returns: number };
+      invoice_missing_quote_lines: {
+        Args: { p_invoice_id: string };
+        Returns: {
+          description: string;
+          discount_percent: number;
+          line_type: Database['public']['Enums']['line_type'];
+          net_ht: number;
+          quantity: number;
+          quote_id: string;
+          quote_line_id: string;
+          quote_number: string;
+          reason: string;
+          repair_order_id: string;
+          repair_order_number: string;
+          unit_price: number;
+        }[];
+      };
       invoice_service_date: { Args: { p_invoice_id: string }; Returns: string };
       invoiced_ro_lines: {
         Args: { p_from: string; p_to: string };

@@ -3,7 +3,7 @@ import { accountChoice, type AccountChoice } from '@/lib/account-type';
 import { fetchAllRows } from '@/lib/all-rows';
 import { supabase } from '@/lib/supabase';
 import type { ReceiptPart } from './receipts';
-import type { Enums, Tables, TablesInsert, TablesUpdate } from '@/types/database';
+import type { Database, Enums, Tables, TablesInsert, TablesUpdate } from '@/types/database';
 
 export type PaymentMethod = Enums<'payment_method'>;
 export type VehicleType = Enums<'vehicle_type'>;
@@ -329,6 +329,32 @@ export async function deleteInvoiceLine(id: string) {
   const { data, error } = await supabase.from('invoice_lines').delete().eq('id', id).select('id');
   if (error) throw error;
   if (!data.length) throw new Error('Suppression impossible');
+}
+
+/** Ligne du devis accepté absente du brouillon. */
+export type MissingQuoteLine = Omit<
+  Database['public']['Functions']['invoice_missing_quote_lines']['Returns'][number],
+  'quote_number' | 'reason'
+> & {
+  quote_number: string | null;
+  /** Retirée de l'OR par le technicien, absente de la facture, ou devis dont l'OR n'est pas créé. */
+  reason: 'removed' | 'missing' | 'no_order';
+};
+
+export async function fetchMissingQuoteLines(invoiceId: string): Promise<MissingQuoteLine[]> {
+  const { data, error } = await supabase.rpc('invoice_missing_quote_lines', { p_invoice_id: invoiceId });
+  if (error) throw error;
+  return data as MissingQuoteLine[];
+}
+
+/** Ajoute ces lignes au brouillon, aux conditions du devis ; renvoie leur nombre. */
+export async function addMissingQuoteLines(invoiceId: string, quoteLineIds: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('add_missing_quote_lines', {
+    p_invoice_id: invoiceId,
+    p_quote_line_ids: quoteLineIds,
+  });
+  if (error) throw error;
+  return data;
 }
 
 /** Coordonnées de facturation gardées sur la fiche client (reprises à l'émission). */

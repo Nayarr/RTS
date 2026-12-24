@@ -12,6 +12,8 @@ import {
   addCreditNote,
   fetchSoldTires,
   addInvoiceLine,
+  addMissingQuoteLines,
+  fetchMissingQuoteLines,
   addPayment,
   buildInvoiceDraft,
   cancelPayment,
@@ -28,6 +30,7 @@ import {
   type InvoiceDetail,
   type InvoiceLine,
   type InvoiceOverview,
+  type MissingQuoteLine,
 } from './api';
 import type * as InvoicesApi from './api';
 import {
@@ -61,6 +64,8 @@ vi.mock('./api', async (importOriginal) => ({
   fetchRepairOrderInvoices: vi.fn(),
   buildInvoiceDraft: vi.fn(),
   addInvoiceLine: vi.fn(),
+  fetchMissingQuoteLines: vi.fn(() => Promise.resolve([])),
+  addMissingQuoteLines: vi.fn(),
   updateInvoiceLine: vi.fn(),
   issueInvoice: vi.fn(),
   addPayment: vi.fn(),
@@ -309,6 +314,72 @@ describe('règles de facturation', () => {
   it('trop-perçu : payé et avoirs au-delà du total', () => {
     expect(overpaidAmount(issued({ total_ttc: 756, paid_ttc: 756, credited_ttc: 756 }))).toBe(756);
     expect(overpaidAmount(issued({ total_ttc: 756, paid_ttc: 700, credited_ttc: 0 }))).toBe(0);
+  });
+});
+
+describe('lignes du devis accepté absentes du brouillon', () => {
+  const missing = (overrides: Partial<MissingQuoteLine> = {}): MissingQuoteLine => ({
+    quote_line_id: 'ql1',
+    quote_id: 'q1',
+    quote_number: 'DV03285',
+    repair_order_id: 'ro1',
+    repair_order_number: 'OR00001',
+    line_type: 'package',
+    description: 'Essai routier\nEssai sur route du véhicule',
+    unit_price: 45,
+    quantity: 1,
+    discount_percent: 0,
+    net_ht: 45,
+    reason: 'removed',
+    ...overrides,
+  });
+
+  it('signalées avec leur montant, ajoutées une par une ou ensemble', async () => {
+    vi.mocked(fetchMissingQuoteLines).mockResolvedValue([
+      missing(),
+      missing({ quote_line_id: 'ql2', description: 'Capteur', net_ht: 500, reason: 'missing' }),
+    ]);
+    vi.mocked(addMissingQuoteLines).mockResolvedValue(1);
+    setupInvoice();
+    const alert = await screen.findByRole(
+      'region',
+      { name: 'Lignes du devis manquantes' },
+      { timeout: 4000 },
+    );
+    expect(alert).toHaveTextContent('2 lignes du devis accepté ne sont pas sur cette facture');
+    expect(alert).toHaveTextContent('Devis DV03285 · retiré de l’OR par le technicien (non fait)');
+    expect(alert).toHaveTextContent(/45,00\s€ HT/);
+
+    await userEvent.click(
+      within(alert).getByRole('button', { name: 'Ajouter à la facture : Essai routier' }),
+    );
+    await waitFor(() => expect(addMissingQuoteLines).toHaveBeenCalledWith('i1', ['ql1']));
+    expect(toast.success).toHaveBeenCalledWith('Ligne du devis ajoutée');
+    await userEvent.click(within(alert).getByRole('button', { name: 'Tout ajouter à la facture' }));
+    await waitFor(() => expect(addMissingQuoteLines).toHaveBeenLastCalledWith('i1', ['ql1', 'ql2']));
+  });
+
+  it('OR du devis pas encore créé : lien vers le devis, sans ajout possible', async () => {
+    vi.mocked(fetchMissingQuoteLines).mockResolvedValue([missing({ reason: 'no_order' })]);
+    setupInvoice();
+    const alert = await screen.findByRole(
+      'region',
+      { name: 'Lignes du devis manquantes' },
+      { timeout: 4000 },
+    );
+    expect(within(alert).getByRole('link', { name: 'devis DV03285' })).toHaveAttribute('href', '/devis/q1');
+    expect(within(alert).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('rappelées avant l’émission, jamais cherchées sur une facture émise', async () => {
+    expect(
+      issueWarnings([line()], { name: 'X', billing_address: '1 rue A', siret: '1', email: null }, 2),
+    ).toEqual(['2 lignes du devis accepté absentes de la facture']);
+    vi.mocked(fetchMissingQuoteLines).mockClear();
+    setupInvoice({ invoice: issued() });
+    await screen.findByText(/Facture émise : elle ne se modifie plus/);
+    expect(fetchMissingQuoteLines).not.toHaveBeenCalled();
+    vi.mocked(fetchMissingQuoteLines).mockResolvedValue([]);
   });
 });
 

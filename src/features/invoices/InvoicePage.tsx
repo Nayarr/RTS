@@ -72,7 +72,15 @@ import {
   PAYMENT_METHODS,
   recordedLabel,
 } from './domain';
-import { invoicesKey, useBadgedSeconds, useInvoice, useInvoiceMutation, useInvoicePdf } from './hooks';
+import {
+  invoicesKey,
+  useBadgedSeconds,
+  useInvoice,
+  useInvoiceMutation,
+  useInvoicePdf,
+  useMissingQuoteLines,
+} from './hooks';
+import { MissingQuoteLines } from './MissingQuoteLines';
 import { unbilledTimeWarning } from './unbilled-time';
 import { InvoiceStatusBadge, OutOfStatsBadge } from './PaymentStatusBadge';
 import { receiptAmount } from './receipts';
@@ -485,6 +493,7 @@ export function InvoicePage() {
   const { data: profile } = useProfile();
   const isDirection = profile?.role === 'direction';
   const pdf = useInvoicePdf();
+  const missing = useMissingQuoteLines(id, detail.data?.invoice.status === 'draft').data ?? [];
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = () => setDialog(null);
 
@@ -668,6 +677,11 @@ export function InvoicePage() {
               </div>
             )}
 
+            {draft && missing.length > 0 && (
+              <div className="border-b px-6 py-3.5">
+                <MissingQuoteLines invoiceId={invoice.id} lines={missing} />
+              </div>
+            )}
             <section aria-label="Lignes de la facture">
               <LineColumns ttc={margin} />
               {lines.length === 0 ? (
@@ -787,7 +801,7 @@ export function InvoicePage() {
       {dialog === 'issue' && (
         <IssueDialog
           blockers={issueBlockers(client)}
-          warnings={issueWarnings(lines, client)}
+          warnings={issueWarnings(lines, client, missing.length)}
           totalTtc={totals.ttc}
           pending={issue.isPending}
           onConfirm={() => issue.mutate(undefined)}

@@ -10,6 +10,7 @@ import {
   fetchCreditNotes,
   fetchInvoice,
   fetchInvoices,
+  fetchMissingQuoteLines,
   fetchRepairOrderInvoices,
   type CreditNote,
   type InvoiceDetail,
@@ -34,6 +35,15 @@ export function useBadgedSeconds(repairOrderIds: string[], enabled: boolean) {
     queryKey: [...invoicesKey, 'badged', ...repairOrderIds],
     queryFn: () => fetchBadgedSeconds(repairOrderIds),
     enabled: enabled && repairOrderIds.length > 0,
+  });
+}
+
+/** Lignes du devis accepté absentes du brouillon (rechargées à chaque modification de la facture). */
+export function useMissingQuoteLines(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...invoiceKey(id), 'missing-quote-lines'],
+    queryFn: () => fetchMissingQuoteLines(id),
+    enabled,
   });
 }
 

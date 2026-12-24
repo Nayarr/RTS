@@ -33,12 +33,18 @@ export const PAYMENT_METHOD_CHOICES = ['bank_transfer', 'check', 'card', 'cash',
 export type PaymentChoice = (typeof PAYMENT_METHOD_CHOICES)[number];
 
 /** Points à vérifier avant l'émission (comme l'ancienne appli) : l'émission reste possible. */
-export function issueWarnings(lines: InvoiceLine[], client: ClientBilling): string[] {
+export function issueWarnings(lines: InvoiceLine[], client: ClientBilling, missingQuoteLines = 0): string[] {
   const unpriced = lines.filter(
     (line) => line.line_type !== 'text' && line.line_type !== 'package' && lineNet(line) <= 0,
   ).length;
   const warnings: string[] = [];
   if (unpriced) warnings.push(`${unpriced} ligne${unpriced > 1 ? 's' : ''} sans prix`);
+  if (missingQuoteLines)
+    warnings.push(
+      missingQuoteLines > 1
+        ? `${missingQuoteLines} lignes du devis accepté absentes de la facture`
+        : '1 ligne du devis accepté absente de la facture',
+    );
   // Client étranger : pas de SIRET (n° d'entreprise de son pays, facultatif)
   if (!client.siret?.trim() && !isForeign(client.country)) warnings.push('SIRET du client manquant');
   return warnings;
