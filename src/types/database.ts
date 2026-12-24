@@ -9570,6 +9570,51 @@ export type Database = {
           unit_price: number;
         }[];
       };
+      accepted_quotes_billed_by: {
+        Args: { p_repair_order_id: string };
+        Returns: {
+          accepted_at: string | null;
+          accepted_by_name: string | null;
+          client_id: string | null;
+          complement_repair_order_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          issued_at: string | null;
+          legacy_id: string | null;
+          merged_into_repair_order_id: string | null;
+          notes: string | null;
+          number: string | null;
+          parent_quote_id: string | null;
+          public_token: string | null;
+          refused_at: string | null;
+          removed_ro_line_ids: string[];
+          repair_order_id: string | null;
+          responded_at: string | null;
+          responded_by_name: string | null;
+          response_channel: string | null;
+          response_processed_at: string | null;
+          resulting_repair_order_id: string | null;
+          roadside_address: string | null;
+          roadside_km: number | null;
+          roadside_line_removed: boolean;
+          roadside_minutes: number | null;
+          roadside_price_ht: number | null;
+          sent_at: string | null;
+          signature_file_id: string | null;
+          status: Database['public']['Enums']['quote_status'];
+          updated_at: string;
+          valid_until: string | null;
+          vehicle_id: string | null;
+          vehicle_type: Database['public']['Enums']['vehicle_type'];
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'quotes';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       active_invoice_number: {
         Args: { p_exclude_invoice_id?: string; p_repair_order_id: string };
         Returns: string;
@@ -9662,6 +9707,10 @@ export type Database = {
           p_signature_file_id: string;
           p_signer_name: string;
         };
+        Returns: undefined;
+      };
+      apply_quote_supplies: {
+        Args: { p_invoice_id: string; p_repair_order_ids: string[] };
         Returns: undefined;
       };
       apply_rental_signature: {
