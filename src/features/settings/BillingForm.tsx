@@ -78,7 +78,7 @@ export function BillingForm({ company }: { company: CompanySettings }) {
         inputMode="decimal"
         className="num sm:max-w-[16rem]"
         placeholder="Aucune"
-        hint="Ajoutée à chaque nouveau devis et nouvelle facture, supprimable et modifiable sur le document. Vide : pas de ligne."
+        hint="Ajoutée à chaque nouveau devis et nouvelle facture, supprimable et modifiable sur le document. Après un devis accepté, la facture reprend la ligne du devis. Vide : pas de ligne."
         error={errors.supplies_fee_ht?.message}
         {...register('supplies_fee_ht')}
       />
