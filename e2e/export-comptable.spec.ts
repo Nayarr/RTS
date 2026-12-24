@@ -39,7 +39,6 @@ async function accountingCase(id: string) {
     .from('clients')
     .update({
       billing_address: '12 rue des Transporteurs, 95190 Goussainville',
-      notes: 'Compte comptable GTA : 41101234',
     })
     .eq('id', clientId);
   await api.from('ro_lines').insert({
@@ -149,8 +148,9 @@ test('export comptable : classeur Excel de 7 onglets, puis les mêmes tableaux e
   const fec = readFileSync(await txtFile.path(), 'utf8');
   const fecLines = fec.split('\r\n');
   expect(fecLines[0]).toMatch(/^JournalCode\tJournalLib\tEcritureNum\tEcritureDate/);
-  expect(fecLines[1]!.split('\t')).toHaveLength(18);
-  expect(fec).toContain(`\t411000\tClients\t41101234\t${clientName}\t`);
+  expect(fecLines[1]!.split('\t')).toHaveLength(16);
+  expect(fec).not.toMatch(/\t411\d*\t|CompAux/);
+  expect(fec).toContain(clientName);
   expect(fec).toContain('CA2\tCaisse\tCA2-000001\t');
   expect(fec).toContain('\t53100000\t');
   expect(fec).toContain('\t707000\t');

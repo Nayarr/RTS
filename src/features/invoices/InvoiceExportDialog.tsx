@@ -104,15 +104,12 @@ export function InvoiceExportDialog({
         const accounting = await import('./accounting-export');
         const filters = { from, to, clientId, invoices: selected };
         if (format === 'accounting-txt') {
-          const { accountWarnings, fecSheet } = await import('./fec');
+          const { fecSheet } = await import('./fec');
           const data = await fetchFecData(filters);
           downloadFile(
             new Blob([accounting.fecText(fecSheet(data))], { type: 'text/plain;charset=utf-8' }),
             `ecritures-fec-${period}.txt`,
           );
-          for (const warning of accountWarnings(data)) {
-            toast.warning(warning.title, { description: warning.names, duration: 30_000 });
-          }
           return;
         }
         const data = await fetchAccountingData(filters);
