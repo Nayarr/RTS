@@ -354,8 +354,11 @@ describe('lignes du devis accepté absentes du brouillon', () => {
       within(alert).getByRole('button', { name: 'Ajouter à la facture : Essai routier' }),
     );
     await waitFor(() => expect(addMissingQuoteLines).toHaveBeenCalledWith('i1', ['ql1']));
-    expect(toast.success).toHaveBeenCalledWith('Ligne du devis ajoutée');
-    await userEvent.click(within(alert).getByRole('button', { name: 'Tout ajouter à la facture' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Ligne du devis ajoutée'));
+    // Boutons désactivés jusqu'au rechargement de la facture
+    const addAll = within(alert).getByRole('button', { name: 'Tout ajouter à la facture' });
+    await waitFor(() => expect(addAll).toBeEnabled());
+    await userEvent.click(addAll);
     await waitFor(() => expect(addMissingQuoteLines).toHaveBeenLastCalledWith('i1', ['ql1', 'ql2']));
   });
 
