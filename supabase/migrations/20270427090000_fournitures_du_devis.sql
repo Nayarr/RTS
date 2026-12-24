@@ -80,7 +80,8 @@ revoke execute on function public.apply_quote_supplies(uuid, uuid[]) from public
 
 do $$
 declare
-  v_def text := pg_get_functiondef('public.build_invoice_draft(uuid[])'::regprocedure);
+  -- Fins de ligne Windows (migration envoyée depuis Windows) retirées : le texte cherché est en LF
+  v_def text := replace(pg_get_functiondef('public.build_invoice_draft(uuid[])'::regprocedure), chr(13), '');
   v_new text := replace(v_def,
     E'  end loop;\n\n  return v_invoice_id;\n',
     E'  end loop;\n\n  -- « Fournitures et recyclage » : celle des devis acceptés remplace celle des Réglages\n'
