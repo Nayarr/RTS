@@ -11,6 +11,7 @@ import { computeTotals, offeredTotal, type EditableLine } from './lines';
 
 vi.mock('@/features/catalogs/api', async (importOriginal) => ({
   ...(await importOriginal<typeof CatalogApi>()),
+  fetchMiscLines: vi.fn().mockResolvedValue([]),
   fetchParts: vi.fn(),
   fetchPartReferences: vi.fn().mockResolvedValue([]),
   fetchPartFigures: vi.fn().mockResolvedValue([]),
@@ -67,7 +68,9 @@ const basePart: Part = {
 };
 
 const renderButtons = (onAdd = vi.fn().mockResolvedValue(undefined)) => {
-  renderRoutes([{ path: '/', element: <AddLineButtons vehicleType="pl" laborRate={90} onAdd={onAdd} /> }]);
+  renderRoutes([
+    { path: '/', element: <AddLineButtons vehicleType="pl" laborRate={90} lines={[]} onAdd={onAdd} /> },
+  ]);
   return onAdd;
 };
 
@@ -274,7 +277,9 @@ describe('ajout de main d’œuvre', () => {
 
   it('taux du client proposé d’abord, taux modifiable pour la ligne', async () => {
     const onAdd = vi.fn().mockResolvedValue(undefined);
-    renderRoutes([{ path: '/', element: <AddLineButtons vehicleType="vul" laborRate={70} onAdd={onAdd} /> }]);
+    renderRoutes([
+      { path: '/', element: <AddLineButtons vehicleType="vul" laborRate={70} lines={[]} onAdd={onAdd} /> },
+    ]);
     await userEvent.click(screen.getByRole('button', { name: /Ajouter de la main d’œuvre/ }));
     const dialog = screen.getByRole('dialog', { name: 'Main d’œuvre' });
     expect(within(dialog).getByLabelText('Taux horaire')).toHaveValue('client');

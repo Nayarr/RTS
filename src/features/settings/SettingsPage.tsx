@@ -6,6 +6,7 @@ import {
   Droplets,
   FileText,
   Landmark,
+  Shapes,
   Timer,
   Wrench,
   type LucideIcon,
@@ -18,15 +19,18 @@ import { ConsumablesPanel } from './ConsumablesPanel';
 import { useSettings } from './hooks';
 import { LaborRatesForm } from './LaborRatesForm';
 import { LogoCard } from './LogoCard';
+import { MiscLinesPanel } from './MiscLinesPanel';
 import { ArchivesPanel } from './ArchivesPanel';
 import { FiscalPanel } from './FiscalPanel';
 import { WorkshopForm } from './WorkshopForm';
 
-type Section = 'entreprise' | 'facturation' | 'taux' | 'atelier' | 'consommables' | 'archives' | 'conformite';
+type Section =
+  'entreprise' | 'facturation' | 'divers' | 'taux' | 'atelier' | 'consommables' | 'archives' | 'conformite';
 
 const SECTIONS: { value: Section; label: string; icon: LucideIcon }[] = [
   { value: 'entreprise', label: 'Entreprise', icon: Building2 },
   { value: 'facturation', label: 'Devis et factures', icon: FileText },
+  { value: 'divers', label: 'Lignes « Divers »', icon: Shapes },
   { value: 'taux', label: 'Taux horaires', icon: Timer },
   { value: 'atelier', label: 'Atelier', icon: Wrench },
   { value: 'consommables', label: 'Consommables', icon: Droplets },
@@ -112,6 +116,7 @@ function SettingsSections({
               </>
             )}
             {section === 'facturation' && <BillingForm company={settings.data.company} />}
+            {section === 'divers' && <MiscLinesPanel />}
             {section === 'taux' && <LaborRatesForm rates={settings.data.laborRates} />}
             {section === 'atelier' && <WorkshopForm app={settings.data.app} />}
             {section === 'consommables' && <ConsumablesPanel />}

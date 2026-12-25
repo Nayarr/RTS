@@ -53,6 +53,8 @@ export interface NewLine {
   description?: string;
   unit_price?: number | null;
   quantity?: number;
+  /** Remise de la ligne ; absente : celle du client. */
+  discount_percent?: number;
   /** Temps de main d'œuvre saisi. */
   hours?: number | null;
   labor_category?: LaborCategory | null;

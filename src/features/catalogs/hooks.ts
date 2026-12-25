@@ -1,7 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
+  createMiscLine,
+  deleteMiscLine,
   fetchConsumables,
+  fetchMiscLines,
   fetchPackages,
   fetchPart,
   fetchPartFigures,
@@ -9,12 +12,18 @@ import {
   fetchPartReferences,
   fetchParts,
   fetchPartStats,
+  reorderMiscLines,
+  updateMiscLine,
+  type MiscLine,
+  type MiscLineInput,
 } from './api';
 
 export const consumablesKey = ['consumables'] as const;
 export const partsKey = ['parts'] as const;
 /** Même clé que la liste des forfaits proposés dans les devis et factures. */
 export const packagesKey = ['service-packages'] as const;
+/** Sous la clé des réglages : le prix des fournitures vient de là, les enregistrer recharge la liste. */
+export const miscLinesKey = ['settings', 'misc-lines'] as const;
 
 export function useConsumables() {
   return useQuery({ queryKey: consumablesKey, queryFn: fetchConsumables });
@@ -86,3 +95,34 @@ export function useCatalogMutation<TArgs, TData = unknown>(
     },
   });
 }
+
+// ---------------------------------------------------------------- Lignes « Divers »
+
+/** Toutes les lignes (Réglages). */
+export function useMiscLines() {
+  return useQuery({ queryKey: miscLinesKey, queryFn: fetchMiscLines });
+}
+
+const activeOnly = (lines: MiscLine[]) => lines.filter((line) => line.is_active);
+
+/** Lignes proposées par le bouton « Divers » d'un devis ou d'une facture. */
+export function useActiveMiscLines() {
+  return useQuery({ queryKey: miscLinesKey, queryFn: fetchMiscLines, select: activeOnly });
+}
+
+export const useCreateMiscLine = () =>
+  useCatalogMutation(miscLinesKey, (input: MiscLineInput) => createMiscLine(input), 'Ligne ajoutée');
+
+export const useUpdateMiscLine = () =>
+  useCatalogMutation(
+    miscLinesKey,
+    ({ id, ...patch }: { id: string } & Partial<MiscLineInput & { is_active: boolean }>) =>
+      updateMiscLine(id, patch),
+    'Ligne enregistrée',
+  );
+
+export const useDeleteMiscLine = () =>
+  useCatalogMutation(miscLinesKey, (id: string) => deleteMiscLine(id), 'Ligne supprimée');
+
+export const useReorderMiscLines = () =>
+  useCatalogMutation(miscLinesKey, (lineIds: string[]) => reorderMiscLines(lineIds), 'Ordre enregistré');

@@ -19,6 +19,7 @@ vi.mock('@/features/catalogs/api', async (importOriginal) => ({
   ...(await importOriginal<typeof CatalogApi>()),
   ensureSupplier: vi.fn((name: string) => Promise.resolve(name ? `s-${name}` : null)),
   fetchPart: vi.fn(),
+  fetchMiscLines: vi.fn().mockResolvedValue([]),
   fetchParts: vi.fn().mockResolvedValue([]),
   fetchPartReferences: vi.fn(),
   fetchPartFigures: vi.fn(),
@@ -102,6 +103,7 @@ const open = async () => {
       element: (
         <AddLineButtons
           vehicleType="pl"
+          lines={[]}
           laborRate={90}
           onAdd={onAdd}
           tires={{ documentLabel: 'devis', repairOrderId: null, repairOrderNumber: null }}

@@ -306,6 +306,7 @@ export function QuotePage() {
               <AddLineButtons
                 vehicleType={quote.vehicle_type}
                 laborRate={laborRate}
+                lines={lines}
                 tires={{
                   documentLabel: 'devis',
                   repairOrderId: quote.repair_order_id,

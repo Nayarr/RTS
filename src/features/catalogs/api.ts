@@ -6,6 +6,7 @@ export type Consumable = Tables<'consumables'>;
 export type Part = Tables<'parts'> & { supplier_name: string | null };
 
 const FK_VIOLATION = '23503';
+const UNIQUE_VIOLATION = '23505';
 
 // ---------------------------------------------------------------- Consommables
 
@@ -348,4 +349,66 @@ export async function removePackage(id: string) {
     .select('id');
   if (error) throw error;
   if (!data.length) throw new Error('Suppression réservée à la direction');
+}
+
+// ---------------------------------------------------------------- Lignes « Divers »
+
+export type MiscLineRow = Tables<'misc_lines'>;
+export type MiscLine = MiscLineRow & {
+  /** Prix HT proposé sur le document : celui des Réglages pour « Fournitures et recyclage », null : à saisir. */
+  default_price: number | null;
+};
+
+/** Toutes les lignes, dans l'ordre choisi (les inactives comprises, pour les Réglages). */
+export async function fetchMiscLines(): Promise<MiscLine[]> {
+  const [lines, company] = await Promise.all([
+    supabase.from('misc_lines').select('*').order('position').order('created_at'),
+    supabase.from('company_settings').select('supplies_fee_ht').single(),
+  ]);
+  if (lines.error) throw lines.error;
+  if (company.error) throw company.error;
+  // Montant vide ou à 0 : pas de ligne automatique, le prix se saisit sur le document
+  const suppliesFee = company.data.supplies_fee_ht || null;
+  return lines.data.map((line) => ({
+    ...line,
+    default_price: line.is_supplies ? suppliesFee : line.unit_price,
+  }));
+}
+
+export type MiscLineInput = Pick<MiscLineRow, 'label' | 'unit_price' | 'quantity'>;
+
+function throwMiscLineError(error: { code: string }): never {
+  if (error.code === UNIQUE_VIOLATION) {
+    throw new Error('Ce libellé est déjà dans la liste (la ligne est peut-être désactivée)');
+  }
+  throw error as unknown as Error;
+}
+
+/** Nouvelle ligne, en dernier. */
+export async function createMiscLine(input: MiscLineInput) {
+  const { error } = await supabase.from('misc_lines').insert(input);
+  if (error) throwMiscLineError(error);
+}
+
+/**
+ * Modification ou (dés)activation. « Fournitures et recyclage » (`is_supplies`) : seulement la quantité et
+ * l'activation, son prix se change dans Réglages › Facturation.
+ */
+export async function updateMiscLine(id: string, patch: Partial<MiscLineInput & { is_active: boolean }>) {
+  const { data, error } = await supabase.from('misc_lines').update(patch).eq('id', id).select('id');
+  if (error) throwMiscLineError(error);
+  if (!data.length) throw new Error('Modification réservée à la direction');
+}
+
+/** Les documents gardent leur copie de la ligne : rien à archiver. */
+export async function deleteMiscLine(id: string) {
+  const { data, error } = await supabase.from('misc_lines').delete().eq('id', id).select('id');
+  if (error) throw error;
+  if (!data.length) throw new Error('Cette ligne ne se supprime pas : désactive-la');
+}
+
+/** Nouvel ordre, après un glisser-déposer. */
+export async function reorderMiscLines(lineIds: string[]) {
+  const { error } = await supabase.rpc('reorder_misc_lines', { p_line_ids: lineIds });
+  if (error) throw error;
 }

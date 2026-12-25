@@ -3860,6 +3860,42 @@ export type Database = {
           },
         ];
       };
+      misc_lines: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          is_supplies: boolean;
+          label: string;
+          position: number;
+          quantity: number;
+          unit_price: number | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          is_supplies?: boolean;
+          label: string;
+          position?: number;
+          quantity?: number;
+          unit_price?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          is_supplies?: boolean;
+          label?: string;
+          position?: number;
+          quantity?: number;
+          unit_price?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       notification_reads: {
         Row: {
           notification_id: string;
@@ -10642,6 +10678,7 @@ export type Database = {
       is_sav_repair_order: { Args: { p_repair_order_id: string }; Returns: boolean };
       is_short_replacement: { Args: { p_description: string }; Returns: boolean };
       is_signature_kiosk: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_supplies_label: { Args: { p_description: string }; Returns: boolean };
       is_system_context: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_tailgate_check_line: { Args: { p_description: string; p_package_id: string }; Returns: boolean };
       is_valid_siret: { Args: { p_siret: string }; Returns: boolean };
@@ -11362,6 +11399,7 @@ export type Database = {
       rental_step_periods: { Args: { p_rate_period: string }; Returns: number };
       rental_unit_label: { Args: { p_rate_period: string }; Returns: string };
       reorder_invoice_lines: { Args: { p_invoice_id: string; p_line_ids: string[] }; Returns: undefined };
+      reorder_misc_lines: { Args: { p_line_ids: string[] }; Returns: undefined };
       reorder_quote_lines: { Args: { p_line_ids: string[]; p_quote_id: string }; Returns: undefined };
       repair_order_packages_summary: { Args: { p_repair_order_id: string }; Returns: Json };
       repair_order_planned_hours: { Args: { p_end: string; p_id: string; p_start: string }; Returns: number };
