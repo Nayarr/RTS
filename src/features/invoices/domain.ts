@@ -125,20 +125,20 @@ export function invoiceShareMessage(
     .filter(Boolean)
     .join('\n');
   const number = invoice.number ?? '';
-  const vehicle = invoice.vehicle_label ?? '';
+  const vehicle = invoice.vehicle_label ? ` (véhicule ${invoice.vehicle_label})` : '';
   const body = reminder
-    ? `Bonjour,\n\nSauf erreur de notre part, la facture ${number} du ${frDate(invoice.issued_at)} (véhicule ${vehicle}), ` +
+    ? `Bonjour,\n\nSauf erreur de notre part, la facture ${number} du ${frDate(invoice.issued_at)}${vehicle}, ` +
       `arrivée à échéance le ${frDate(invoice.due_date)}, reste impayée pour un montant de ${amount(invoice.balance_due)} TTC.\n\n` +
       `Vous pouvez la consulter ici : ${link}\n\n` +
       'Merci de bien vouloir procéder à son règlement dans les meilleurs délais. Si le paiement a été effectué ' +
       `entre-temps, merci de ne pas tenir compte de ce message.\n\nCordialement,\n${signature}`
     : invoice.total_ttc <= 0
       ? // Tout offert : facture à 0 €, le geste commercial est détaillé dans la facture
-        `Bonjour,\n\nVeuillez trouver ci-dessous le lien vers votre facture ${number} (véhicule ${vehicle}). ` +
+        `Bonjour,\n\nVeuillez trouver ci-dessous le lien vers votre facture ${number}${vehicle}. ` +
         `Les travaux indiqués vous sont offerts à titre commercial : il n'y a rien à régler.\n\n` +
         `${link}\n\nCordialement,\n${signature}`
       : `Bonjour,\n\nVeuillez trouver ci-dessous le lien vers votre facture ${number} d'un montant de ` +
-        `${amount(invoice.total_ttc)} TTC (véhicule ${vehicle}), à régler avant le ${frDate(invoice.due_date)} :\n\n` +
+        `${amount(invoice.total_ttc)} TTC${vehicle}, à régler avant le ${frDate(invoice.due_date)} :\n\n` +
         `${link}\n\nCordialement,\n${signature}`;
   return {
     subject: `${reminder ? 'Relance · ' : ''}Facture ${number} · ${company.legal_name}`,

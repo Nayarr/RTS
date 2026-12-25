@@ -10219,6 +10219,10 @@ export type Database = {
         Args: { p_client_id: string; p_file_id: string; p_intro: string; p_invoice_ids: string[] };
         Returns: string;
       };
+      create_free_invoice: {
+        Args: { p_client_id?: string; p_client_name?: string; p_request_id?: string };
+        Returns: string;
+      };
       create_parking_contract: {
         Args: {
           p_client_id: string;
@@ -10621,6 +10625,7 @@ export type Database = {
       };
       invoice_in_reporting: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_in_stats: { Args: { p_invoice_id: string }; Returns: boolean };
+      invoice_is_free: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_is_sav: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_kept_share: { Args: { p_invoice_id: string; p_total_ttc: number }; Returns: number };
       invoice_line_revenue_type: {

@@ -18,7 +18,9 @@ select throws_ok($$ update public.clients set account_type = 'credit' where id =
                  '23514', null, 'Seuls comptant et prélèvement');
 
 -- Facture émise
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');  -- facture sans OR : direction seule
 insert into public.invoices (id, client_id) values ('60000000-0000-0000-0000-000000000091', '20000000-0000-0000-0000-000000000001');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 insert into public.invoice_lines (invoice_id, line_type, description, unit_price) values
   ('60000000-0000-0000-0000-000000000091', 'labor', 'Diagnostic', 100);
 select lives_ok($$ select public.issue_invoice('60000000-0000-0000-0000-000000000091') $$, 'Facture émise');

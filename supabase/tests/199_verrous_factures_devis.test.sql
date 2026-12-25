@@ -17,7 +17,9 @@ insert into t_ctx select 'ro', id from public.create_repair_order('AB-123-CD', '
 insert into t_ctx select 'issued', public.build_invoice_draft(array[(select id from t_ctx where key = 'ro')]);
 insert into public.invoice_lines (invoice_id, line_type, description, unit_price, quantity)
 select id, 'part', 'Disque', 100, 1 from t_ctx where key = 'issued';
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');  -- facture sans OR : direction seule
 insert into public.invoices (client_id) values ('20000000-0000-0000-0000-000000000001') returning id as draft \gset
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 select id as issued from t_ctx where key = 'issued' \gset
 select id as ro from t_ctx where key = 'ro' \gset
 

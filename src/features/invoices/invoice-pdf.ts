@@ -93,11 +93,13 @@ export async function buildInvoicePdf({ invoice, lines, company, logo, proforma 
       invoice.service_date ? pdfDate(isoDate(invoice.service_date)) : proforma ? pdfDate(now) : '-',
     ],
     ['Échéance', pdfDate(dueDate)],
-    [
-      'Véhicule',
-      `${invoice.vehicle_label ?? '-'}${invoice.mileage ? ` · ${invoice.mileage.toLocaleString('fr-FR')} km` : ''}`,
-    ],
   ];
+  // Facture sans véhicule : pas de ligne vide
+  const vehicle = [
+    invoice.vehicle_label,
+    invoice.mileage ? `${invoice.mileage.toLocaleString('fr-FR')} km` : null,
+  ].filter(Boolean);
+  if (vehicle.length) meta.push(['Véhicule', vehicle.join(' · ')]);
   if (invoice.repair_order_numbers.length) meta.push(['Réf. OR', invoice.repair_order_numbers.join(', ')]);
   const metaEnd = drawMeta(doc, meta);
   const boxEnd = drawClientBox(doc, 'Facturé à', client);
@@ -197,8 +199,12 @@ export async function buildCreditNotePdf({ creditNote, invoice, company, logo }:
   ) as string[];
   doc.text(clientLines, MARGIN, y);
   y += 6 + (clientLines.length - 1) * 4.5;
-  doc.text(pdfText(`Véhicule : ${invoice.vehicle_label ?? '-'}`), MARGIN, y);
-  y += 10;
+  if (invoice.vehicle_label) {
+    doc.text(pdfText(`Véhicule : ${invoice.vehicle_label}`), MARGIN, y);
+    y += 10;
+  } else {
+    y += 4;
+  }
 
   y =
     table({

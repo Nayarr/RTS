@@ -80,10 +80,10 @@ export async function fetchTreasury(): Promise<TreasuryOverview> {
 
 type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
 
-/** Client absent possible (OR sans client) ; les types générés ne le disent pas. */
+/** Client absent possible (OR sans client), véhicule aussi (facture libre) ; les types générés ne le disent pas. */
 export type ProfitabilityRow = Nullable<
   Database['public']['Functions']['profitability_report']['Returns'][number],
-  'client_id'
+  'client_id' | 'vehicle_id'
 >;
 
 /** Présence, précision et délai absents sans pointage ni OR facturé sur la période. */
@@ -100,7 +100,7 @@ export interface DateRange {
   to: string | null;
 }
 
-/** Rentabilité par client et véhicule (OR facturés sur la période). */
+/** Rentabilité par client et véhicule (OR facturés sur la période), et factures sans véhicule du client. */
 export async function fetchProfitability({ from, to }: DateRange): Promise<ProfitabilityRow[]> {
   const { data, error } = await supabase.rpc('profitability_report', {
     p_from: from ?? undefined,

@@ -363,10 +363,12 @@ function InvoiceDocument({ invoice }: { invoice: PublicInvoice }) {
             }
           />
           <div className="row wrap gap-x-6 gap-y-1 border-b px-5 py-3.5 text-[13.5px] sm:px-7">
-            <span>
-              <span className="muted">Véhicule :</span> <b>{invoice.vehicle_label ?? '-'}</b>
-              {invoice.mileage !== null && ` · ${invoice.mileage.toLocaleString('fr-FR')} km`}
-            </span>
+            {invoice.vehicle_label && (
+              <span>
+                <span className="muted">Véhicule :</span> <b>{invoice.vehicle_label}</b>
+                {invoice.mileage !== null && ` · ${invoice.mileage.toLocaleString('fr-FR')} km`}
+              </span>
+            )}
             {invoice.service_date && (
               <span>
                 <span className="muted">Date de la prestation :</span>{' '}

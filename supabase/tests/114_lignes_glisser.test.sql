@@ -32,7 +32,9 @@ select throws_like(format($$ select public.reorder_quote_lines(%L, array[
                    '%Devis accepté%', 'Devis accepté : ordre figé');
 
 -- ---------------------------------------------------------------- Facture
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');  -- facture sans OR : direction seule
 insert into public.invoices (id, client_id) values ('11400000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000001');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 insert into public.invoice_lines (id, invoice_id, position, line_type, description, unit_price) values
   ('11400000-0000-0000-0000-000000000011', '11400000-0000-0000-0000-000000000010', 0, 'labor', 'Diagnostic', 50),
   ('11400000-0000-0000-0000-000000000012', '11400000-0000-0000-0000-000000000010', 1, 'text', 'Remarque', null);

@@ -265,6 +265,17 @@ describe('règles de facturation', () => {
     expect(reminder.sms).toBe(
       'Relance : Facture F11887 RAPID TRUCK SERVICE (124,00 € TTC) : https://app/d/x',
     );
+    // Facture sans véhicule : rien à la place
+    const noVehicle = { ...sent, vehicle_label: null };
+    expect(invoiceShareMessage(noVehicle, 'https://app/d/x', company, false).body).toContain(
+      "d'un montant de 720,00 € TTC, à régler avant le 22/09/2026 :",
+    );
+    expect(invoiceShareMessage(noVehicle, 'https://app/d/x', company, true).body).toContain(
+      'la facture F11887 du 23/08/2026, arrivée à échéance',
+    );
+    expect(
+      invoiceShareMessage({ ...noVehicle, total_ttc: 0 }, 'https://app/d/x', company, false).body,
+    ).toContain('votre facture F11887. Les travaux');
   });
 
   it('export CSV pour la comptabilité', () => {
@@ -508,6 +519,24 @@ describe('brouillon de facture', () => {
       'Remplacement disques',
     ]);
     rect.mockRestore();
+  });
+
+  it('sans OR ni immatriculation : pas de bloc véhicule, copie réservée à la direction', async () => {
+    const free = {
+      invoice: invoice({
+        vehicle_label: null,
+        mileage: null,
+        repair_order_ids: [],
+        repair_order_numbers: [],
+      }),
+    };
+    const { unmount } = setupInvoice(free);
+    expect(await screen.findByRole('button', { name: /Dupliquer/ })).toBeInTheDocument();
+    expect(screen.queryByText('Véhicule :')).toBeNull();
+    unmount();
+    setupInvoice(free, 'reception');
+    expect(await screen.findByRole('region', { name: 'Facture' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Dupliquer/ })).toBeNull();
   });
 
   it('sans adresse du client : émission bloquée', async () => {

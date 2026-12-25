@@ -251,6 +251,23 @@ export async function buildInvoiceDraft(repairOrderIds: string[]): Promise<strin
   return data;
 }
 
+/**
+ * Brouillon sans OR ni véhicule (direction seule, contrôlé par la base) ; renvoie son identifiant.
+ * Client choisi dans la liste, ou son nom : fiche retrouvée, sinon créée.
+ * `requestId` : un double envoi de la même saisie renvoie le même brouillon.
+ */
+export async function createFreeInvoice(
+  client: { id: string } | { name: string },
+  requestId?: string,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('create_free_invoice', {
+    ...('id' in client ? { p_client_id: client.id } : { p_client_name: client.name }),
+    ...(requestId && { p_request_id: requestId }),
+  });
+  if (error) throw error;
+  return data;
+}
+
 /** Copie de la facture en brouillon, rattachée aux mêmes OR ; renvoie son identifiant. */
 export async function duplicateInvoice(id: string): Promise<string> {
   const { data, error } = await supabase.rpc('duplicate_invoice', { p_invoice_id: id });

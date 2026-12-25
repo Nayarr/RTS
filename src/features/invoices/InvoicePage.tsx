@@ -555,6 +555,8 @@ export function InvoicePage() {
   const vatRate = settings.data?.company.default_vat_rate ?? 20;
   const singleOrder = invoice.repair_order_ids.length === 1 ? invoice.repair_order_ids[0] : undefined;
   const grouped = invoice.repair_order_ids.length > 1;
+  // Ni OR ni immatriculation : sa copie est une facture sans véhicule, réservée à la direction (contrôlé par la base)
+  const noVehicle = invoice.repair_order_ids.length === 0 && !invoice.vehicle_label?.trim();
   const margin = invoice.vat_scheme === 'margin';
   const vehicleSale = lines.some((line) => line.line_type === 'vehicle');
 
@@ -596,7 +598,7 @@ export function InvoicePage() {
                 }))}
               />
             )}
-            {!vehicleSale && (
+            {!vehicleSale && (isDirection || !noVehicle) && (
               <DuplicateButton
                 label="Dupliquer la facture"
                 duplicate={() => duplicateInvoice(invoice.id)}
@@ -628,22 +630,24 @@ export function InvoicePage() {
                     <span className="hint whitespace-pre-line">{invoice.client_address}</span>
                   )}
                 </div>
-                <div className="col gap-0.5">
-                  <span className="overline">Véhicule :</span>
-                  <b className="plate">{invoice.vehicle_label ?? '-'}</b>
-                  <span className="hint">
-                    {invoice.mileage !== null && `${invoice.mileage.toLocaleString('fr-FR')} km · `}
-                    {grouped && `Facture groupée (${invoice.repair_order_ids.length} OR) · `}
-                    {invoice.repair_order_ids.map((orderId, index) => (
-                      <span key={orderId}>
-                        {index > 0 && ', '}
-                        <OfficeLink linkClassName="ul" to={`/or/${orderId}`}>
-                          {invoice.repair_order_numbers[index]}
-                        </OfficeLink>
-                      </span>
-                    ))}
-                  </span>
-                </div>
+                {!noVehicle && (
+                  <div className="col gap-0.5">
+                    <span className="overline">Véhicule :</span>
+                    <b className="plate">{invoice.vehicle_label ?? '-'}</b>
+                    <span className="hint">
+                      {invoice.mileage !== null && `${invoice.mileage.toLocaleString('fr-FR')} km · `}
+                      {grouped && `Facture groupée (${invoice.repair_order_ids.length} OR) · `}
+                      {invoice.repair_order_ids.map((orderId, index) => (
+                        <span key={orderId}>
+                          {index > 0 && ', '}
+                          <OfficeLink linkClassName="ul" to={`/or/${orderId}`}>
+                            {invoice.repair_order_numbers[index]}
+                          </OfficeLink>
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 

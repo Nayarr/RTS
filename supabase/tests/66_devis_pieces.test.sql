@@ -33,7 +33,9 @@ select is((select sale_price from public.parts where id = '60000000-0000-0000-00
 
 -- ---------------------------------------------------------------- Statistiques et facture
 update public.clients set siret = '12345678900015' where id = '20000000-0000-0000-0000-000000000001';
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');  -- facture sans OR : direction seule
 insert into public.invoices (id, client_id) values ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 insert into public.invoice_lines (invoice_id, line_type, description, unit_price, quantity, part_id, purchase_price, shipping_cost)
 values ('70000000-0000-0000-0000-000000000001', 'part', 'Plaquettes avant', 135, 2, '60000000-0000-0000-0000-000000000001', 100, 20);
 select public.issue_invoice('70000000-0000-0000-0000-000000000001');
