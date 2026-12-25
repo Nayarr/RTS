@@ -131,13 +131,17 @@ export function ProfitabilityPage() {
                     ? client.vehicles.map((vehicle) => (
                         <tr key={`${key}-${vehicle.vehicle_id}`} className="bg-head">
                           <td className="pl-10!">
-                            <OfficeLink
-                              to={`/vehicules/${vehicle.vehicle_id}`}
-                              className="plate"
-                              linkClassName="hover:underline"
-                            >
-                              {vehicle.plate}
-                            </OfficeLink>
+                            {vehicle.vehicle_id ? (
+                              <OfficeLink
+                                to={`/vehicules/${vehicle.vehicle_id}`}
+                                className="plate"
+                                linkClassName="hover:underline"
+                              >
+                                {vehicle.plate}
+                              </OfficeLink>
+                            ) : (
+                              vehicle.plate
+                            )}
                           </td>
                           <FigureCells figures={vehicle} />
                         </tr>

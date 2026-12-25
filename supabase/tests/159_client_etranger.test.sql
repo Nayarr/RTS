@@ -30,8 +30,10 @@ select throws_like($$ update public.clients set foreign_id = ' '
                    '%clients_foreign_id_check%', 'N° d''entreprise vide refusé (null attendu)');
 
 -- Facture émise : pays et n° figés, une modification de la fiche ne la change plus
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');  -- facture sans OR : direction seule
 insert into public.invoices (id, client_id)
 values ('60000000-0000-0000-0000-000000000991', '20000000-0000-0000-0000-000000000991');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 insert into public.invoice_lines (invoice_id, line_type, description, unit_price) values
   ('60000000-0000-0000-0000-000000000991', 'labor', 'Diagnostic', 80);
 select lives_ok($$ select public.issue_invoice('60000000-0000-0000-0000-000000000991') $$,
@@ -44,8 +46,10 @@ select results_eq(
   'Pays et n° d''entreprise figés à l''émission');
 
 -- Client français : pays figé, pas de n° étranger
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');  -- facture sans OR : direction seule
 insert into public.invoices (id, client_id)
 values ('60000000-0000-0000-0000-000000000992', '20000000-0000-0000-0000-000000000001');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 insert into public.invoice_lines (invoice_id, line_type, description, unit_price) values
   ('60000000-0000-0000-0000-000000000992', 'labor', 'Diagnostic', 80);
 select public.issue_invoice('60000000-0000-0000-0000-000000000992');

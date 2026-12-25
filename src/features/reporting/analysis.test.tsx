@@ -242,6 +242,20 @@ describe('pilotage : écrans', () => {
     );
   });
 
+  it('facture sans véhicule : comptée au client, sans lien vers une fiche', async () => {
+    vi.mocked(fetchProfitability).mockResolvedValue([
+      ...rows,
+      row({ vehicle_id: null, plate: 'Sans véhicule', ro_count: 0, labor_ht: 0, parts_ht: 50 }),
+    ]);
+    renderRoutes([{ path: '/pilotage/rentabilite', element: <ProfitabilityPage /> }], {
+      initialPath: '/pilotage/rentabilite?periode=tout',
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Transports Dupont' }));
+    expect(screen.getByText('Sans véhicule')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Sans véhicule' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'AB-123-CD' })).toBeInTheDocument();
+  });
+
   it('performance : techniciens classés par note', async () => {
     renderRoutes([{ path: '/pilotage/performance', element: <PerformancePage /> }], {
       initialPath: '/pilotage/performance',

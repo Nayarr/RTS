@@ -17,13 +17,13 @@ async function loginAs(page: Page, email: string) {
   await expect(page.getByRole('button', { name: 'Se déconnecter' }).first()).toBeVisible();
 }
 
-async function api() {
+async function api(email = 'reception@rts.local') {
   const client = createClient<Database>(
     env.VITE_SUPABASE_URL ?? '',
     env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '',
     { auth: { persistSession: false } },
   );
-  await client.auth.signInWithPassword({ email: 'reception@rts.local', password: PASSWORD });
+  await client.auth.signInWithPassword({ email, password: PASSWORD });
   return client;
 }
 
@@ -66,7 +66,7 @@ test('devis : la mention figure sur le PDF et sur le devis en ligne', async ({ p
 });
 
 test('facture : ni sur le PDF, ni en ligne', async ({ page }, testInfo) => {
-  const client = await api();
+  const client = await api('direction@rts.local');
   const created = await client
     .from('clients')
     .insert({

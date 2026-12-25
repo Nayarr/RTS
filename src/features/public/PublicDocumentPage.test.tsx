@@ -282,6 +282,13 @@ describe('facture en ligne (client, sans compte)', () => {
     expect(screen.queryByText(/à régler avant/)).toBeNull();
   });
 
+  it('facture sans véhicule : pas d’étiquette vide', async () => {
+    setup(invoice({ vehicle_label: null, mileage: null }));
+    expect(await screen.findByText(/F11887/)).toBeInTheDocument();
+    expect(screen.getByText('Date de la prestation :')).toBeInTheDocument();
+    expect(screen.queryByText('Véhicule :')).toBeNull();
+  });
+
   it('facture soldée', async () => {
     setup(invoice({ balance_due: 0 }));
     expect(await screen.findByText(/Facture réglée/)).toBeInTheDocument();

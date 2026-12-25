@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { docQuantity } from '@/lib/pdf-document';
 import type { CompanySettings } from '@/features/settings/api';
-import type { InvoiceLine, InvoiceOverview } from './api';
-import { buildInvoicePdf, invoiceDocumentLines } from './invoice-pdf';
+import type { CreditNote, InvoiceLine, InvoiceOverview } from './api';
+import { buildCreditNotePdf, buildInvoicePdf, invoiceDocumentLines } from './invoice-pdf';
 
 const line = (patch: Partial<InvoiceLine>) =>
   ({
@@ -97,5 +97,43 @@ describe('conditions générales', () => {
       },
     });
     expect(proforma).toContain('au plus tard le 05/01/2027.');
+  });
+
+  it('facture sans véhicule, et son avoir : pas d’étiquette « Véhicule » vide', async () => {
+    const label = 'Véhicule'.replace('é', '\xe9');
+    const free = { ...invoice, vehicle_label: null, mileage: null } as InvoiceOverview;
+    const note = {
+      number: 'AV1',
+      issued_at: '2026-11-04T10:00:00Z',
+      amount_ht: 540,
+      vat_rate: 20,
+      total_vat: 108,
+      total_ttc: 648,
+      reason: null,
+      margin_vat: null,
+    } as unknown as CreditNote;
+    for (const [value, shown] of [
+      [invoice, true],
+      [free, false],
+    ] as const) {
+      const pdf = await buildInvoicePdf({
+        invoice: value,
+        lines: [line({ line_type: 'consumable', description: 'Huile moteur' })],
+        company: company(''),
+        logo: null,
+      });
+      const credit = await buildCreditNotePdf({
+        creditNote: note,
+        invoice: value,
+        company: company(''),
+        logo: null,
+      });
+      for (const { doc, fileName } of [pdf, credit]) {
+        expect(doc.output().includes(label)).toBe(shown);
+        // Textes imprimés : entre parenthèses dans le PDF
+        expect(doc.output()).not.toMatch(/\([^)\n]*(null|undefined)[^)\n]*\) Tj/);
+        expect(fileName).not.toMatch(/null|undefined/);
+      }
+    }
   });
 });
