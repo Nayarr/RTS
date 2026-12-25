@@ -12,7 +12,7 @@ import {
   type PeriodStatistics,
 } from './api';
 import { BarChart } from './BarChart';
-import { compactAmount, formatEuroRounded, grossRevenue, OTHER_REVENUE_TYPES, otherRevenue } from './domain';
+import { compactAmount, formatEuroRounded, grossRevenue, OTHER_REVENUE_TYPES } from './domain';
 import { ReportingHeader } from './ReportingTabs';
 import {
   bucketLabel,
@@ -29,8 +29,6 @@ import { StatisticsPeriodBar } from './StatisticsPeriodBar';
 
 const LABOR_FILL = 'var(--primary)';
 const PARTS_FILL = 'color-mix(in srgb, var(--primary) 40%, var(--card))';
-/** Parking, location et vente de véhicule : sans ce segment, la barre et son montant seraient faux. */
-const OTHER_FILL = 'var(--muted-foreground)';
 
 /** Pastille d'un taux : couleur de sa catégorie de base, ou d'un type ajouté (après les quatre de base). */
 const laborColor = (item: { category: keyof typeof LABOR_CATEGORY_COLORS | null }, index: number) =>
@@ -50,6 +48,21 @@ const totals = (rows: PeriodStatistics[]) => {
     parts: sum((row) => row.parts_ht),
     margin: sum((row) => row.parts_margin_ht),
     total: sum((row) => row.total_ht),
+    gross: sum(grossRevenue),
+    types: [
+      {
+        label: 'Atelier (main d’œuvre et pièces)',
+        color: LABOR_FILL,
+        amount: sum((row) => row.labor_ht + row.parts_ht),
+        count: sum((row) => row.workshop_count),
+      },
+      ...OTHER_REVENUE_TYPES.map(({ key, count, label, color }) => ({
+        label,
+        color,
+        amount: sum((row) => row[key]),
+        count: sum((row) => row[count]),
+      })),
+    ],
   };
 };
 
@@ -62,6 +75,40 @@ function Evolution({ value, previous, label }: { value: number; previous: number
       {percent > 0 ? '+' : percent < 0 ? '−' : ''}
       {Math.abs(percent)} %{label && ` par rapport ${label}`}
     </span>
+  );
+}
+
+/** CA de chaque activité, avant avoirs : atelier, parking, location et vente de véhicule. */
+function RevenueTypes({ label, now }: { label: string; now: ReturnType<typeof totals> }) {
+  return (
+    <section aria-labelledby="stats-types" className="col gap-2.5">
+      <h2 className="h2" id="stats-types">
+        CA par type de revenu · {label}
+      </h2>
+      <ul className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+        {now.types.map((type) => (
+          <li key={type.label} className="card kpi">
+            <span className="kpi-l row gap-1.5">
+              <i
+                aria-hidden
+                className="inline-block size-2.5 shrink-0 rounded-full"
+                style={{ background: type.color }}
+              />
+              {type.label}
+            </span>
+            <span className="kpi-v">
+              {formatEuroRounded(type.amount)}
+              {now.gross > 0 && (
+                <span className="delta muted">{Math.round((type.amount / now.gross) * 100)} %</span>
+              )}
+            </span>
+            <span className="hint">
+              {type.count} facture{type.count > 1 ? 's' : ''}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -80,7 +127,7 @@ function StatisticsChart({
         <h2 className="h2" id="stats-chart">
           {title}
         </h2>
-        <span className="row gap-3.5 text-[12.5px] text-muted-foreground">
+        <span className="row flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-muted-foreground">
           <span className="row gap-1.5">
             <i className="inline-block size-2.5 rounded-[3px]" style={{ background: LABOR_FILL }} />
             Main d’œuvre / forfaits
@@ -89,6 +136,12 @@ function StatisticsChart({
             <i className="inline-block size-2.5 rounded-[3px]" style={{ background: PARTS_FILL }} />
             Pièces
           </span>
+          {OTHER_REVENUE_TYPES.map(({ key, label, color }) => (
+            <span key={key} className="row gap-1.5">
+              <i className="inline-block size-2.5 rounded-[3px]" style={{ background: color }} />
+              {label}
+            </span>
+          ))}
         </span>
       </div>
       <div className="card-b overflow-x-auto">
@@ -107,7 +160,7 @@ function StatisticsChart({
               segments: [
                 { value: row.labor_ht, fill: LABOR_FILL },
                 { value: row.parts_ht, fill: PARTS_FILL },
-                { value: otherRevenue(row), fill: OTHER_FILL },
+                ...OTHER_REVENUE_TYPES.map(({ key, color }) => ({ value: row[key], fill: color })),
               ],
               details: [
                 {
@@ -117,10 +170,10 @@ function StatisticsChart({
                 },
                 { label: 'Pièces', value: formatEuroRounded(row.parts_ht), fill: PARTS_FILL },
                 { label: 'Marge pièces', value: formatEuroRounded(row.parts_margin_ht) },
-                ...OTHER_REVENUE_TYPES.filter(({ key }) => row[key] !== 0).map(({ key, label }) => ({
+                ...OTHER_REVENUE_TYPES.filter(({ key }) => row[key] !== 0).map(({ key, label, color }) => ({
                   label,
                   value: formatEuroRounded(row[key]),
-                  fill: OTHER_FILL,
+                  fill: color,
                 })),
                 ...(row.credit_notes_ht > 0
                   ? [{ label: 'Avoirs', value: `−${formatEuroRounded(row.credit_notes_ht)}` }]
@@ -151,6 +204,11 @@ function PeriodTable({ view, rows }: { view: StatisticsView; rows: PeriodStatist
             <th className="r">Factures</th>
             <th className="r">MO HT</th>
             <th className="r">Pièces HT</th>
+            {OTHER_REVENUE_TYPES.map(({ key, short }) => (
+              <th key={key} className="r">
+                {short} HT
+              </th>
+            ))}
             <th className="r">Marge pièces</th>
             <th className="r">Avoirs HT</th>
             <th className="r">Total HT</th>
@@ -163,6 +221,11 @@ function PeriodTable({ view, rows }: { view: StatisticsView; rows: PeriodStatist
               <td className="r num">{row.invoice_count}</td>
               <td className="r num">{formatEuroRounded(row.labor_ht)}</td>
               <td className="r num">{formatEuroRounded(row.parts_ht)}</td>
+              {OTHER_REVENUE_TYPES.map(({ key }) => (
+                <td key={key} className="r num">
+                  {row[key] === 0 ? '-' : formatEuroRounded(row[key])}
+                </td>
+              ))}
               <td className="r num">{formatEuroRounded(row.parts_margin_ht)}</td>
               <td className={cn('r num', row.credit_notes_ht > 0 && 'down')}>
                 {row.credit_notes_ht > 0 ? `−${formatEuroRounded(row.credit_notes_ht)}` : '-'}
@@ -188,6 +251,11 @@ function DayDocuments({ documents }: { documents: PeriodDocument[] }) {
             <th>Client</th>
             <th className="r">MO HT</th>
             <th className="r">Pièces HT</th>
+            {OTHER_REVENUE_TYPES.map(({ key, short }) => (
+              <th key={key} className="r">
+                {short} HT
+              </th>
+            ))}
             <th className="r">Marge pièces</th>
             <th className="r">Total HT</th>
           </tr>
@@ -207,6 +275,11 @@ function DayDocuments({ documents }: { documents: PeriodDocument[] }) {
               <td className="r num">
                 {document.is_credit_note ? '-' : formatEuroRounded(document.parts_ht)}
               </td>
+              {OTHER_REVENUE_TYPES.map(({ key }) => (
+                <td key={key} className="r num">
+                  {document[key] === 0 ? '-' : formatEuroRounded(document[key])}
+                </td>
+              ))}
               <td className="r num">
                 {document.is_credit_note ? '-' : formatEuroRounded(document.parts_margin_ht)}
               </td>
@@ -299,6 +372,8 @@ export function StatisticsPage() {
             </li>
           </ul>
 
+          <RevenueTypes label={loaded.label} now={now} />
+
           {labor.data && labor.data.rows.length > 0 && (
             <section aria-labelledby="stats-labor" className="col gap-2.5">
               <h2 className="h2" id="stats-labor">
@@ -340,9 +415,10 @@ export function StatisticsPage() {
             </>
           )}
           <p className="hint">
-            Pièces : pièces, consommables et sous-traitance refacturés. Les avoirs sont déduits à la date de
-            leur émission. Les factures reprises de l’ancienne appli sans détail sont comptées en main
-            d’œuvre.
+            Pièces : pièces, consommables et sous-traitance refacturés. Parking : contrats et frais de
+            stationnement. Location : contrats de location et leurs frais. Les avoirs sont déduits du total, à
+            la date de leur émission, pas de chaque type. Les factures reprises de l’ancienne appli sans
+            détail sont comptées en main d’œuvre.
           </p>
         </div>
       )}

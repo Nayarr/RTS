@@ -166,7 +166,11 @@ returns table (
   rental_ht numeric,
   vehicle_sale_ht numeric,
   credit_notes_ht numeric,
-  total_ht numeric
+  total_ht numeric,
+  workshop_count bigint,
+  parking_count bigint,
+  rental_count bigint,
+  vehicle_sale_count bigint
 )
 language plpgsql
 stable
@@ -194,7 +198,12 @@ begin
            count(distinct e.invoice_id) as invoice_count,
            sum(e.labor_ht) as labor_ht, sum(e.parts_ht) as parts_ht, sum(e.parts_margin_ht) as parts_margin_ht,
            sum(e.parking_ht) as parking_ht, sum(e.rental_ht) as rental_ht, sum(e.vehicle_sale_ht) as vehicle_sale_ht,
-           sum(e.net_ht) as net_ht
+           sum(e.net_ht) as net_ht,
+           -- Factures de chaque type : une facture qui en mêle deux compte dans les deux
+           count(distinct e.invoice_id) filter (where e.labor_ht <> 0 or e.parts_ht <> 0) as workshop_count,
+           count(distinct e.invoice_id) filter (where e.parking_ht <> 0) as parking_count,
+           count(distinct e.invoice_id) filter (where e.rental_ht <> 0) as rental_count,
+           count(distinct e.invoice_id) filter (where e.vehicle_sale_ht <> 0) as vehicle_sale_count
     from public.v_invoice_line_economics e
     where e.issued_at >= v_from and e.issued_at < v_to
     group by 1
@@ -207,7 +216,9 @@ begin
   )
   select b.bucket, coalesce(r.invoice_count, 0), coalesce(r.labor_ht, 0), coalesce(r.parts_ht, 0),
          coalesce(r.parts_margin_ht, 0), coalesce(r.parking_ht, 0), coalesce(r.rental_ht, 0),
-         coalesce(r.vehicle_sale_ht, 0), coalesce(c.amount, 0), coalesce(r.net_ht, 0) - coalesce(c.amount, 0)
+         coalesce(r.vehicle_sale_ht, 0), coalesce(c.amount, 0), coalesce(r.net_ht, 0) - coalesce(c.amount, 0),
+         coalesce(r.workshop_count, 0), coalesce(r.parking_count, 0), coalesce(r.rental_count, 0),
+         coalesce(r.vehicle_sale_count, 0)
   from buckets b
   left join revenue r on r.bucket = b.bucket
   left join credits c on c.bucket = b.bucket

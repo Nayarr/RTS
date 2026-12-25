@@ -31,6 +31,10 @@ const month = (value: string, overrides: Partial<PeriodStatistics> = {}): Period
   rental_ht: 0,
   vehicle_sale_ht: 0,
   parts_margin_ht: 0,
+  workshop_count: 0,
+  parking_count: 0,
+  rental_count: 0,
+  vehicle_sale_count: 0,
   credit_notes_ht: 0,
   total_ht: 0,
   ...overrides,
@@ -98,8 +102,8 @@ describe('pilotage : écrans', () => {
       await screen.findByRole('figure', { name: 'Chiffre d’affaires HT par mois · 2026' }),
     ).toHaveTextContent('4,2k');
     const rows = screen.getAllByRole('row').slice(1);
-    expect(rows[0]).toHaveTextContent(/septembre 2026\s*1\s*600\s€\s*400\s€\s*150\s€\s*−100\s€\s*900\s€/);
-    expect(rows[1]).toHaveTextContent(/août 2026\s*4\s*3\s000\s€\s*1\s200\s€\s*350\s€\s*-\s*4\s200\s€/);
+    expect(rows[0]).toHaveTextContent(/septembre 2026\s*1\s*600\s€\s*400\s€\s*---150\s€\s*−100\s€\s*900\s€/);
+    expect(rows[1]).toHaveTextContent(/août 2026\s*4\s*3\s000\s€\s*1\s200\s€---350\s€\s*-\s*4\s200\s€/);
     expect(screen.getByRole('link', { name: 'Statistiques' })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -112,6 +116,9 @@ describe('pilotage : écrans', () => {
         parking_ht: 500,
         vehicle_sale_ht: 11_000,
         total_ht: 12_500,
+        workshop_count: 2,
+        parking_count: 1,
+        vehicle_sale_count: 1,
       }),
     ]);
     const { container } = renderRoutes([{ path: '/pilotage/statistiques', element: <StatisticsPage /> }], {
@@ -125,6 +132,18 @@ describe('pilotage : écrans', () => {
     expect(tip).toHaveTextContent(/Parking\s*500\s€/);
     expect(tip).toHaveTextContent(/Vente véhicule\s*11\s000\s€/);
     expect(tip).not.toHaveTextContent('Location');
+
+    const types = screen.getByRole('region', { name: 'CA par type de revenu · 2026' });
+    const cards = within(types).getAllByRole('listitem');
+    expect(cards).toHaveLength(4);
+    expect(cards[0]).toHaveTextContent(/Atelier.*1\s000\s€8 %2 factures/);
+    expect(cards[1]).toHaveTextContent(/Parking500\s€4 %1 facture$/);
+    expect(cards[2]).toHaveTextContent(/Location véhicule0\s€0 %0 facture$/);
+    expect(cards[3]).toHaveTextContent(/Vente véhicule11\s000\s€88 %1 facture$/);
+    const table = screen.getByRole('region', { name: 'Détail par mois' });
+    for (const name of ['Parking HT', 'Location HT', 'Vente véh. HT']) {
+      expect(within(table).getByRole('columnheader', { name })).toBeInTheDocument();
+    }
   });
 
   it('statistiques : le survol d’une colonne affiche le détail du mois', async () => {

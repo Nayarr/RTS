@@ -11063,12 +11063,16 @@ export type Database = {
           credit_notes_ht: number;
           invoice_count: number;
           labor_ht: number;
+          parking_count: number;
           parking_ht: number;
           parts_ht: number;
           parts_margin_ht: number;
+          rental_count: number;
           rental_ht: number;
           total_ht: number;
+          vehicle_sale_count: number;
           vehicle_sale_ht: number;
+          workshop_count: number;
         }[];
       };
       postpone_inbox_reply: { Args: { p_id: string }; Returns: boolean };

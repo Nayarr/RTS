@@ -3,7 +3,7 @@
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(30);
 
 \ir helpers/fixtures.psql
 
@@ -86,6 +86,11 @@ select results_eq(
             ('2019-03-06', 1, 100, 50, 30, 90, 0, 1000, 35, 1205),
             ('2019-03-07', 0, 0, 0, 0, 0, 0, 0, 124, -124) $$,
   'Par jour : chaque ligne dans un seul type, avoir déduit du total à sa date');
+select results_eq(
+  $$ select workshop_count, parking_count, rental_count, vehicle_sale_count
+     from public.period_statistics('2019-03-01', '2019-04-01', 'month') $$,
+  $$ values (2::bigint, 2::bigint, 1::bigint, 2::bigint) $$,
+  'Factures comptées par type : une facture qui en mêle plusieurs compte dans chacun');
 select is((select sum(labor_ht + parts_ht + parking_ht + rental_ht + vehicle_sale_ht - credit_notes_ht)
            from public.period_statistics('2019-03-01', '2019-04-01', 'month')),
           (select sum(total_ht) from public.period_statistics('2019-03-01', '2019-04-01', 'month')),

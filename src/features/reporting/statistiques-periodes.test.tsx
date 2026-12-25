@@ -26,6 +26,10 @@ const row = (bucket: string, total: number): PeriodStatistics => ({
   rental_ht: 0,
   vehicle_sale_ht: 0,
   parts_margin_ht: 0,
+  workshop_count: 0,
+  parking_count: 0,
+  rental_count: 0,
+  vehicle_sale_count: 0,
   credit_notes_ht: 0,
   total_ht: total,
 });

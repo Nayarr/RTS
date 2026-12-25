@@ -223,7 +223,7 @@ describe('pilotage : écrans', () => {
     expect(fetchProfitability).toHaveBeenCalledWith({ from: null, to: null });
     expect(screen.getByRole('button', { name: 'Tout' })).toHaveAttribute('aria-pressed', 'true');
     expect(dupont.closest('tr')).toHaveTextContent(
-      /2\s*1\s400\s€\s*1\s200\s€\s*200\s€\s*80\s€\s*13 h\s*12 h\s*-8 %\s*100\s€\/h\s*600\s€/,
+      /2\s*1\s400\s€\s*1\s200\s€\s*200\s€\s*---80\s€\s*13 h\s*12 h\s*-8 %\s*100\s€\/h\s*600\s€/,
     );
     expect(screen.queryByRole('link', { name: 'AB-123-CD' })).toBeNull();
 

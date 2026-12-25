@@ -21,9 +21,21 @@ export interface RevenueBreakdown {
 
 /** Revenus hors atelier, dans l'ordre d'affichage. */
 export const OTHER_REVENUE_TYPES = [
-  { key: 'parking_ht', label: 'Parking' },
-  { key: 'rental_ht', label: 'Location véhicule' },
-  { key: 'vehicle_sale_ht', label: 'Vente véhicule' },
+  { key: 'parking_ht', count: 'parking_count', label: 'Parking', short: 'Parking', color: '#4750B5' },
+  {
+    key: 'rental_ht',
+    count: 'rental_count',
+    label: 'Location véhicule',
+    short: 'Location',
+    color: '#C98A00',
+  },
+  {
+    key: 'vehicle_sale_ht',
+    count: 'vehicle_sale_count',
+    label: 'Vente véhicule',
+    short: 'Vente véh.',
+    color: '#9B3D8F',
+  },
 ] as const;
 
 /** Parking, location et vente de véhicule réunis. */
