@@ -32,7 +32,7 @@ export const SQL_VIEWS: Record<string, string> = {
   factures_lignes:
     'facture_id, ordre_id, type, description, categorie, quantite, prix_unitaire_ht, remise_pct, net_ht, prix_achat_ht, marque, ref_fabricant, fournisseur',
   chiffre_affaires:
-    'facture_id, numero, jour, client_id, ordre_id, type, ca_ht, main_oeuvre_ht, pieces_ht, marge_pieces_ht, heures_facturees',
+    'facture_id, numero, jour, client_id, ordre_id, type, ca_ht, main_oeuvre_ht, pieces_ht, marge_pieces_ht, heures_facturees, activite',
   paiements: 'facture_id, montant_ttc, moyen, paye_le, note',
   avoirs: 'numero, facture_id, emis_le, motif, montant_ht, montant_ttc',
   techniciens: 'id, nom, actif, groupe_repos',
@@ -82,6 +82,8 @@ Sens et valeurs :
 - chiffre_affaires : le seul endroit pour calculer un CA ou une marge (mêmes règles que l'appli : factures
   émises qui comptent, depuis la mise en service, avoirs en négatif). Une ligne par ligne de facture.
   main_oeuvre_ht inclut forfaits et déplacements ; pieces_ht inclut consommables et sous-traitance.
+  activite : atelier, parking, location (véhicules), vente_vehicule, avoir. main_oeuvre_ht et pieces_ht ne
+  comptent que l'atelier ; pour les autres activités, somme ca_ht.
 - factures : pour les documents, paiements et restes dus. statut draft (brouillon) ou issued (émise) :
   filtre issued. En retard : reste_du_ttc > 0.01 et echeance passée. Ne calcule pas un CA avec.
 - ordres.statut : assigned, in_progress, work_done, quote_pending, to_invoice, invoiced.

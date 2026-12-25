@@ -1,5 +1,6 @@
 import { addDays, mondayOf } from '@/features/planning/domain';
 import type { DateRange, ProfitabilityRow, TechnicianPerformanceRow } from './api';
+import { grossRevenue, type RevenueBreakdown } from './domain';
 
 // ---------------------------------------------------------------- Périodes
 
@@ -53,10 +54,8 @@ export const nextMonthStart = (month: string) => {
 
 // ---------------------------------------------------------------- Rentabilité
 
-export interface ProfitabilityFigures {
+export interface ProfitabilityFigures extends RevenueBreakdown {
   ro_count: number;
-  labor_ht: number;
-  parts_ht: number;
   parts_margin_ht: number;
   billed_hours: number;
   worked_hours: number;
@@ -73,6 +72,9 @@ const emptyFigures = (): ProfitabilityFigures => ({
   ro_count: 0,
   labor_ht: 0,
   parts_ht: 0,
+  parking_ht: 0,
+  rental_ht: 0,
+  vehicle_sale_ht: 0,
   parts_margin_ht: 0,
   billed_hours: 0,
   worked_hours: 0,
@@ -82,13 +84,16 @@ function addFigures(target: ProfitabilityFigures, row: ProfitabilityFigures) {
   target.ro_count += row.ro_count;
   target.labor_ht += row.labor_ht;
   target.parts_ht += row.parts_ht;
+  target.parking_ht += row.parking_ht;
+  target.rental_ht += row.rental_ht;
+  target.vehicle_sale_ht += row.vehicle_sale_ht;
   target.parts_margin_ht += row.parts_margin_ht;
   target.billed_hours += row.billed_hours;
   target.worked_hours += row.worked_hours;
 }
 
-export const revenue = (figures: Pick<ProfitabilityFigures, 'labor_ht' | 'parts_ht'>) =>
-  figures.labor_ht + figures.parts_ht;
+/** CA d'un client ou d'un véhicule, toutes activités (stationnement facturé avec l'OR compris). */
+export const revenue = (figures: RevenueBreakdown) => grossRevenue(figures);
 
 /** Regroupe les véhicules par client (du plus gros CA au plus petit) et calcule le total. */
 export function groupByClient(rows: ProfitabilityRow[]) {

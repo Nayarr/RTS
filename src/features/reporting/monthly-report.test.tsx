@@ -37,6 +37,9 @@ const report: MonthlyReport = {
     revenue_ht: 12_540.4,
     labor_ht: 8000,
     parts_ht: 4640.4,
+    parking_ht: 0,
+    rental_ht: 0,
+    vehicle_sale_ht: 0,
     parts_margin_ht: 1200,
     credit_notes_ht: 100,
     invoice_count: 10,
@@ -73,6 +76,9 @@ const client: ClientProfitability = {
   ro_count: 3,
   labor_ht: 2000,
   parts_ht: 500,
+  parking_ht: 0,
+  rental_ht: 0,
+  vehicle_sale_ht: 0,
   parts_margin_ht: 150,
   billed_hours: 20,
   worked_hours: 18,
@@ -120,6 +126,23 @@ describe('rapport mensuel : règles', () => {
       ['AB-123-CD', '-', 'Contrôle technique', '20/09/2026', 'Dépassé'],
       ['EF-456-GH', 'Logistique Martin', 'Contrôle hayon', '10/10/2026', 'À venir'],
     ]);
+  });
+
+  it('parking, location et vente de véhicule : une ligne chacun, seulement s’il y en a', () => {
+    const labels = (figures: Partial<MonthlyReport['figures']>) =>
+      monthlyReportTables({
+        report: { ...report, figures: { ...report.figures, ...figures } },
+        clients: [],
+        technicians: [],
+      }).figures;
+    expect(labels({ parking_ht: 350, vehicle_sale_ht: 11_500 }).slice(1, 6)).toEqual([
+      ['  dont main d’œuvre / forfaits', '8 000 €'],
+      ['  dont pièces', '4 640 €'],
+      ['  dont parking', '350 €'],
+      ['  dont vente véhicule', '11 500 €'],
+      ['  avoirs déduits', '-100 €'],
+    ]);
+    expect(labels({}).some(([label]) => label?.includes('parking'))).toBe(false);
   });
 
   it('mois vide : lignes « aucun »', () => {
@@ -174,6 +197,9 @@ describe('rapport mensuel : écran', () => {
         ro_count: 1,
         labor_ht: 100,
         parts_ht: 0,
+        parking_ht: 0,
+        rental_ht: 0,
+        vehicle_sale_ht: 0,
         parts_margin_ht: 0,
         billed_hours: 1,
         worked_hours: 1,

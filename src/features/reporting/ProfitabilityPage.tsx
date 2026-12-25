@@ -15,7 +15,7 @@ import {
   type ProfitabilityFigures,
 } from './analysis';
 import { fetchProfitability } from './api';
-import { formatEuroRounded } from './domain';
+import { formatEuroRounded, OTHER_REVENUE_TYPES } from './domain';
 import { PeriodFilter } from './PeriodFilter';
 import { ReportingHeader } from './ReportingTabs';
 import { usePeriod } from './use-period';
@@ -35,6 +35,11 @@ function FigureCells({ figures, unpaid }: { figures: ProfitabilityFigures; unpai
       <td className="r num b">{formatEuroRounded(revenue(figures))}</td>
       <td className="r num">{formatEuroRounded(figures.labor_ht)}</td>
       <td className="r num">{formatEuroRounded(figures.parts_ht)}</td>
+      {OTHER_REVENUE_TYPES.map(({ key }) => (
+        <td key={key} className="r num">
+          {figures[key] === 0 ? '-' : formatEuroRounded(figures[key])}
+        </td>
+      ))}
       <td className={cn('r num', figures.parts_margin_ht < 0 ? 'down' : '')}>
         {formatEuroRounded(figures.parts_margin_ht)}
       </td>
@@ -82,14 +87,19 @@ export function ProfitabilityPage() {
 
       {clients.length > 0 && (
         <section data-slot="card" className="card tbl-wrap overflow-x-auto!" aria-label="Rentabilité">
-          <table className="tbl dense">
+          <table className="tbl dense [&_td]:px-2! [&_td:first-child]:pl-4! [&_td:last-child]:pr-4! [&_th]:px-2! [&_th:first-child]:pl-4! [&_th:last-child]:pr-4!">
             <thead>
               <tr>
-                <th>Client / véhicule</th>
+                <th className="min-w-[200px]">Client / véhicule</th>
                 <th className="r">OR</th>
                 <th className="r">CA HT</th>
                 <th className="r">MO</th>
                 <th className="r">Pièces</th>
+                {OTHER_REVENUE_TYPES.map(({ key, short }) => (
+                  <th key={key} className="r">
+                    {short}
+                  </th>
+                ))}
                 <th className="r">Marge pièces</th>
                 <th className="r">H. facturées</th>
                 <th className="r">H. réelles</th>

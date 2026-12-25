@@ -12,6 +12,7 @@ import {
 } from '@/lib/pdf';
 import { revenue, type ClientProfitability, type TechnicianScore } from './analysis';
 import type { MonthlyReport } from './api';
+import { OTHER_REVENUE_TYPES } from './domain';
 
 export interface MonthlyReportData {
   report: MonthlyReport;
@@ -43,6 +44,10 @@ export function monthlyReportTables({ report, clients, technicians }: MonthlyRep
       ['Chiffre d’affaires HT', eur(f.revenue_ht)],
       ['  dont main d’œuvre / forfaits', eur(f.labor_ht)],
       ['  dont pièces', eur(f.parts_ht)],
+      ...OTHER_REVENUE_TYPES.filter(({ key }) => f[key] !== 0).map(({ key, label }) => [
+        `  dont ${label.toLowerCase()}`,
+        eur(f[key]),
+      ]),
       ...(f.credit_notes_ht > 0 ? [['  avoirs déduits', `-${eur(f.credit_notes_ht)}`]] : []),
       ['Marge sur pièces', eur(f.parts_margin_ht)],
       ['Factures émises', String(f.invoice_count)],

@@ -9,7 +9,10 @@ interface StatisticsRange {
   to: string;
 }
 
-/** Chiffre d'affaires HT de la période, par jour ou par mois (lignes à 0 comprises), dans l'ordre. */
+/**
+ * Chiffre d'affaires HT de la période, par jour ou par mois (lignes à 0 comprises), dans l'ordre.
+ * total_ht = labor + parts + parking + rental + vehicle_sale - credit_notes.
+ */
 export async function fetchPeriodStatistics(
   { from, to }: StatisticsRange,
   step: 'day' | 'month',
@@ -135,11 +138,15 @@ export async function fetchTechnicianSalaries({ from, to }: DateRange): Promise<
   return data;
 }
 
+/** labor + parts + parking + rental + vehicle_sale - credit_notes = revenue_ht. */
 export interface MonthlyReportFigures {
   revenue_ht: number;
   labor_ht: number;
   parts_ht: number;
   parts_margin_ht: number;
+  parking_ht: number;
+  rental_ht: number;
+  vehicle_sale_ht: number;
   credit_notes_ht: number;
   invoice_count: number;
   collected_ttc: number;

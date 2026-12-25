@@ -150,7 +150,7 @@ export const TOOLS: AgentTool[] = [
   tool({
     name: 'chiffres_du_mois',
     description:
-      'Bilan d’un mois : CA HT (main-d’œuvre, pièces, marge pièces), encaissé, impayés, OR ouverts, devis acceptés, échéances de contrôles à venir.',
+      'Bilan d’un mois : CA HT (main-d’œuvre, pièces, marge pièces, parking, location et vente de véhicules), encaissé, impayés, OR ouverts, devis acceptés, échéances de contrôles à venir.',
     input_schema: schema({ mois: string('Mois au format AAAA-MM') }, ['mois']),
     input: z.object({ mois: month }),
     run: (db, { mois }) => rows(db.rpc('monthly_report', { p_month: `${mois}-01` })),
@@ -158,7 +158,7 @@ export const TOOLS: AgentTool[] = [
   tool({
     name: 'evolution_mensuelle',
     description:
-      'CA HT mois par mois sur les derniers mois (factures, main-d’œuvre, pièces, marge pièces, avoirs) : pour comparer ou voir une tendance.',
+      'CA HT mois par mois sur les derniers mois (factures, main-d’œuvre, pièces, marge pièces, parking, location et vente de véhicules, avoirs) : pour comparer ou voir une tendance.',
     input_schema: schema({ nombre_de_mois: { type: 'integer', minimum: 1, maximum: 24 } }, [
       'nombre_de_mois',
     ]),

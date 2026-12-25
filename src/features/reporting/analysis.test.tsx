@@ -9,6 +9,7 @@ import {
   hoursGapPercent,
   periodRange,
   realHourlyRate,
+  revenue,
   scoreTechnicians,
   scoreTone,
   technicianRevenue,
@@ -36,6 +37,9 @@ const row = (overrides: Partial<ProfitabilityRow> = {}): ProfitabilityRow => ({
   ro_count: 1,
   labor_ht: 300,
   parts_ht: 200,
+  parking_ht: 0,
+  rental_ht: 0,
+  vehicle_sale_ht: 0,
   parts_margin_ht: 80,
   billed_hours: 3,
   worked_hours: 4,
@@ -126,6 +130,20 @@ describe('rentabilité : règles', () => {
     expect(total).toMatchObject({ ro_count: 3, labor_ht: 1300, parts_margin_ht: 75, unpaid_ttc: 600 });
   });
 
+  it('stationnement facturé avec l’OR : dans le CA, pas dans le taux horaire réel', () => {
+    const parked = row({ parking_ht: 90, rental_ht: 10, vehicle_sale_ht: 1000 });
+    expect(revenue(parked)).toBe(1600);
+    expect(realHourlyRate(parked)).toBe(75);
+    const { clients, total } = groupByClient([parked, row({ vehicle_id: 'v2', parking_ht: 30 })]);
+    expect(clients[0]).toMatchObject({
+      labor_ht: 600,
+      parking_ht: 120,
+      rental_ht: 10,
+      vehicle_sale_ht: 1000,
+    });
+    expect(revenue(total)).toBe(2130);
+  });
+
   it('écart d’heures, taux réel', () => {
     expect(hoursGapPercent(row())).toBeCloseTo(33.33, 1);
     expect(hoursGapPercent(row({ worked_hours: 0 }))).toBeNull();
@@ -205,7 +223,7 @@ describe('pilotage : écrans', () => {
     expect(fetchProfitability).toHaveBeenCalledWith({ from: null, to: null });
     expect(screen.getByRole('button', { name: 'Tout' })).toHaveAttribute('aria-pressed', 'true');
     expect(dupont.closest('tr')).toHaveTextContent(
-      /2\s*1\s400\s€\s*1\s200\s€\s*200\s€\s*80\s€\s*13 h\s*12 h\s*-8 %\s*100\s€\/h\s*600\s€/,
+      /2\s*1\s400\s€\s*1\s200\s€\s*200\s€\s*---80\s€\s*13 h\s*12 h\s*-8 %\s*100\s€\/h\s*600\s€/,
     );
     expect(screen.queryByRole('link', { name: 'AB-123-CD' })).toBeNull();
 
