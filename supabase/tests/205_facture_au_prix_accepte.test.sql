@@ -32,8 +32,8 @@ update public.quote_lines set unit_price = 50, discount_percent = 0 where quote_
 update public.quote_lines set unit_price = 150, discount_percent = 0 where quote_id = :'q1' and description = 'Disque';
 select public.set_quote_response(:'q1', 'accepted');
 -- Pièce ajoutée à l'OR après l'accord
-insert into public.ro_lines (repair_order_id, kind, position, line_type, description, quantity, unit_price)
-values ('50000000-0000-0000-0000-000000002051', 'planned', 3, 'part', 'Graisse', 1, 20);
+insert into public.ro_lines (repair_order_id, kind, position, line_type, description, quantity, unit_price, order_status)
+values ('50000000-0000-0000-0000-000000002051', 'planned', 3, 'part', 'Graisse', 1, 20, 'received');
 select public.build_invoice_draft(array['50000000-0000-0000-0000-000000002051']::uuid[]) as i1 \gset
 select results_eq(
   format($$ select description, quantity, unit_price, discount_percent, net_ht from public.invoice_lines
@@ -50,6 +50,7 @@ select lives_ok(format($$ select public.issue_invoice(%L) $$, :'i1'), 'Heures co
 select public.create_repair_order_from_quote(:'q1') as r1 \gset
 select throws_ok(format($$ select public.create_repair_order_from_quote(%L) $$, :'q1'),
                  'P0001', 'Un OR a déjà été créé pour ce devis', 'Un seul OR par devis fait depuis un OR');
+update public.ro_lines set order_status = 'received' where repair_order_id = :'r1' and line_type = 'part';
 select public.build_invoice_draft(array[:'r1']::uuid[]) as i2 \gset
 select is((select net_ht from public.invoice_lines where invoice_id = :'i2' and description = 'Disque'), 300.00,
           'OR du devis : prix accepté, sans la remise du client');
@@ -79,6 +80,7 @@ select is((select count(*)::int from public.invoice_lines where invoice_id = :'g
 -- Brouillon préparé avant ce contrôle : même pièce sur les deux OR
 insert into public.invoice_lines (invoice_id, repair_order_id, position, line_type, description, unit_price, quantity, vat_rate, source_ro_line_id)
 values (:'g', '50000000-0000-0000-0000-000000002052', 3002, 'part', 'Disque', 200, 2, 20, '51000000-0000-0000-0000-000000002054');
+update public.ro_lines set order_status = 'received' where repair_order_id in ('50000000-0000-0000-0000-000000002052', :'r2') and line_type = 'part';
 select throws_like(format($$ select public.issue_invoice(%L) $$, :'g'), '%déjà facturé (deux OR de cette facture)%',
                    'Même ligne de devis sur deux OR d''une facture : refusée');
 delete from public.invoice_lines where invoice_id = :'g' and position = 3002;
@@ -127,6 +129,7 @@ select results_eq(
             where invoice_id = %L and line_type = 'part' order by position $$, :'i4'),
   $$ values ('Filtre', 90.00::numeric, 0.00::numeric), ('Durite', 40.00, 0.00) $$,
   'Accord partiel : la ligne acceptée au prix du devis, pas la refusée');
+update public.ro_lines set order_status = 'received' where repair_order_id = :'r3' and line_type = 'part';
 select lives_ok(format($$ select public.issue_invoice(%L) $$, :'i4'), 'Accord partiel : facture émise');
 
 -- ------------------------------------------------------------ OR facturé : devis complémentaire clos

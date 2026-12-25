@@ -11,6 +11,7 @@ import {
   fetchInvoice,
   fetchInvoices,
   fetchMissingQuoteLines,
+  fetchPendingParts,
   fetchRepairOrderInvoices,
   type CreditNote,
   type InvoiceDetail,
@@ -44,6 +45,17 @@ export function useMissingQuoteLines(id: string, enabled: boolean) {
     queryKey: [...invoiceKey(id), 'missing-quote-lines'],
     queryFn: () => fetchMissingQuoteLines(id),
     enabled,
+  });
+}
+
+/** Pièces du brouillon pas encore reçues : relues à chaque retour sur la facture (statut changé sur l'OR). */
+export function usePendingParts(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...invoiceKey(id), 'pending-parts'],
+    queryFn: () => fetchPendingParts(id),
+    enabled,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 }
 

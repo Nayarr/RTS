@@ -10656,6 +10656,16 @@ export type Database = {
           unit_price: number;
         }[];
       };
+      invoice_pending_parts: {
+        Args: { p_invoice_id: string };
+        Returns: {
+          description: string;
+          order_status: Database['public']['Enums']['part_order_status'];
+          repair_order_id: string;
+          repair_order_number: string;
+          ro_line_id: string;
+        }[];
+      };
       invoice_service_date: { Args: { p_invoice_id: string }; Returns: string };
       invoiced_ro_lines: {
         Args: { p_from: string; p_to: string };

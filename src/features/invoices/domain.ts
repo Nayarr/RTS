@@ -51,12 +51,19 @@ export function issueWarnings(lines: InvoiceLine[], client: ClientBilling, missi
 }
 
 /** Ce qui empêche l'émission (mention obligatoire, refusée aussi par la base). */
-export function issueBlockers(client: ClientBilling): string[] {
-  return client.billing_address?.trim()
-    ? []
-    : [
-        'Renseigne l’adresse de facturation du client (carte « Client » sur cette page) avant d’émettre la facture.',
-      ];
+export function issueBlockers(client: ClientBilling, pendingParts = 0): string[] {
+  const blockers: string[] = [];
+  if (!client.billing_address?.trim())
+    blockers.push(
+      'Renseigne l’adresse de facturation du client (carte « Client » sur cette page) avant d’émettre la facture.',
+    );
+  if (pendingParts)
+    blockers.push(
+      pendingParts > 1
+        ? `${pendingParts} pièces ne sont pas « Reçues » : passe-les en « Reçue » sur l’OR avant d’émettre la facture.`
+        : '1 pièce n’est pas « Reçue » : passe-la en « Reçue » sur l’OR avant d’émettre la facture.',
+    );
+  return blockers;
 }
 
 /** Taux de TVA de la facture, celui qui porte le plus gros montant d'abord. */

@@ -374,6 +374,15 @@ export async function addMissingQuoteLines(invoiceId: string, quoteLineIds: stri
   return data;
 }
 
+/** Pièce du brouillon pas encore « Reçue » sur son OR : elle empêche l'émission. */
+export type PendingPart = Database['public']['Functions']['invoice_pending_parts']['Returns'][number];
+
+export async function fetchPendingParts(invoiceId: string): Promise<PendingPart[]> {
+  const { data, error } = await supabase.rpc('invoice_pending_parts', { p_invoice_id: invoiceId });
+  if (error) throw error;
+  return data;
+}
+
 /** Coordonnées de facturation gardées sur la fiche client (reprises à l'émission). */
 export async function updateClientBilling(
   clientId: string,

@@ -74,6 +74,7 @@ select ok(exists (select 1 from public.invoice_lines where invoice_id = :'invoic
 update public.invoice_lines set discount_percent = 0 where invoice_id = :'invoice_id' and line_type = 'part';
 select is((select discount_percent from public.invoice_lines where invoice_id = :'invoice_id' and line_type = 'part'),
           100.00::numeric, 'Une ligne de SAV ne repasse pas en payante');
+update public.ro_lines set order_status = 'received' where repair_order_id = :'sav_id' and line_type = 'part';
 select lives_ok(format($$ select public.issue_invoice(%L) $$, :'invoice_id'), 'Facture à 0 € émise');
 
 -- Compta : la pièce coûte 50 € (marge négative)

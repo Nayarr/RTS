@@ -79,8 +79,10 @@ import {
   useInvoiceMutation,
   useInvoicePdf,
   useMissingQuoteLines,
+  usePendingParts,
 } from './hooks';
 import { MissingQuoteLines } from './MissingQuoteLines';
+import { PendingParts } from './PendingParts';
 import { unbilledTimeWarning } from './unbilled-time';
 import { InvoiceStatusBadge, OutOfStatsBadge } from './PaymentStatusBadge';
 import { receiptAmount } from './receipts';
@@ -494,6 +496,7 @@ export function InvoicePage() {
   const isDirection = profile?.role === 'direction';
   const pdf = useInvoicePdf();
   const missing = useMissingQuoteLines(id, detail.data?.invoice.status === 'draft').data ?? [];
+  const pendingParts = usePendingParts(id, detail.data?.invoice.status === 'draft').data ?? [];
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = () => setDialog(null);
 
@@ -681,6 +684,11 @@ export function InvoicePage() {
               </div>
             )}
 
+            {draft && pendingParts.length > 0 && (
+              <div className="border-b px-6 py-3.5">
+                <PendingParts parts={pendingParts} />
+              </div>
+            )}
             {draft && missing.length > 0 && (
               <div className="border-b px-6 py-3.5">
                 <MissingQuoteLines invoiceId={invoice.id} lines={missing} />
@@ -805,7 +813,7 @@ export function InvoicePage() {
 
       {dialog === 'issue' && (
         <IssueDialog
-          blockers={issueBlockers(client)}
+          blockers={issueBlockers(client, pendingParts.length)}
           warnings={issueWarnings(lines, client, missing.length)}
           totalTtc={totals.ttc}
           pending={issue.isPending}
