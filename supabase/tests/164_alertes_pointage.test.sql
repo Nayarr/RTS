@@ -13,7 +13,7 @@ update public.app_settings set workday_start = '00:00', workday_end = '23:59:59'
 -- Les alertes de fin de journée tombent à 00:16 au plus tard : le test n'est fiable qu'après 00:20
 select (now() at time zone 'Europe/Paris')::time > time '00:20' as late_enough \gset
 -- Le dimanche est fermé : pas d'alerte « pas encore arrivé »
-select extract(isodow from public.paris_date(now())) <> 7 as open_today \gset
+select extract(isodow from public.paris_date(now())) <> 7 and not public.is_public_holiday(public.paris_date(now())) as open_today \gset
 
 insert into public.technicians (id, display_name, is_active) values
   ('10000000-0000-0000-0000-000000000c64', 'Carl', true),

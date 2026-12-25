@@ -14,8 +14,8 @@ update public.app_settings set saturday_hours = 4, expected_arrival = '00:00', l
                                -- Fin de pause à 00:05 : le retour possible à 5 minutes de la reprise
                                -- (160_retour_pause) ne raccourcit pas les 59 minutes testées ici
                                lunch_end = '00:05';
--- Les vérifications « jour travaillé » dépendent du jour où le test tourne : le dimanche est fermé
-select extract(isodow from public.paris_date(now())) <> 7 as open_today \gset
+-- Les vérifications « jour travaillé » dépendent du jour où le test tourne : fermé le dimanche et les jours fériés
+select extract(isodow from public.paris_date(now())) <> 7 and not public.is_public_holiday(public.paris_date(now())) as open_today \gset
 
 -- ---------------------------------------------------------------- Jours non travaillés
 update public.technicians set rest_group = 'A' where id = '10000000-0000-0000-0000-0000000000a1';
