@@ -312,7 +312,12 @@ function QuoteDocument({ quote, token }: { quote: PublicQuote; token: string }) 
             nouvelle proposition.
           </Notice>
         )}
-        {quote.status !== 'sent' && quote.status !== 'accepted' && quote.status !== 'refused' && (
+        {quote.status === 'abandoned' && (
+          <Notice tone="s-grey">
+            Ce devis a été annulé par l’atelier : contactez-le pour recevoir une nouvelle proposition.
+          </Notice>
+        )}
+        {(quote.status === 'draft' || quote.status === 'in_progress') && (
           <Notice tone="s-grey">
             Ce devis est en cours de modification par l’atelier. Contactez-le pour recevoir la dernière
             version.

@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { RepairOrderOverview } from '@/features/repair-orders/api';
+import { isQuoteAbandoned } from './domain';
 import { useQuoteState, useRepairOrderQuotes } from './hooks';
 import { OriginQuoteButton } from './OriginQuoteButton';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
@@ -26,7 +27,7 @@ export function OrderQuoteAction({ order, editable }: { order: RepairOrderOvervi
     );
   }
   if (quotes.isPending) return null;
-  const latest = quotes.data?.at(-1);
+  const latest = quotes.data?.filter((quote) => !isQuoteAbandoned(quote)).at(-1);
   if (latest) {
     return (
       <span className="row wrap gap-2.5">

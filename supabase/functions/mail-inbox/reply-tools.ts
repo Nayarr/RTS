@@ -71,6 +71,7 @@ export function scopedDb(db: SupabaseClient, clientId: string | null): SupabaseC
 /** Informations internes retirées de tout résultat (elles n'ont pas à figurer dans une réponse). */
 const INTERNAL_KEYS = new Set([
   'notes',
+  'abandon_reason',
   'revenue_ht',
   'purchase_price',
   'cost_ht',

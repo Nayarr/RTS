@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { repairOrdersKey } from '@/features/repair-orders/hooks';
-import { fetchQuote, fetchQuoteNumber, fetchQuoteState, fetchQuotes, fetchRepairOrderQuotes } from './api';
+import {
+  abandonQuote,
+  fetchQuote,
+  fetchQuoteNumber,
+  fetchQuoteState,
+  fetchQuotes,
+  fetchRepairOrderQuotes,
+  restoreQuote,
+} from './api';
 
 export const quotesKey = ['quotes'] as const;
 export const quoteKey = (id: string) => ['quotes', id] as const;
@@ -66,4 +74,14 @@ export function useQuoteMutation<TArgs, TData = unknown>(
       toast.error(errorMessage(error));
     },
   });
+}
+
+/** Abandon du devis : `mutate(raison)`. */
+export function useAbandonQuote(id: string) {
+  return useQuoteMutation((reason: string) => abandonQuote(id, reason), 'Devis abandonné');
+}
+
+/** Annulation de l'abandon (direction) : `mutate()`. */
+export function useRestoreQuote(id: string) {
+  return useQuoteMutation<void>(() => restoreQuote(id), 'Devis repris');
 }

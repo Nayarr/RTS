@@ -178,6 +178,14 @@ describe('devis en ligne (client, sans compte)', () => {
     expect(screen.queryByRole('button', { name: 'Accepter et signer' })).toBeNull();
   });
 
+  it('devis abandonné par l’atelier : consultable, sans réponse possible', async () => {
+    setup(quote({ status: 'abandoned' }));
+    expect(await screen.findByText(/Ce devis a été annulé par l’atelier/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accepter et signer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Refuser le devis' })).toBeNull();
+    expect(screen.queryByText(/en cours de modification/)).toBeNull();
+  });
+
   it('refus après confirmation, sans signature', async () => {
     vi.mocked(respondToQuote).mockResolvedValue({ status: 'refused' });
     setup(quote());

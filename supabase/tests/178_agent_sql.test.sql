@@ -18,7 +18,7 @@ insert into structure values
   ('consommables_mouvements', 'consommable_id, jour, quantite, motif, ordre_id'),
   ('contrats', 'id, client_id, client, prestation, tous_les_mois, tous_les_km, prix_mensuel_ht, debut_le, fin_le, actif'),
   ('contrats_vehicules', 'contrat_id, vehicule_id, plaque, dernier_entretien_le, km_depuis, rdv_pris, entretien_a_faire'),
-  ('devis', 'id, numero, statut, client_id, vehicule_id, ordre_id, ordre_cree_id, client, plaque, total_ht, total_ttc, cree_le, envoye_le, accepte_le, refuse_le, valable_jusqu_au, transforme_en_or'),
+  ('devis', 'id, numero, statut, client_id, vehicule_id, ordre_id, ordre_cree_id, client, plaque, total_ht, total_ttc, cree_le, envoye_le, accepte_le, refuse_le, valable_jusqu_au, transforme_en_or, abandonne_le, raison_abandon'),
   ('devis_lignes', 'devis_id, partie, type, description, categorie, quantite, prix_unitaire_ht, net_ht, prix_achat_ht'),
   ('factures', 'id, numero, statut, client_id, client, vehicule, km, emise_le, echeance, total_ht, total_ttc, paye_ttc, avoirs_ttc, reste_du_ttc, etat_paiement, dernier_paiement_le, nb_relances, derniere_relance_le, location_id, contrat_id, hors_stats'),
   ('factures_lignes', 'facture_id, ordre_id, type, description, categorie, quantite, prix_unitaire_ht, remise_pct, net_ht, prix_achat_ht, marque, ref_fabricant, fournisseur'),

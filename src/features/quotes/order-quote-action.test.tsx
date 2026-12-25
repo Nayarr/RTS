@@ -90,7 +90,11 @@ describe('devis dans l’encadré de la fiche OR', () => {
 
   it('OR créé depuis un devis : devis d’origine et son état (transformé en OR)', async () => {
     vi.mocked(fetchQuoteNumber).mockResolvedValue('DV2026-0042');
-    vi.mocked(fetchQuoteState).mockResolvedValue({ status: 'accepted', order_created: true });
+    vi.mocked(fetchQuoteState).mockResolvedValue({
+      status: 'accepted',
+      order_created: true,
+      abandoned_at: null,
+    });
     render(order({ origin_quote_id: ORIGIN }));
     expect(await screen.findByRole('link', { name: 'Devis DV2026-0042' })).toHaveAttribute(
       'href',

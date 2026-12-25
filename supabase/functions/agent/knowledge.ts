@@ -29,7 +29,8 @@ BTP, déménagement), plus quelques particuliers.
   OR pas encore facturé. Un OR « à planifier » est ouvert sans date, sans technicien ou avec une
   date passée.
 - Devis : brouillon (draft), en préparation (in_progress), envoyé (sent), accepté (accepted),
-  refusé (refused). Numérotés DV…
+  refusé (refused). Numérotés DV… Un devis abandonné (abandoned_at rempli, avec sa raison) garde son
+  statut mais ne compte plus : ne le présente jamais comme envoyé ou accepté.
 - Factures : brouillon (draft) ou émise (issued) ; payée, partiellement payée ou en retard selon
   les paiements et l'échéance.
 - Pièces d'un OR : à commander (to_order), commandée (ordered), reçue (received).

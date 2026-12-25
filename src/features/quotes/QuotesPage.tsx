@@ -11,14 +11,21 @@ import { usePagination } from '@/lib/use-pagination';
 import { addDays } from '@/features/planning/domain';
 import { todayIso } from '@/features/repair-orders/schemas';
 import { cn } from '@/lib/utils';
-import type { QuoteOverview, QuoteStatus } from './api';
-import { CONVERTED_META, QUOTE_STATUS_META, QUOTE_STATUS_ORDER, quoteDisplayStatus } from './domain';
+import type { QuoteOverview } from './api';
+import {
+  CONVERTED_META,
+  isQuoteSent,
+  matchesQuoteFilter,
+  QUOTE_STATUS_META,
+  QUOTE_STATUS_ORDER,
+  quoteAcceptanceRate,
+  quoteDisplayStatus,
+  type QuoteFilter,
+} from './domain';
 import { useQuotes } from './hooks';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
 
-type Filter = 'all' | 'no_order' | 'converted' | QuoteStatus;
-
-const FILTERS: { value: Filter; label: string; color?: string }[] = [
+const FILTERS: { value: QuoteFilter; label: string; color?: string }[] = [
   { value: 'all', label: 'Tous' },
   ...QUOTE_STATUS_ORDER.flatMap((status) => {
     const option = {
@@ -35,12 +42,6 @@ const FILTERS: { value: Filter; label: string; color?: string }[] = [
 ];
 
 const PAGE_SIZE = 20;
-
-function matchesFilter(quote: QuoteOverview, filter: Filter) {
-  if (filter === 'all') return true;
-  if (filter === 'no_order') return !quote.repair_order_number;
-  return quoteDisplayStatus(quote) === filter;
-}
 
 function matchesSearch(quote: QuoteOverview, search: string) {
   if (!search) return true;
@@ -60,36 +61,29 @@ export function QuotesPage() {
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [filter, setFilter] = useState<Filter>(
+  const [filter, setFilter] = useState<QuoteFilter>(
     () => FILTERS.find(({ value }) => value === params.get('filtre'))?.value ?? 'all',
   );
   const [search, setSearch] = useState('');
 
   const list = useMemo(
-    () => (quotes.data ?? []).filter((q) => matchesFilter(q, filter) && matchesSearch(q, search.trim())),
+    () => (quotes.data ?? []).filter((q) => matchesQuoteFilter(q, filter) && matchesSearch(q, search.trim())),
     [quotes.data, filter, search],
   );
   const counts = useMemo(() => {
     const all = quotes.data ?? [];
     return Object.fromEntries(
-      FILTERS.map(({ value }) => [value, all.filter((q) => matchesFilter(q, value)).length]),
+      FILTERS.map(({ value }) => [value, all.filter((q) => matchesQuoteFilter(q, value)).length]),
     );
   }, [quotes.data]);
 
   const all = quotes.data ?? [];
-  const sent = all.filter((quote) => quote.status === 'sent');
-  const since = addDays(todayIso(), -90);
-  const decided = all.filter(
-    (quote) =>
-      (quote.status === 'accepted' || quote.status === 'refused') && quote.created_at.slice(0, 10) >= since,
-  );
-  const rate = decided.length
-    ? Math.round((decided.filter((quote) => quote.status === 'accepted').length / decided.length) * 100)
-    : null;
+  const sent = all.filter(isQuoteSent);
+  const rate = quoteAcceptanceRate(all, addDays(todayIso(), -90));
   const kpis = [
     {
       icon: <FileText className="i s" />,
-      value: String(all.filter((q) => q.status === 'draft' || q.status === 'in_progress').length),
+      value: String(all.filter((q) => ['draft', 'in_progress'].includes(quoteDisplayStatus(q))).length),
       label: 'À faire / en cours',
     },
     {
