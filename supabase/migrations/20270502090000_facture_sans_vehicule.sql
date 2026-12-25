@@ -172,7 +172,9 @@ begin
     || E'    -- Factures sans OR ni véhicule ; avoir partiel : le prix d''achat reste payé\n'
     || E'    select e.client_id as id,\n'
     || E'           sum(round(e.labor_ht * k.share, 2)) as labor, sum(round(e.parts_ht * k.share, 2)) as parts,\n'
-    || E'           sum(round(e.parts_margin_ht - e.parts_ht * (1 - k.share), 2)) as margin, sum(e.billed_hours) as hours\n'
+    || E'           sum(round(e.parts_margin_ht - e.parts_ht * (1 - k.share), 2)) as margin, sum(e.billed_hours) as hours,\n'
+    || E'           sum(round(e.parking_ht * k.share, 2)) as parking, sum(round(e.rental_ht * k.share, 2)) as rental,\n'
+    || E'           sum(round(e.vehicle_sale_ht * k.share, 2)) as sale\n'
     || E'    from public.v_invoice_line_economics e\n'
     || E'    join (\n'
     || E'      select i.id, public.invoice_kept_share(i.id, i.total_ttc) as share\n'
@@ -189,17 +191,18 @@ begin
     raise exception 'profitability_report : début de la requête introuvable';
   end if;
   v_new := replace(v_step,
-    E'  group by ro.client_id, c.name, ro.vehicle_id, v.plate\n  order by sum(p.labor_ht + p.parts_ht) desc, v.plate;\n',
+    E'  group by ro.client_id, c.name, ro.vehicle_id, v.plate\n  order by sum(p.labor_ht + p.parts_ht + p.parking_ht + p.rental_ht + p.vehicle_sale_ht) desc, v.plate;\n',
     E'  group by ro.client_id, c.name, ro.vehicle_id, v.plate\n'
     || E'  union all\n'
-    || E'  select f.id, c.name, null::uuid, ''Sans véhicule'', 0::bigint, f.labor, f.parts, f.margin, f.hours, 0::numeric,\n'
+    || E'  select f.id, c.name, null::uuid, ''Sans véhicule'', 0::bigint, f.labor, f.parts, f.margin,\n'
+    || E'         f.parking, f.rental, f.sale, f.hours, 0::numeric,\n'
     || E'         coalesce(u.amount, 0)\n'
     || E'  from free f\n'
     || E'  join public.clients c on c.id = f.id\n'
     || E'  left join unpaid u on u.client_id = f.id\n'
-    || E'  ) x(client_id, client_name, vehicle_id, plate, ro_count, labor_ht, parts_ht, parts_margin_ht, billed_hours,\n'
-    || E'      worked_hours, client_unpaid_ttc)\n'
-    || E'  order by x.labor_ht + x.parts_ht desc, x.plate;\n');
+    || E'  ) x(client_id, client_name, vehicle_id, plate, ro_count, labor_ht, parts_ht, parts_margin_ht, parking_ht,\n'
+    || E'      rental_ht, vehicle_sale_ht, billed_hours, worked_hours, client_unpaid_ttc)\n'
+    || E'  order by x.labor_ht + x.parts_ht + x.parking_ht + x.rental_ht + x.vehicle_sale_ht desc, x.plate;\n');
   if v_new = v_step then
     raise exception 'profitability_report : fin de la requête introuvable';
   end if;
