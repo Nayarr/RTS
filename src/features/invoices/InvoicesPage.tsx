@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { BellRing, ChevronRight, Download, HandCoins, Info, Layers } from 'lucide-react';
+import { BellRing, ChevronRight, Download, HandCoins, Info, Layers, Plus } from 'lucide-react';
 import { PageHeader } from '@/app/PageHeader';
 import { parisDay } from '@/lib/paris-day';
 import { FilterChips, Pager, SearchField, TableFooterBar } from '@/components/ListControls';
@@ -10,11 +10,13 @@ import { Input } from '@/components/ui/input';
 import { useProfile } from '@/features/auth/useProfile';
 import { formatDate, normalizeKey } from '@/features/repair-orders/constants';
 import { formatEuro } from '@/lib/numbers';
+import { cn } from '@/lib/utils';
 import { useIsDesktop } from '@/lib/use-media-query';
 import { usePagination } from '@/lib/use-pagination';
 import type { InvoiceOverview } from './api';
 import { isPartiallyPaid } from './domain';
 import { DuesExportDialog } from './DuesExportDialog';
+import { FreeInvoiceDialog } from './FreeInvoiceDialog';
 import { GroupedInvoiceDialog } from './GroupedInvoiceDialog';
 import { InvoiceExportDialog } from './InvoiceExportDialog';
 import { OverdueRemindersDialog } from './OverdueRemindersDialog';
@@ -80,11 +82,11 @@ function DocumentTabs() {
   );
 }
 
-function GroupedInvoiceButton() {
+function GroupedInvoiceButton({ secondary = false }: { secondary?: boolean }) {
   const [grouping, setGrouping] = useState(false);
   return (
     <>
-      <Button onClick={() => setGrouping(true)}>
+      <Button variant={secondary ? 'outline' : 'default'} onClick={() => setGrouping(true)}>
         <Layers /> Facture groupée
       </Button>
       {grouping && <GroupedInvoiceDialog onClose={() => setGrouping(false)} />}
@@ -97,7 +99,8 @@ function InvoiceList() {
   const { data: profile } = useProfile();
   const isAccountant = profile?.role === 'accountant';
   // L'export comptable : direction et comptable
-  const canExport = profile?.role === 'direction' || isAccountant;
+  const isDirection = profile?.role === 'direction';
+  const canExport = isDirection || isAccountant;
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -111,6 +114,7 @@ function InvoiceList() {
   const [reminding, setReminding] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportingDues, setExportingDues] = useState(false);
+  const [creatingFree, setCreatingFree] = useState(false);
 
   const list = useMemo(() => {
     const filtered = (invoices.data ?? []).filter(
@@ -148,7 +152,12 @@ function InvoiceList() {
         title="Factures"
         actions={
           <>
-            <span className="sub hidden max-w-[380px] text-right text-[13px] xl:inline">
+            <span
+              className={cn(
+                'sub hidden max-w-[380px] text-right text-[13px]',
+                isDirection ? '2xl:inline' : 'xl:inline',
+              )}
+            >
               Les factures se préparent depuis l’OR (« Facturer ») ou en regroupant plusieurs OR.
             </span>
             <Button variant="outline" onClick={() => setExportingDues(true)}>
@@ -164,7 +173,12 @@ function InvoiceList() {
                 <BellRing /> Relancer les retards
               </Button>
             )}
-            <GroupedInvoiceButton />
+            <GroupedInvoiceButton secondary={isDirection} />
+            {isDirection && (
+              <Button onClick={() => setCreatingFree(true)}>
+                <Plus /> Facture sans véhicule
+              </Button>
+            )}
           </>
         }
       />
@@ -346,6 +360,7 @@ function InvoiceList() {
       {reminding && (
         <OverdueRemindersDialog invoices={invoices.data ?? []} onClose={() => setReminding(false)} />
       )}
+      {creatingFree && <FreeInvoiceDialog onClose={() => setCreatingFree(false)} />}
       {exportingDues && <DuesExportDialog onClose={() => setExportingDues(false)} />}
       {exporting && (
         <InvoiceExportDialog

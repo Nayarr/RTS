@@ -521,6 +521,24 @@ describe('brouillon de facture', () => {
     rect.mockRestore();
   });
 
+  it('sans OR ni immatriculation : pas de bloc véhicule, copie réservée à la direction', async () => {
+    const free = {
+      invoice: invoice({
+        vehicle_label: null,
+        mileage: null,
+        repair_order_ids: [],
+        repair_order_numbers: [],
+      }),
+    };
+    const { unmount } = setupInvoice(free);
+    expect(await screen.findByRole('button', { name: /Dupliquer/ })).toBeInTheDocument();
+    expect(screen.queryByText('Véhicule :')).toBeNull();
+    unmount();
+    setupInvoice(free, 'reception');
+    expect(await screen.findByRole('region', { name: 'Facture' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Dupliquer/ })).toBeNull();
+  });
+
   it('sans adresse du client : émission bloquée', async () => {
     vi.mocked(issueInvoice).mockClear();
     setupInvoice();
