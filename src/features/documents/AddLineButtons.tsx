@@ -39,9 +39,11 @@ import { Label } from '@/components/ui/label';
 import { errorMessage } from '@/lib/error-message';
 import { decimalField, decimalText, decimalValue, formatEuro } from '@/lib/numbers';
 import { useLaborRates, useServicePackages } from './hooks';
+import { MiscLinesMenu } from './MiscLinesMenu';
 import {
   laborRateKey,
   packagesFor,
+  type EditableLine,
   type LaborCategory,
   type NewLine,
   type ServicePackage,
@@ -495,11 +497,14 @@ function PartDialog({
 export function AddLineButtons({
   vehicleType,
   laborRate,
+  lines,
   onAdd,
   tires,
 }: {
   vehicleType: VehicleType;
   laborRate: number;
+  /** Lignes déjà sur le document : le menu « Divers » signale celles qui y sont. */
+  lines: Pick<EditableLine, 'line_type' | 'description'>[];
   onAdd: (line: NewLine) => Promise<unknown>;
   /** Pneus du stock (taille relevée sur la fiche de contrôle de l'OR). */
   tires?: {
@@ -551,6 +556,7 @@ export function AddLineButtons({
       >
         <Type /> Insérer une ligne de texte
       </Button>
+      <MiscLinesMenu lines={lines} disabled={pending} onAdd={add} />
 
       {open === 'labor' && (
         <LaborDialog
