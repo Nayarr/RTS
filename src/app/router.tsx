@@ -139,6 +139,27 @@ export const routes: RouteObject[] = [
                     lazy: page(() => import('@/features/rentals/RentalReturnPage'), 'RentalReturnPage'),
                   },
                   {
+                    path: '/location/parking',
+                    lazy: page(
+                      () => import('@/features/parking-contracts/ParkingContractsPage'),
+                      'ParkingContractsPage',
+                    ),
+                  },
+                  {
+                    path: '/location/parking/nouveau',
+                    lazy: page(
+                      () => import('@/features/parking-contracts/NewParkingContractPage'),
+                      'NewParkingContractPage',
+                    ),
+                  },
+                  {
+                    path: '/location/parking/:id',
+                    lazy: page(
+                      () => import('@/features/parking-contracts/ParkingContractPage'),
+                      'ParkingContractPage',
+                    ),
+                  },
+                  {
                     path: '/location/flotte',
                     lazy: page(() => import('@/features/rentals/FleetPage'), 'FleetPage'),
                   },

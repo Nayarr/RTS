@@ -36,6 +36,7 @@ import {
   type PublicSignature,
 } from './api';
 import { DocumentHead, Notice, OnlineSignatureForm, PublicHeader } from './document-ui';
+import { ParkingDocument } from './ParkingDocument';
 import { RentalDocument } from './RentalDocument';
 
 type TableLine = Pick<
@@ -685,6 +686,8 @@ export function PublicDocumentPage() {
   else if (data?.type === 'signature') content = <SignatureDocument request={data} token={token} />;
   else if (data?.type === 'rental' || data?.type === 'rental_signature')
     content = <RentalDocument contract={data} token={token} />;
+  else if (data?.type === 'parking' || data?.type === 'parking_signature')
+    content = <ParkingDocument contract={data} token={token} />;
   else content = message('Ce document est introuvable ou le lien a expiré.');
 
   return <div className="min-h-dvh bg-background print:bg-white">{content}</div>;

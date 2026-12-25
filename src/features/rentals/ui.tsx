@@ -19,6 +19,7 @@ export function LocationTabs() {
       links={[
         { to: '/location', label: 'Vue d’ensemble' },
         { to: '/location/contrats', label: 'Locations' },
+        { to: '/location/parking', label: 'Parking' },
         { to: '/location/flotte', label: 'Flotte' },
       ]}
     />

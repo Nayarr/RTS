@@ -27,6 +27,7 @@ const company: CompanyValues = {
   rcs: 'RCS Pontoise',
   iban: 'fr14 2004 1010 0505 0001 3m02 606',
   bic: 'bnpafrpp',
+  consumer_mediator: '',
 };
 
 describe('pickDirty', () => {

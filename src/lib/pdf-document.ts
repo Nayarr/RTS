@@ -32,8 +32,24 @@ export const docMoney = (value: number) => pdfMoney(value);
 /** Quantité imprimée : « 2 », « 1,5 », sans unité (pas de « h » pour la main d'œuvre). */
 export const docQuantity = (quantity: number) => String(quantity).replace('.', ',');
 
+/** Coordonnées imprimées en tête d'un document. */
+export type DocumentCompany = Pick<
+  CompanySettings,
+  | 'legal_name'
+  | 'legal_form'
+  | 'share_capital'
+  | 'address_line'
+  | 'postal_code'
+  | 'city'
+  | 'email'
+  | 'phone'
+  | 'siret'
+  | 'vat_number'
+  | 'rcs'
+>;
+
 /** Coordonnées légales sous la raison sociale. */
-function legalLine(company: CompanySettings) {
+function legalLine(company: DocumentCompany) {
   return [
     company.legal_form && company.share_capital
       ? `${company.legal_form} au capital de ${company.share_capital}`
@@ -49,7 +65,7 @@ function legalLine(company: CompanySettings) {
 /** En-tête : logo, raison sociale et coordonnées, type de document et numéro à droite. */
 export function drawDocumentHeader(
   doc: jsPDF,
-  company: CompanySettings,
+  company: DocumentCompany,
   logo: string | null,
   kind: string,
   number: string,
