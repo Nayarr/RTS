@@ -89,6 +89,10 @@ vi.mock('@/features/documents/hooks', async (importOriginal) => ({
     data: [{ category: 'pl', label: 'PL', labor_line_label: 'MO PL', hourly_rate: 90, updated_at: '' }],
   }),
 }));
+vi.mock('@/features/catalogs/api', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  fetchMiscLines: vi.fn().mockResolvedValue([]),
+}));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const invoice = (overrides: Partial<InvoiceOverview> = {}): InvoiceOverview =>

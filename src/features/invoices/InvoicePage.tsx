@@ -729,6 +729,7 @@ export function InvoicePage() {
                 <AddLineButtons
                   vehicleType={data.vehicleType}
                   laborRate={data.laborRate}
+                  lines={lines}
                   tires={{
                     documentLabel: 'facture',
                     repairOrderId: singleOrder ?? null,

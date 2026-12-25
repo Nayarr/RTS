@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { decimalField, decimalText, decimalValue } from '@/lib/numbers';
-import type { Consumable, ConsumableInput, Part, PartInput } from './api';
+import type { Consumable, ConsumableInput, MiscLineInput, MiscLineRow, Part, PartInput } from './api';
 import { marginPercent } from '@/lib/margin';
 
 const optionalText = z.string().trim().max(120);
@@ -124,3 +124,25 @@ export function partLinePatch(
   };
 }
 export type PartLinePatch = ReturnType<typeof partLinePatch>;
+
+// ---------------------------------------------------------------- Lignes « Divers »
+
+export const miscLineSchema = z.object({
+  label: z.string().trim().min(1, 'Indique le libellé').max(120),
+  /** Vide : prix à saisir sur le document. */
+  unit_price: decimalField(),
+  quantity: decimalField({ required: true, positive: true }),
+});
+export type MiscLineValues = z.infer<typeof miscLineSchema>;
+
+export const miscLineToForm = (line: MiscLineRow | null): MiscLineValues => ({
+  label: line?.label ?? '',
+  unit_price: decimalText(line?.unit_price),
+  quantity: decimalText(line?.quantity ?? 1),
+});
+
+export const miscLineFromForm = (v: MiscLineValues): MiscLineInput => ({
+  label: v.label.trim(),
+  unit_price: decimalValue(v.unit_price),
+  quantity: decimalValue(v.quantity) ?? 1,
+});
