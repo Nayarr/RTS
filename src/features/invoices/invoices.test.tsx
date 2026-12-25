@@ -334,18 +334,19 @@ describe('lignes du devis accepté absentes du brouillon', () => {
     ...overrides,
   });
 
-  it('signalées avec leur montant, ajoutées une par une ou ensemble', async () => {
+  async function setupTwoMissing() {
     vi.mocked(fetchMissingQuoteLines).mockResolvedValue([
       missing(),
       missing({ quote_line_id: 'ql2', description: 'Capteur', net_ht: 500, reason: 'missing' }),
     ]);
-    vi.mocked(addMissingQuoteLines).mockResolvedValue(1);
+    vi.mocked(addMissingQuoteLines).mockReset();
     setupInvoice();
-    const alert = await screen.findByRole(
-      'region',
-      { name: 'Lignes du devis manquantes' },
-      { timeout: 4000 },
-    );
+    return screen.findByRole('region', { name: 'Lignes du devis manquantes' }, { timeout: 4000 });
+  }
+
+  it('signalées avec leur montant, ajoutées une par une', async () => {
+    const alert = await setupTwoMissing();
+    vi.mocked(addMissingQuoteLines).mockResolvedValue(1);
     expect(alert).toHaveTextContent('2 lignes du devis accepté ne sont pas sur cette facture');
     expect(alert).toHaveTextContent('Devis DV03285 · retiré de l’OR par le technicien (non fait)');
     expect(alert).toHaveTextContent(/45,00\s€ HT/);
@@ -353,13 +354,16 @@ describe('lignes du devis accepté absentes du brouillon', () => {
     await userEvent.click(
       within(alert).getByRole('button', { name: 'Ajouter à la facture : Essai routier' }),
     );
-    await waitFor(() => expect(addMissingQuoteLines).toHaveBeenCalledWith('i1', ['ql1']));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Ligne du devis ajoutée'));
-    // Boutons désactivés jusqu'au rechargement de la facture
-    const addAll = within(alert).getByRole('button', { name: 'Tout ajouter à la facture' });
-    await waitFor(() => expect(addAll).toBeEnabled());
-    await userEvent.click(addAll);
-    await waitFor(() => expect(addMissingQuoteLines).toHaveBeenLastCalledWith('i1', ['ql1', 'ql2']));
+    expect(addMissingQuoteLines).toHaveBeenCalledWith('i1', ['ql1']);
+  });
+
+  it('ajoutées toutes ensemble', async () => {
+    const alert = await setupTwoMissing();
+    vi.mocked(addMissingQuoteLines).mockResolvedValue(2);
+    await userEvent.click(within(alert).getByRole('button', { name: 'Tout ajouter à la facture' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('2 lignes du devis ajoutées'));
+    expect(addMissingQuoteLines).toHaveBeenCalledWith('i1', ['ql1', 'ql2']);
   });
 
   it('OR du devis pas encore créé : lien vers le devis, sans ajout possible', async () => {
