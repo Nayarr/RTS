@@ -342,27 +342,32 @@ export const TOOLS: AgentTool[] = [
   tool({
     name: 'devis',
     description:
-      'Devis récents avec leur statut (draft brouillon, in_progress en préparation, sent envoyé, accepted accepté, refused refusé) : numéro, client, plaque, montant TTC, validité. Filtre client possible.',
+      'Devis récents avec leur statut (draft brouillon, in_progress en préparation, sent envoyé, accepted accepté, refused refusé, abandonne abandonné) : numéro, client, plaque, montant TTC, validité. Filtre client possible.',
     input_schema: schema(
       {
-        statut: { type: 'string', enum: ['tous', 'draft', 'in_progress', 'sent', 'accepted', 'refused'] },
+        statut: {
+          type: 'string',
+          enum: ['tous', 'draft', 'in_progress', 'sent', 'accepted', 'refused', 'abandonne'],
+        },
         client: string('Nom du client (ou une partie)'),
       },
       ['statut'],
     ),
     input: z.object({
-      statut: z.enum(['tous', 'draft', 'in_progress', 'sent', 'accepted', 'refused']),
+      statut: z.enum(['tous', 'draft', 'in_progress', 'sent', 'accepted', 'refused', 'abandonne']),
       client: text().optional(),
     }),
     run: (db, { statut, client }) => {
       let query = db
         .from('v_quotes_overview')
         .select(
-          'number, status, client_name, plate, total_ttc, issued_at, valid_until, sent_at, accepted_at, refused_at, repair_order_number, resulting_repair_order_number',
+          'number, status, client_name, plate, total_ttc, issued_at, valid_until, sent_at, accepted_at, refused_at, abandoned_at, abandon_reason, repair_order_number, resulting_repair_order_number',
         )
         .order('created_at', { ascending: false })
         .limit(30);
-      if (statut !== 'tous') query = query.eq('status', statut);
+      // Un devis abandonné garde son statut d'avant : il sort des autres filtres
+      if (statut === 'abandonne') query = query.not('abandoned_at', 'is', null);
+      else if (statut !== 'tous') query = query.eq('status', statut).is('abandoned_at', null);
       if (client) query = query.ilike('client_name', like(client));
       return rows(query);
     },
@@ -379,7 +384,7 @@ export const TOOLS: AgentTool[] = [
         db
           .from('v_quotes_overview')
           .select(
-            'id, number, status, client_name, plate, issued_at, valid_until, sent_at, accepted_at, accepted_by_name, refused_at, notes, repair_order_number, resulting_repair_order_number, total_ht, total_vat, total_ttc',
+            'id, number, status, client_name, plate, issued_at, valid_until, sent_at, accepted_at, accepted_by_name, refused_at, abandoned_at, abandon_reason, notes, repair_order_number, resulting_repair_order_number, total_ht, total_vat, total_ttc',
           )
           .eq('number', number)
           .limit(1),
@@ -498,7 +503,9 @@ export const TOOLS: AgentTool[] = [
             .limit(15),
         ),
         read(
-          db.from('v_quotes_overview').select('number, status, total_ttc').eq('repair_order_id', order.id),
+          db.from('v_quotes_overview')
+            .select('number, status, abandoned_at, total_ttc')
+            .eq('repair_order_id', order.id),
         ),
         read(
           db.from('v_invoices_overview')

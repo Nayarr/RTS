@@ -10,6 +10,7 @@ import {
   updateClientContact,
   type ClientContact,
 } from '@/features/documents/client-contact';
+import { isQuoteSent } from '@/features/quotes/domain';
 import { useRepairOrderQuotes } from '@/features/quotes/hooks';
 import { fetchSettings } from '@/features/settings/api';
 import type { ContactValues, SendLinkMessage } from '@/lib/send-links';
@@ -42,7 +43,7 @@ export function ClientMessagesCard({ order }: { order: RepairOrderOverview }) {
     queryFn: () => fetchSentClientMessages(order.id),
   });
   const quotes = useRepairOrderQuotes(order.id);
-  const sentQuote = [...(quotes.data ?? [])].reverse().find((quote) => quote.status === 'sent');
+  const sentQuote = [...(quotes.data ?? [])].reverse().find(isQuoteSent);
   const suggestion = suggestedMessage(order.status, Boolean(sentQuote), sent.data ?? []);
   const [prepared, setPrepared] = useState<Prepared | null>(null);
 

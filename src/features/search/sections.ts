@@ -1,4 +1,4 @@
-import { QUOTE_STATUS_META } from '@/features/quotes/domain';
+import { quoteDisplayStatus, quoteStatusMeta } from '@/features/quotes/domain';
 import { formatDate, STATUS_META, VEHICLE_TYPES } from '@/features/repair-orders/constants';
 import { formatEuro } from '@/lib/numbers';
 import type { SearchResults } from './api';
@@ -51,7 +51,11 @@ export function searchSections(results: SearchResults): { title: string; items: 
         key: `quote-${quote.id}`,
         to: `/devis/${quote.id}`,
         title: join(quote.number ?? 'Devis sans numéro', quote.plate),
-        detail: join(quote.client_name, QUOTE_STATUS_META[quote.status].label, formatDate(quote.created_at)),
+        detail: join(
+          quote.client_name,
+          quoteStatusMeta(quoteDisplayStatus(quote)).label,
+          formatDate(quote.created_at),
+        ),
       })),
     },
     {

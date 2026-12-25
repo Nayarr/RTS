@@ -28,7 +28,7 @@ import {
   type QuoteComplement,
   type ResponseChannel,
 } from './complementary';
-import { lineNet } from './domain';
+import { isQuoteOpen, isQuoteSent, lineNet } from './domain';
 import { useQuoteMutation } from './hooks';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
 
@@ -45,7 +45,7 @@ export function ClientApprovalBanner({ order, lines }: { order: RepairOrderOverv
   const [confirmResume, setConfirmResume] = useState(false);
   const complements = useComplementaryQuotes(order.id);
   const requested = lines.filter((line) => line.approval_requested_at);
-  const sent = (complements.data ?? []).find((quote) => quote.status === 'sent');
+  const sent = (complements.data ?? []).find(isQuoteSent);
   const prepare = useQuoteMutation(async () => {
     const id = await createComplementaryQuote(order.id);
     await navigate(`/devis/${id}`);
@@ -107,7 +107,7 @@ export function ClientApprovalBanner({ order, lines }: { order: RepairOrderOverv
         <div className="row wrap gap-2">
           <Button disabled={prepare.isPending} onClick={() => prepare.mutate(undefined)}>
             <FileText />{' '}
-            {sent || complements.data?.some((q) => q.status !== 'accepted' && q.status !== 'refused')
+            {sent || complements.data?.some(isQuoteOpen)
               ? 'Reprendre le devis complémentaire'
               : 'Devis complémentaire'}
           </Button>
@@ -151,7 +151,7 @@ export function ComplementaryQuotesList({ repairOrderId }: { repairOrderId: stri
             <Link to={`/devis/${quote.id}`} className="b ul">
               {quote.number ?? 'Devis complémentaire'}
             </Link>
-            <QuoteStatusBadge status={quote.status as QuoteOverview['status']} orderCreated={false} />
+            <QuoteStatusBadge status={quote.status} orderCreated={false} abandonedAt={quote.abandoned_at} />
           </li>
         ))}
       </ul>

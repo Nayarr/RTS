@@ -5096,6 +5096,9 @@ export type Database = {
       };
       quotes: {
         Row: {
+          abandon_reason: string | null;
+          abandoned_at: string | null;
+          abandoned_by: string | null;
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;
@@ -5132,6 +5135,9 @@ export type Database = {
           vehicle_type: Database['public']['Enums']['vehicle_type'];
         };
         Insert: {
+          abandon_reason?: string | null;
+          abandoned_at?: string | null;
+          abandoned_by?: string | null;
           accepted_at?: string | null;
           accepted_by_name?: string | null;
           client_id?: string | null;
@@ -5168,6 +5174,9 @@ export type Database = {
           vehicle_type?: Database['public']['Enums']['vehicle_type'];
         };
         Update: {
+          abandon_reason?: string | null;
+          abandoned_at?: string | null;
+          abandoned_by?: string | null;
           accepted_at?: string | null;
           accepted_by_name?: string | null;
           client_id?: string | null;
@@ -5204,6 +5213,13 @@ export type Database = {
           vehicle_type?: Database['public']['Enums']['vehicle_type'];
         };
         Relationships: [
+          {
+            foreignKeyName: 'quotes_abandoned_by_fkey';
+            columns: ['abandoned_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'quotes_client_id_fkey';
             columns: ['client_id'];
@@ -8935,6 +8951,10 @@ export type Database = {
       };
       v_quotes_overview: {
         Row: {
+          abandon_reason: string | null;
+          abandoned_at: string | null;
+          abandoned_by: string | null;
+          abandoned_by_name: string | null;
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;
@@ -8968,6 +8988,13 @@ export type Database = {
           vehicle_type: Database['public']['Enums']['vehicle_type'] | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'quotes_abandoned_by_fkey';
+            columns: ['abandoned_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'quotes_client_id_fkey';
             columns: ['client_id'];
@@ -9890,6 +9917,54 @@ export type Database = {
       };
     };
     Functions: {
+      abandon_quote: {
+        Args: { p_quote_id: string; p_reason: string };
+        Returns: {
+          abandon_reason: string | null;
+          abandoned_at: string | null;
+          abandoned_by: string | null;
+          accepted_at: string | null;
+          accepted_by_name: string | null;
+          client_id: string | null;
+          complement_repair_order_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          issued_at: string | null;
+          legacy_id: string | null;
+          merged_into_repair_order_id: string | null;
+          notes: string | null;
+          number: string | null;
+          parent_quote_id: string | null;
+          public_token: string | null;
+          refused_at: string | null;
+          removed_ro_line_ids: string[];
+          repair_order_id: string | null;
+          responded_at: string | null;
+          responded_by_name: string | null;
+          response_channel: string | null;
+          response_processed_at: string | null;
+          resulting_repair_order_id: string | null;
+          roadside_address: string | null;
+          roadside_km: number | null;
+          roadside_line_removed: boolean;
+          roadside_minutes: number | null;
+          roadside_price_ht: number | null;
+          sent_at: string | null;
+          signature_file_id: string | null;
+          status: Database['public']['Enums']['quote_status'];
+          updated_at: string;
+          valid_until: string | null;
+          vehicle_id: string | null;
+          vehicle_type: Database['public']['Enums']['vehicle_type'];
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'quotes';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       accepted_quote_labor: {
         Args: { p_ro_line_id: string };
         Returns: {
@@ -9907,6 +9982,9 @@ export type Database = {
       accepted_quotes_billed_by: {
         Args: { p_repair_order_id: string };
         Returns: {
+          abandon_reason: string | null;
+          abandoned_at: string | null;
+          abandoned_by: string | null;
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;
@@ -10244,6 +10322,9 @@ export type Database = {
           p_vehicle_type?: Database['public']['Enums']['vehicle_type'];
         };
         Returns: {
+          abandon_reason: string | null;
+          abandoned_at: string | null;
+          abandoned_by: string | null;
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;
@@ -10944,6 +11025,9 @@ export type Database = {
       open_quote_link: {
         Args: { p_token: string };
         Returns: {
+          abandon_reason: string | null;
+          abandoned_at: string | null;
+          abandoned_by: string | null;
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;
@@ -11222,6 +11306,13 @@ export type Database = {
         Returns: number;
       };
       queue_work_push: { Args: { p_event: string; p_repair_order_id: string }; Returns: undefined };
+      quote_billing: {
+        Args: { p_quote_id: string };
+        Returns: {
+          invoice_id: string;
+          invoice_number: string;
+        }[];
+      };
       quote_line_billed_twice: {
         Args: { p_invoice_id: string };
         Returns: {
@@ -11279,6 +11370,9 @@ export type Database = {
           p_responded_by: string;
         };
         Returns: {
+          abandon_reason: string | null;
+          abandoned_at: string | null;
+          abandoned_by: string | null;
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;
@@ -11495,6 +11589,54 @@ export type Database = {
           created: boolean;
           part_id: string;
         }[];
+      };
+      restore_quote: {
+        Args: { p_quote_id: string };
+        Returns: {
+          abandon_reason: string | null;
+          abandoned_at: string | null;
+          abandoned_by: string | null;
+          accepted_at: string | null;
+          accepted_by_name: string | null;
+          client_id: string | null;
+          complement_repair_order_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          issued_at: string | null;
+          legacy_id: string | null;
+          merged_into_repair_order_id: string | null;
+          notes: string | null;
+          number: string | null;
+          parent_quote_id: string | null;
+          public_token: string | null;
+          refused_at: string | null;
+          removed_ro_line_ids: string[];
+          repair_order_id: string | null;
+          responded_at: string | null;
+          responded_by_name: string | null;
+          response_channel: string | null;
+          response_processed_at: string | null;
+          resulting_repair_order_id: string | null;
+          roadside_address: string | null;
+          roadside_km: number | null;
+          roadside_line_removed: boolean;
+          roadside_minutes: number | null;
+          roadside_price_ht: number | null;
+          sent_at: string | null;
+          signature_file_id: string | null;
+          status: Database['public']['Enums']['quote_status'];
+          updated_at: string;
+          valid_until: string | null;
+          vehicle_id: string | null;
+          vehicle_type: Database['public']['Enums']['vehicle_type'];
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'quotes';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       resume_without_client_approval: { Args: { p_repair_order_id: string }; Returns: undefined };
       retry_inbox_triage: { Args: Record<PropertyKey, never>; Returns: number };
@@ -11728,6 +11870,9 @@ export type Database = {
       set_quote_response: {
         Args: { p_quote_id: string; p_status: Database['public']['Enums']['quote_status'] };
         Returns: {
+          abandon_reason: string | null;
+          abandoned_at: string | null;
+          abandoned_by: string | null;
           accepted_at: string | null;
           accepted_by_name: string | null;
           client_id: string | null;

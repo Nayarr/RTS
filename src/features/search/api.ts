@@ -24,6 +24,7 @@ export interface SearchResults {
     id: string;
     number: string | null;
     status: QuoteStatus;
+    abandoned_at?: string | null;
     created_at: string;
     plate: string | null;
     client_name: string | null;

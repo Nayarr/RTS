@@ -23,7 +23,7 @@ export const SQL_VIEWS: Record<string, string> = {
   garanties:
     'ordre_id, vehicule_id, client_id, piece, marque, reference, fournisseur, montant_ht, motif, statut, creee_le',
   devis:
-    'id, numero, statut, client_id, vehicule_id, ordre_id, ordre_cree_id, client, plaque, total_ht, total_ttc, cree_le, envoye_le, accepte_le, refuse_le, valable_jusqu_au, transforme_en_or',
+    'id, numero, statut, client_id, vehicule_id, ordre_id, ordre_cree_id, client, plaque, total_ht, total_ttc, cree_le, envoye_le, accepte_le, refuse_le, valable_jusqu_au, transforme_en_or, abandonne_le, raison_abandon',
   devis_lignes:
     'devis_id, partie, type, description, categorie, quantite, prix_unitaire_ht, net_ht, prix_achat_ht',
   factures:
@@ -88,7 +88,8 @@ Sens et valeurs :
   filtre issued. En retard : reste_du_ttc > 0.01 et echeance passée. Ne calcule pas un CA avec.
 - ordres.statut : assigned, in_progress, work_done, quote_pending, to_invoice, invoiced.
   ordres_lignes.etat : planned (à faire), done (fait) ; commande : to_order, ordered, received.
-- devis.statut : draft, in_progress, sent, accepted, refused.
+- devis.statut : draft, in_progress, sent, accepted, refused. Devis abandonné : abandonne_le renseigné, le
+  statut reste celui d'avant. Ajoute abandonne_le is null pour compter les devis envoyés ou acceptés.
 - type d'une ligne : labor, package (forfait), part (pièce), consumable, subcontract, travel (déplacement),
   text, rental, vehicle. categorie : pl, vul, remorque, tolerie. vehicules.type : pl, vul, remorque.
 - rendez_vous.statut : requested, planned, converted, cancelled. locations.statut : reserved, active,

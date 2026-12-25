@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import type { QuoteStatus } from './api';
 import { quotesKey } from './hooks';
 
 /**
@@ -105,7 +106,8 @@ export function complementResponseEvent(complement: QuoteComplement | null | und
 export interface ComplementaryQuoteSummary {
   id: string;
   number: string | null;
-  status: string;
+  status: QuoteStatus;
+  abandoned_at: string | null;
   created_at: string;
 }
 
@@ -113,7 +115,7 @@ export interface ComplementaryQuoteSummary {
 export async function fetchComplementaryQuotes(repairOrderId: string): Promise<ComplementaryQuoteSummary[]> {
   const { data, error } = await supabase
     .from('quotes')
-    .select('id, number, status, created_at')
+    .select('id, number, status, abandoned_at, created_at')
     .eq('complement_repair_order_id', repairOrderId)
     .order('created_at');
   if (error) throw error;

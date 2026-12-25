@@ -5,6 +5,7 @@ import type { RepairOrderOverview } from '@/features/repair-orders/api';
 import { formatEuro } from '@/lib/numbers';
 import { cn } from '@/lib/utils';
 import { buildQuoteFromRepairOrder } from './api';
+import { isQuoteOpen } from './domain';
 import { useQuoteMutation, useRepairOrderQuotes } from './hooks';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
 import { ComplementaryQuotesList } from './ComplementaryQuote';
@@ -25,9 +26,7 @@ export function PrepareQuoteButton({
     const id = await buildQuoteFromRepairOrder(order.id);
     await navigate(`/devis/${id}`);
   }, null);
-  const hasOpenQuote = (quotes.data ?? []).some(
-    (quote) => quote.status !== 'accepted' && quote.status !== 'refused',
-  );
+  const hasOpenQuote = (quotes.data ?? []).some(isQuoteOpen);
   return (
     <Button
       variant={variant ?? (order.status === 'quote_pending' ? 'default' : 'outline')}
@@ -70,7 +69,11 @@ export function RepairOrderQuotesCard({ order }: { order: RepairOrderOverview })
                   {quote.number ?? 'Devis sans numéro'}
                 </Link>
                 <span className="num text-[13px]">{formatEuro(quote.total_ttc)}</span>
-                <QuoteStatusBadge status={quote.status} orderCreated={quote.order_created} />
+                <QuoteStatusBadge
+                  status={quote.status}
+                  orderCreated={quote.order_created}
+                  abandonedAt={quote.abandoned_at}
+                />
               </li>
             ))}
           </ul>

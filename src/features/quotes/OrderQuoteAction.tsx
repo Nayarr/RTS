@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { RepairOrderOverview } from '@/features/repair-orders/api';
+import { isQuoteAbandoned } from './domain';
 import { useQuoteState, useRepairOrderQuotes } from './hooks';
 import { OriginQuoteButton } from './OriginQuoteButton';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
@@ -20,13 +21,17 @@ export function OrderQuoteAction({ order, editable }: { order: RepairOrderOvervi
       <span className="row wrap gap-2.5">
         <OriginQuoteButton quoteId={order.origin_quote_id} />
         {origin.data && (
-          <QuoteStatusBadge status={origin.data.status} orderCreated={origin.data.order_created} />
+          <QuoteStatusBadge
+            status={origin.data.status}
+            orderCreated={origin.data.order_created}
+            abandonedAt={origin.data.abandoned_at}
+          />
         )}
       </span>
     );
   }
   if (quotes.isPending) return null;
-  const latest = quotes.data?.at(-1);
+  const latest = quotes.data?.filter((quote) => !isQuoteAbandoned(quote)).at(-1);
   if (latest) {
     return (
       <span className="row wrap gap-2.5">
@@ -35,7 +40,11 @@ export function OrderQuoteAction({ order, editable }: { order: RepairOrderOvervi
             <FileText /> {latest.number ? `Devis ${latest.number}` : 'Devis en préparation'}
           </Link>
         </Button>
-        <QuoteStatusBadge status={latest.status} orderCreated={latest.order_created} />
+        <QuoteStatusBadge
+          status={latest.status}
+          orderCreated={latest.order_created}
+          abandonedAt={latest.abandoned_at}
+        />
       </span>
     );
   }

@@ -39,7 +39,8 @@ export interface PublicQuote {
   number: string | null;
   issued_at: string | null;
   valid_until: string | null;
-  status: 'draft' | 'in_progress' | 'sent' | 'accepted' | 'refused';
+  /** « abandoned » : devis abandonné par l'atelier, plus de réponse possible. */
+  status: 'draft' | 'in_progress' | 'sent' | 'accepted' | 'refused' | 'abandoned';
   accepted_by_name: string | null;
   accepted_at: string | null;
   client_name: string | null;
