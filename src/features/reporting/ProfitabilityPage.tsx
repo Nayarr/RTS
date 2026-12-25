@@ -87,10 +87,10 @@ export function ProfitabilityPage() {
 
       {clients.length > 0 && (
         <section data-slot="card" className="card tbl-wrap overflow-x-auto!" aria-label="Rentabilité">
-          <table className="tbl dense">
+          <table className="tbl dense [&_td]:px-2! [&_td:first-child]:pl-4! [&_td:last-child]:pr-4! [&_th]:px-2! [&_th:first-child]:pl-4! [&_th:last-child]:pr-4!">
             <thead>
               <tr>
-                <th>Client / véhicule</th>
+                <th className="min-w-[200px]">Client / véhicule</th>
                 <th className="r">OR</th>
                 <th className="r">CA HT</th>
                 <th className="r">MO</th>
