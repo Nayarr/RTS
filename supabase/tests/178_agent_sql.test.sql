@@ -11,7 +11,7 @@ select plan(35);
 create temp table structure (vue text, colonnes text);
 insert into structure values
   ('avoirs', 'numero, facture_id, emis_le, motif, montant_ht, montant_ttc'),
-  ('chiffre_affaires', 'facture_id, numero, jour, client_id, ordre_id, type, ca_ht, main_oeuvre_ht, pieces_ht, marge_pieces_ht, heures_facturees'),
+  ('chiffre_affaires', 'facture_id, numero, jour, client_id, ordre_id, type, ca_ht, main_oeuvre_ht, pieces_ht, marge_pieces_ht, heures_facturees, activite'),
   ('clients', 'id, nom, genre, contact, email, telephone, adresse, pays, type_compte, remise_pct, taux_horaire, notes, cree_le, archive'),
   ('conges', 'technicien_id, technicien, type, du, au, statut'),
   ('consommables', 'id, nom, unite, stock, seuil, prix_achat_ht, prix_vente_ht'),

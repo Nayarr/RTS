@@ -8389,9 +8389,13 @@ export type Database = {
           labor_ht: number | null;
           line_type: Database['public']['Enums']['line_type'] | null;
           net_ht: number | null;
+          parking_ht: number | null;
           parts_ht: number | null;
           parts_margin_ht: number | null;
+          rental_ht: number | null;
           repair_order_id: string | null;
+          revenue_type: string | null;
+          vehicle_sale_ht: number | null;
         };
         Relationships: [
           {
@@ -8535,9 +8539,12 @@ export type Database = {
           invoice_count: number | null;
           labor_ht: number | null;
           month: string | null;
+          parking_ht: number | null;
           parts_ht: number | null;
           parts_margin_ht: number | null;
+          rental_ht: number | null;
           total_ht: number | null;
+          vehicle_sale_ht: number | null;
         };
         Relationships: [];
       };
@@ -10580,6 +10587,16 @@ export type Database = {
       invoice_in_stats: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_is_sav: { Args: { p_invoice_id: string }; Returns: boolean };
       invoice_kept_share: { Args: { p_invoice_id: string; p_total_ttc: number }; Returns: number };
+      invoice_line_revenue_type: {
+        Args: {
+          p_description: string;
+          p_line_type: Database['public']['Enums']['line_type'];
+          p_parking_contract_id: string;
+          p_rental_id: string;
+          p_repair_order_id: string;
+        };
+        Returns: string;
+      };
       invoice_margin_vat: { Args: { p_purchase: number; p_rate: number; p_ttc: number }; Returns: number };
       invoice_missing_quote_lines: {
         Args: { p_invoice_id: string };
@@ -10605,9 +10622,12 @@ export type Database = {
           billed_hours: number;
           issued_at: string;
           labor_ht: number;
+          parking_ht: number;
           parts_ht: number;
           parts_margin_ht: number;
+          rental_ht: number;
           repair_order_id: string;
+          vehicle_sale_ht: number;
         }[];
       };
       invoke_edge_function: { Args: { p_body?: Json; p_name: string }; Returns: number };
@@ -10853,9 +10873,12 @@ export type Database = {
           invoice_count: number;
           labor_ht: number;
           month: string;
+          parking_ht: number;
           parts_ht: number;
           parts_margin_ht: number;
+          rental_ht: number;
           total_ht: number;
+          vehicle_sale_ht: number;
         }[];
       };
       next_document_number: { Args: { p_key: string }; Returns: string };
@@ -11015,9 +11038,12 @@ export type Database = {
           is_credit_note: boolean;
           labor_ht: number;
           number: string;
+          parking_ht: number;
           parts_ht: number;
           parts_margin_ht: number;
+          rental_ht: number;
           total_ht: number;
+          vehicle_sale_ht: number;
         }[];
       };
       period_labor_revenue: {
@@ -11037,9 +11063,12 @@ export type Database = {
           credit_notes_ht: number;
           invoice_count: number;
           labor_ht: number;
+          parking_ht: number;
           parts_ht: number;
           parts_margin_ht: number;
+          rental_ht: number;
           total_ht: number;
+          vehicle_sale_ht: number;
         }[];
       };
       postpone_inbox_reply: { Args: { p_id: string }; Returns: boolean };
@@ -11082,11 +11111,14 @@ export type Database = {
           client_name: string;
           client_unpaid_ttc: number;
           labor_ht: number;
+          parking_ht: number;
           parts_ht: number;
           parts_margin_ht: number;
           plate: string;
+          rental_ht: number;
           ro_count: number;
           vehicle_id: string;
+          vehicle_sale_ht: number;
           worked_hours: number;
         }[];
       };

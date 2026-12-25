@@ -27,6 +27,9 @@ const month = (value: string, overrides: Partial<PeriodStatistics> = {}): Period
   invoice_count: 0,
   labor_ht: 0,
   parts_ht: 0,
+  parking_ht: 0,
+  rental_ht: 0,
+  vehicle_sale_ht: 0,
   parts_margin_ht: 0,
   credit_notes_ht: 0,
   total_ht: 0,
@@ -98,6 +101,30 @@ describe('pilotage : écrans', () => {
     expect(rows[0]).toHaveTextContent(/septembre 2026\s*1\s*600\s€\s*400\s€\s*150\s€\s*−100\s€\s*900\s€/);
     expect(rows[1]).toHaveTextContent(/août 2026\s*4\s*3\s000\s€\s*1\s200\s€\s*350\s€\s*-\s*4\s200\s€/);
     expect(screen.getByRole('link', { name: 'Statistiques' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('statistiques : parking, location et vente de véhicule comptés dans la barre et son détail', async () => {
+    vi.mocked(fetchPeriodStatistics).mockResolvedValue([
+      month('2026-09-01', {
+        invoice_count: 4,
+        labor_ht: 600,
+        parts_ht: 400,
+        parking_ht: 500,
+        vehicle_sale_ht: 11_000,
+        total_ht: 12_500,
+      }),
+    ]);
+    const { container } = renderRoutes([{ path: '/pilotage/statistiques', element: <StatisticsPage /> }], {
+      initialPath: '/pilotage/statistiques?vue=annee&jour=2026-09-15',
+    });
+    expect(
+      await screen.findByRole('figure', { name: 'Chiffre d’affaires HT par mois · 2026' }),
+    ).toHaveTextContent('12,5k');
+    await userEvent.hover(container.querySelector('[data-bar="2026-09-01"] rect')!);
+    const tip = screen.getByRole('tooltip');
+    expect(tip).toHaveTextContent(/Parking\s*500\s€/);
+    expect(tip).toHaveTextContent(/Vente véhicule\s*11\s000\s€/);
+    expect(tip).not.toHaveTextContent('Location');
   });
 
   it('statistiques : le survol d’une colonne affiche le détail du mois', async () => {

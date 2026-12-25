@@ -12,7 +12,7 @@ import {
   type PeriodStatistics,
 } from './api';
 import { BarChart } from './BarChart';
-import { compactAmount, formatEuroRounded } from './domain';
+import { compactAmount, formatEuroRounded, grossRevenue, OTHER_REVENUE_TYPES, otherRevenue } from './domain';
 import { ReportingHeader } from './ReportingTabs';
 import {
   bucketLabel,
@@ -29,6 +29,8 @@ import { StatisticsPeriodBar } from './StatisticsPeriodBar';
 
 const LABOR_FILL = 'var(--primary)';
 const PARTS_FILL = 'color-mix(in srgb, var(--primary) 40%, var(--card))';
+/** Parking, location et vente de véhicule : sans ce segment, la barre et son montant seraient faux. */
+const OTHER_FILL = 'var(--muted-foreground)';
 
 /** Pastille d'un taux : couleur de sa catégorie de base, ou d'un type ajouté (après les quatre de base). */
 const laborColor = (item: { category: keyof typeof LABOR_CATEGORY_COLORS | null }, index: number) =>
@@ -100,11 +102,12 @@ function StatisticsChart({
               key: row.bucket,
               label: bucketLabel(view, row.bucket),
               // 31 colonnes : pas la place d'un montant au-dessus de chacune
-              valueLabel: view === 'mois' ? '' : compactAmount(row.labor_ht + row.parts_ht),
+              valueLabel: view === 'mois' ? '' : compactAmount(grossRevenue(row)),
               title: bucketTitle(view, row.bucket),
               segments: [
                 { value: row.labor_ht, fill: LABOR_FILL },
                 { value: row.parts_ht, fill: PARTS_FILL },
+                { value: otherRevenue(row), fill: OTHER_FILL },
               ],
               details: [
                 {
@@ -114,6 +117,11 @@ function StatisticsChart({
                 },
                 { label: 'Pièces', value: formatEuroRounded(row.parts_ht), fill: PARTS_FILL },
                 { label: 'Marge pièces', value: formatEuroRounded(row.parts_margin_ht) },
+                ...OTHER_REVENUE_TYPES.filter(({ key }) => row[key] !== 0).map(({ key, label }) => ({
+                  label,
+                  value: formatEuroRounded(row[key]),
+                  fill: OTHER_FILL,
+                })),
                 ...(row.credit_notes_ht > 0
                   ? [{ label: 'Avoirs', value: `−${formatEuroRounded(row.credit_notes_ht)}` }]
                   : []),

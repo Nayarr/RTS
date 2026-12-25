@@ -41,6 +41,7 @@ select public.monthly_report('2026-03-17') as report \gset
 select is(:'report'::jsonb ->> 'month', '2026-03-01', 'N''importe quel jour du mois donne le mois entier');
 select is(:'report'::jsonb -> 'figures',
           '{"revenue_ht": 900.00, "labor_ht": 600.00, "parts_ht": 400.00, "parts_margin_ht": 150.00,
+            "parking_ht": 0, "rental_ht": 0, "vehicle_sale_ht": 0,
             "credit_notes_ht": 100.00, "invoice_count": 1, "collected_ttc": 300.00,
             "outstanding_ttc": 780.00, "overdue_ttc": 780.00, "repair_orders_opened": 1, "quotes_accepted": 1}'::jsonb,
           'Chiffres du mois (avoir déduit, facture du 1er avril exclue) ; restes dus à ce jour');
