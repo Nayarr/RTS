@@ -30,7 +30,7 @@ select is((public.kiosk_change_pin('1234', '2468') ->> 'ok')::boolean, true, 'Un
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000e1');
 select public.create_repair_order('AB-123-CD', 'pl', 'Transports Dupont', 'Freins') is not null as created \gset
 select id as ro from public.repair_orders where requested_work = 'Freins' order by created_at desc limit 1 \gset
-insert into public.ro_lines (repair_order_id, kind, line_type, description, quantity) values (:'ro', 'done', 'part', 'Plaquettes', 1);
+insert into public.ro_lines (repair_order_id, kind, line_type, description, quantity, order_status) values (:'ro', 'done', 'part', 'Plaquettes', 1, 'received');
 select public.build_invoice_draft(array[:'ro'::uuid]) as invoice \gset
 insert into public.invoice_lines (invoice_id, line_type, description, unit_price, quantity) values (:'invoice', 'part', 'Disque', 100, 1);
 select public.issue_invoice(:'invoice');

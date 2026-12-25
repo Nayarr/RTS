@@ -75,6 +75,7 @@ select is_empty(format($$ select * from pg_temp.missing(%L) $$, :'i1'), 'Ligne o
 select public.duplicate_invoice(:'i1') as copie \gset
 select is_empty(format($$ select * from pg_temp.missing(%L) $$, :'copie'), 'Facture dupliquée : ses lignes sont reconnues');
 delete from public.invoices where id = :'copie';
+update public.ro_lines set order_status = 'received' where repair_order_id = :'r1' and line_type = 'part';
 select lives_ok(format($$ select public.issue_invoice(%L) $$, :'i1'), 'Facture émise avec la ligne ajoutée');
 select is_empty(format($$ select * from pg_temp.missing(%L) $$, :'i1'), 'Facture émise : aucune alerte');
 select throws_ok(format($$ select public.add_missing_quote_lines(%L, array[%L]::uuid[]) $$, :'i1', :'l1'), 'P0001',

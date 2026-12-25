@@ -14,6 +14,7 @@ import {
   addInvoiceLine,
   addMissingQuoteLines,
   fetchMissingQuoteLines,
+  fetchPendingParts,
   addPayment,
   buildInvoiceDraft,
   cancelPayment,
@@ -65,6 +66,7 @@ vi.mock('./api', async (importOriginal) => ({
   buildInvoiceDraft: vi.fn(),
   addInvoiceLine: vi.fn(),
   fetchMissingQuoteLines: vi.fn(() => Promise.resolve([])),
+  fetchPendingParts: vi.fn(() => Promise.resolve([])),
   addMissingQuoteLines: vi.fn(),
   updateInvoiceLine: vi.fn(),
   issueInvoice: vi.fn(),
@@ -546,6 +548,41 @@ describe('brouillon de facture', () => {
     const dialog = screen.getByRole('dialog', { name: 'Émettre définitivement cette facture ?' });
     expect(dialog).toHaveTextContent('Renseigne l’adresse de facturation du client');
     expect(within(dialog).getByRole('button', { name: 'Émettre la facture' })).toBeDisabled();
+  });
+
+  it('pièces pas reçues : listées avec leur OR, émission bloquée', async () => {
+    vi.mocked(issueInvoice).mockClear();
+    vi.mocked(fetchPendingParts).mockResolvedValue([
+      {
+        ro_line_id: 'l1',
+        repair_order_id: 'ro1',
+        repair_order_number: 'OR00001',
+        description: 'Disque\nAvant',
+        order_status: 'to_order',
+      },
+      {
+        ro_line_id: 'l2',
+        repair_order_id: 'ro1',
+        repair_order_number: 'OR00001',
+        description: 'Plaquettes',
+        order_status: 'ordered',
+      },
+    ]);
+    setupInvoice({
+      client: { name: 'Transports Martin', billing_address: '1 rue A', siret: null, email: null },
+    });
+    const alert = await screen.findByRole('region', { name: 'Pièces pas encore reçues' });
+    expect(alert).toHaveTextContent('2 pièces ne sont pas « Reçues »');
+    expect(alert).toHaveTextContent('Disque · À commander · OR00001');
+    expect(alert).toHaveTextContent('Plaquettes · Commandée · OR00001');
+    expect(within(alert).getAllByRole('link', { name: 'OR00001' })[0]).toHaveAttribute('href', '/or/ro1');
+
+    await userEvent.click(screen.getByRole('button', { name: /Émettre la facture/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Émettre définitivement cette facture ?' });
+    expect(dialog).toHaveTextContent('passe-les en « Reçue » sur l’OR');
+    expect(within(dialog).getByRole('button', { name: 'Émettre la facture' })).toBeDisabled();
+    expect(issueInvoice).not.toHaveBeenCalled();
+    vi.mocked(fetchPendingParts).mockResolvedValue([]);
   });
 
   it('émission après confirmation, avec les points à vérifier', async () => {

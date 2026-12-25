@@ -111,6 +111,7 @@ export const OFFICE_TOPICS: HelpTopic[] = [
     title: 'Facturer',
     items: [
       'Sur l’OR, « Facturer » prépare un brouillon avec les travaux effectués, les pièces, les consommables, la sous-traitance et le déplacement. Vérifie, ajuste, puis « Émettre la facture ».',
+      'Une facture ne s’émet pas tant qu’une de ses pièces est « À commander » ou « Commandée » : le brouillon liste ces pièces. Passe-les en « Reçue » sur l’OR, puis émets la facture.',
       '« Aperçu pro forma » produit une facture pro forma sans numéro (quantités de main d’œuvre sans l’unité « h »).',
       'Facture en brouillon : les lignes se déplacent comme sur un devis (poignée à gauche, glisser plus haut ou plus bas).',
       'Une facture émise ne se modifie plus : pour la corriger, « Générer un avoir », puis une nouvelle facture si besoin.',
