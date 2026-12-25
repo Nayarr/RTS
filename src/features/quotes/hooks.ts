@@ -83,5 +83,5 @@ export function useAbandonQuote(id: string) {
 
 /** Annulation de l'abandon (direction) : `mutate()`. */
 export function useRestoreQuote(id: string) {
-  return useQuoteMutation<void>(() => restoreQuote(id), 'Devis repris');
+  return useQuoteMutation<void>(() => restoreQuote(id), 'Devis rétabli');
 }

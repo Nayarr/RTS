@@ -151,7 +151,7 @@ export function ComplementaryQuotesList({ repairOrderId }: { repairOrderId: stri
             <Link to={`/devis/${quote.id}`} className="b ul">
               {quote.number ?? 'Devis complémentaire'}
             </Link>
-            <QuoteStatusBadge status={quote.status} orderCreated={false} />
+            <QuoteStatusBadge status={quote.status} orderCreated={false} abandonedAt={quote.abandoned_at} />
           </li>
         ))}
       </ul>

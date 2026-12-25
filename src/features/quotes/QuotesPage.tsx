@@ -13,6 +13,7 @@ import { todayIso } from '@/features/repair-orders/schemas';
 import { cn } from '@/lib/utils';
 import type { QuoteOverview } from './api';
 import {
+  ABANDONED_META,
   CONVERTED_META,
   isQuoteSent,
   matchesQuoteFilter,
@@ -38,6 +39,7 @@ const FILTERS: { value: QuoteFilter; label: string; color?: string }[] = [
       ? [option, { value: 'converted' as const, label: 'Transformés en OR', color: CONVERTED_META.color }]
       : [option];
   }),
+  { value: 'abandoned', label: 'Abandonnés', color: ABANDONED_META.color },
   { value: 'no_order', label: 'Sans OR' },
 ];
 
@@ -103,6 +105,8 @@ export function QuotesPage() {
       label: 'Taux d’acceptation (90 j)',
     },
   ];
+  // Pourquoi et quand : seulement dans le filtre « Abandonnés »
+  const showReason = filter === 'abandoned';
   const pages = usePagination(list, PAGE_SIZE, `${filter}|${search}`);
 
   return (
@@ -167,6 +171,12 @@ export function QuotesPage() {
                     <th>Véhicule</th>
                     <th>Client</th>
                     <th>Statut</th>
+                    {showReason && (
+                      <>
+                        <th>Raison</th>
+                        <th>Abandonné le</th>
+                      </>
+                    )}
                     <th className="r">Total TTC</th>
                     <th>Créé le</th>
                     <th className="w-12">
@@ -198,8 +208,18 @@ export function QuotesPage() {
                       </td>
                       <td>{quote.client_name ?? '-'}</td>
                       <td>
-                        <QuoteStatusBadge status={quote.status} orderCreated={quote.order_created} />
+                        <QuoteStatusBadge
+                          status={quote.status}
+                          orderCreated={quote.order_created}
+                          abandonedAt={quote.abandoned_at}
+                        />
                       </td>
+                      {showReason && (
+                        <>
+                          <td className="max-w-[320px]">{quote.abandon_reason}</td>
+                          <td className="num">{formatDate(quote.abandoned_at)}</td>
+                        </>
+                      )}
                       <td className="r num b">{formatEuro(quote.total_ttc)}</td>
                       <td className="num">{formatDate(quote.created_at)}</td>
                       <td>
@@ -235,8 +255,18 @@ export function QuotesPage() {
                             {quote.client_name ?? '-'} · {quote.plate ?? 'sans véhicule'}
                           </span>
                         </div>
-                        <QuoteStatusBadge status={quote.status} orderCreated={quote.order_created} />
+                        <QuoteStatusBadge
+                          status={quote.status}
+                          orderCreated={quote.order_created}
+                          abandonedAt={quote.abandoned_at}
+                        />
                       </div>
+                      {showReason && (
+                        <span className="text-[13px]">
+                          {quote.abandon_reason}{' '}
+                          <span className="muted">· abandonné le {formatDate(quote.abandoned_at)}</span>
+                        </span>
+                      )}
                       <div className="row between text-[13px]">
                         <span className="muted">{formatDate(quote.created_at)}</span>
                         <b className="num">{formatEuro(quote.total_ttc)} TTC</b>

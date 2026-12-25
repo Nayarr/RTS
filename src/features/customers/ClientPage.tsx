@@ -619,7 +619,11 @@ function ClientView({ detail }: { detail: ClientDetail }) {
                       <span>{formatEuro(quote.total_ttc)} TTC</span>
                     </span>
                     {quote.status && (
-                      <QuoteStatusBadge status={quote.status} orderCreated={quote.order_created} />
+                      <QuoteStatusBadge
+                        status={quote.status}
+                        orderCreated={quote.order_created}
+                        abandonedAt={quote.abandoned_at}
+                      />
                     )}
                   </Link>
                 </li>

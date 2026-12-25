@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router';
 import { OfficeLink } from '@/features/auth/OfficeLink';
 import { useProfile } from '@/features/auth/useProfile';
-import { Lock, Mail, Wrench } from 'lucide-react';
+import { Archive, Lock, Mail, Wrench } from 'lucide-react';
 import { PageHeader } from '@/app/PageHeader';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,14 @@ import {
 } from './api';
 import { PreQuoteWorkCard } from '@/features/repair-orders/PreQuoteWorkCard';
 import { offeredTotal, type VehicleType } from '@/features/documents/lines';
-import { computeTotals, isQuoteLocked, nextPosition } from './domain';
+import {
+  ABANDONED_META,
+  computeTotals,
+  isQuoteAbandoned,
+  isQuoteLocked,
+  isQuoteOpen,
+  nextPosition,
+} from './domain';
 import { QuoteActions, QuoteDocumentActions } from './editor/QuoteActions';
 import { QuoteRoadsideSection } from './editor/QuoteRoadsideSection';
 import { useQuote, useQuoteMutation } from './hooks';
@@ -142,6 +149,7 @@ export function QuotePage() {
 
   const { quote, lines, laborRate, clientDiscount } = detail.data;
   const locked = isQuoteLocked(quote);
+  const abandoned = isQuoteAbandoned(quote);
   const done = lines.filter((line) => line.section === 'done');
   const planned = lines.filter((line) => line.section === 'planned');
   const totals = computeTotals(lines);
@@ -158,6 +166,7 @@ export function QuotePage() {
     },
     quote.refused_at && { tone: 's-bad', label: 'Refusé', date: quote.refused_at },
     complementResponseEvent(complement),
+    quote.abandoned_at && { tone: 's-grey', label: 'Abandonné', date: quote.abandoned_at },
   ].filter((event): event is { tone: string; label: string; date: string } => Boolean(event));
 
   return (
@@ -183,7 +192,11 @@ export function QuotePage() {
                 Complémentaire
               </span>
             )}
-            <QuoteStatusBadge status={quote.status} orderCreated={quote.order_created} />
+            <QuoteStatusBadge
+              status={quote.status}
+              orderCreated={quote.order_created}
+              abandonedAt={quote.abandoned_at}
+            />
           </>
         }
         actions={
@@ -236,6 +249,19 @@ export function QuotePage() {
             locked ||
             (quote.status === 'accepted' && quote.repair_order_id)) && (
             <div className="col gap-3 border-b px-6 py-4">
+              {abandoned && (
+                <div className="alert" role="note" style={{ '--c': ABANDONED_META.color } as CSSProperties}>
+                  <Archive className="i" />
+                  <span>
+                    <b>
+                      Devis abandonné le {formatDate(quote.abandoned_at)}
+                      {quote.abandoned_by_name ? ` par ${quote.abandoned_by_name}` : ''}
+                    </b>
+                    <br />
+                    Raison : {quote.abandon_reason}
+                  </span>
+                </div>
+              )}
               {quote.resulting_repair_order_id && (
                 <p className="text-[13.5px]">
                   OR créé :{' '}
@@ -244,11 +270,11 @@ export function QuotePage() {
                   </OfficeLink>
                 </p>
               )}
-              {quote.status === 'accepted' && quote.repair_order_id && (
+              {quote.status === 'accepted' && !abandoned && quote.repair_order_id && (
                 // Devis accepté : les travaux déjà faits sur l'OR d'origine sont à facturer ou offrir.
                 <PreQuoteWorkCard repairOrderId={quote.repair_order_id} autoOpen />
               )}
-              {locked && (
+              {locked && !abandoned && (
                 <Alert>
                   <Lock />
                   <AlertDescription>
@@ -360,7 +386,7 @@ export function QuotePage() {
               )}
             </ul>
           </section>
-          {companyEmail && quote.status !== 'accepted' && quote.status !== 'refused' && (
+          {companyEmail && isQuoteOpen(quote) && (
             <div className="alert s-blue">
               <Mail className="i" />
               <span>À envoyer depuis {companyEmail} : le client signe en ligne.</span>

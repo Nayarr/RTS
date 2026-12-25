@@ -27,9 +27,11 @@ import {
   type QuoteOverview,
 } from '../api';
 import type { QuoteComplement } from '../complementary';
+import { canAbandonQuote, canDeleteQuote, isQuoteAbandoned, isQuoteOpen } from '../domain';
 import { ComplementaryResponseDialog } from '../ComplementaryQuote';
 import { useQuoteMutation } from '../hooks';
 import { useQuotePdf } from '../use-quote-pdf';
+import { AbandonedQuoteActions, AbandonQuoteButton } from './AbandonQuote';
 import { QuoteKioskButton } from './QuoteKioskButton';
 import { ShareQuoteButton } from './ShareQuoteButton';
 import { DuplicateButton } from '@/components/DuplicateButton';
@@ -153,7 +155,7 @@ function CreateRepairOrderDialog({ quote, onClose }: { quote: QuoteOverview; onC
 /** Barre de titre du devis : PDF et envoi au client. */
 export function QuoteDocumentActions({ quote, hasLines }: { quote: QuoteOverview; hasLines: boolean }) {
   const pdf = useQuotePdf(quote.id);
-  const answered = quote.status === 'accepted' || quote.status === 'refused';
+  const open = isQuoteOpen(quote);
   return (
     <>
       <Button
@@ -163,8 +165,8 @@ export function QuoteDocumentActions({ quote, hasLines }: { quote: QuoteOverview
       >
         <FileDown /> {pdf.generate.isPending ? 'Génération…' : 'Générer le PDF'}
       </Button>
-      {!answered && <QuoteKioskButton quote={quote} disabled={!hasLines} />}
-      {!answered && <ShareQuoteButton quote={quote} disabled={!hasLines} />}
+      {open && <QuoteKioskButton quote={quote} disabled={!hasLines} />}
+      {open && <ShareQuoteButton quote={quote} disabled={!hasLines} />}
       <DuplicateButton
         label="Dupliquer le devis"
         duplicate={() => duplicateQuote(quote.id)}
@@ -217,6 +219,22 @@ export function QuoteActions({
     profile?.role !== 'accountant' &&
     !complement &&
     (standalone ? quote.status !== 'refused' : quote.status === 'accepted' && !quote.order_created);
+
+  // Devis abandonné : plus rien à répondre ni à transformer
+  if (isQuoteAbandoned(quote)) {
+    return (
+      <section data-slot="card" className="card" aria-labelledby="quote-actions">
+        <div className="card-h">
+          <h2 className="h2" id="quote-actions">
+            Actions
+          </h2>
+        </div>
+        <div className="card-b col gap-2.5">
+          <AbandonedQuoteActions quote={quote} />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section data-slot="card" className="card" aria-labelledby="quote-actions">
@@ -336,7 +354,13 @@ export function QuoteActions({
             </Button>
           </>
         )}
-        {!quote.number && !answered && (
+        {canAbandonQuote(quote) && (
+          <>
+            <div className="hr my-1.5 first:hidden" />
+            <AbandonQuoteButton quote={quote} />
+          </>
+        )}
+        {canDeleteQuote(quote) && (
           <Button variant="ghost" className="w-full text-destructive" onClick={() => setConfirm('delete')}>
             <Trash2 /> Supprimer le devis
           </Button>

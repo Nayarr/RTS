@@ -21,7 +21,11 @@ export function OrderQuoteAction({ order, editable }: { order: RepairOrderOvervi
       <span className="row wrap gap-2.5">
         <OriginQuoteButton quoteId={order.origin_quote_id} />
         {origin.data && (
-          <QuoteStatusBadge status={origin.data.status} orderCreated={origin.data.order_created} />
+          <QuoteStatusBadge
+            status={origin.data.status}
+            orderCreated={origin.data.order_created}
+            abandonedAt={origin.data.abandoned_at}
+          />
         )}
       </span>
     );
@@ -36,7 +40,11 @@ export function OrderQuoteAction({ order, editable }: { order: RepairOrderOvervi
             <FileText /> {latest.number ? `Devis ${latest.number}` : 'Devis en préparation'}
           </Link>
         </Button>
-        <QuoteStatusBadge status={latest.status} orderCreated={latest.order_created} />
+        <QuoteStatusBadge
+          status={latest.status}
+          orderCreated={latest.order_created}
+          abandonedAt={latest.abandoned_at}
+        />
       </span>
     );
   }
