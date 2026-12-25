@@ -1,3 +1,4 @@
+import type { ParkingDocumentData } from '@/features/parking-contracts/api';
 import { invokeFunction } from '@/lib/functions';
 import type { RoadsideSummaryData } from '@/features/repair-orders/roadside';
 import type { PackagesSummaryData } from '@/features/repair-orders/packages-summary';
@@ -180,8 +181,30 @@ export interface PublicRentalSignature extends PublicRentalBase {
   expires_at: string;
 }
 
+/** Contrat de location de parking à relire et télécharger (résiliable en ligne par un particulier). */
+export interface PublicParking extends ParkingDocumentData {
+  type: 'parking';
+  company: PublicCompany;
+}
+
+/** Contrat de parking (ou avenant) à signer à distance. */
+export interface PublicParkingSignature extends ParkingDocumentData {
+  type: 'parking_signature';
+  company: PublicCompany;
+  fingerprint?: string;
+  status: 'pending' | 'signed' | 'cancelled' | 'expired';
+  expires_at: string;
+}
+
 export type PublicDocument =
-  PublicQuote | PublicInvoice | PublicPortal | PublicSignature | PublicRental | PublicRentalSignature;
+  | PublicQuote
+  | PublicInvoice
+  | PublicPortal
+  | PublicSignature
+  | PublicRental
+  | PublicRentalSignature
+  | PublicParking
+  | PublicParkingSignature;
 
 /** Document ouvert par le client avec le lien reçu (sans compte). null si le lien est inconnu. */
 export async function fetchPublicDocument(token: string): Promise<PublicDocument | null> {

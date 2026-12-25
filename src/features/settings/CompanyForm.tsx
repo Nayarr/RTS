@@ -115,6 +115,14 @@ export function CompanyForm({ company }: { company: CompanySettings }) {
         />
         <FormField id="bic" label="BIC" className="num" error={errors.bic?.message} {...register('bic')} />
       </div>
+      <FormField
+        id="consumer_mediator"
+        label="Médiateur de la consommation"
+        placeholder="Nom, adresse, site internet"
+        hint="Obligatoire dans les contrats signés avec des particuliers (location de parking)."
+        error={errors.consumer_mediator?.message}
+        {...register('consumer_mediator')}
+      />
     </SectionCard>
   );
 }

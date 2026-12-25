@@ -79,6 +79,7 @@ export const GROUPS: NavGroup[] = [
     items: [
       { to: '/location', label: 'Vue d’ensemble' },
       { to: '/location/contrats', label: 'Locations' },
+      { to: '/location/parking', label: 'Parking', count: (data) => data.parking_drafts ?? 0, hot: true },
       { to: '/location/flotte', label: 'Flotte' },
     ],
   },

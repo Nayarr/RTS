@@ -36,6 +36,8 @@ export const companySchema = z.object({
   /** RIB imprimé sur les factures (règlement par virement). */
   iban: ibanField,
   bic: bicField,
+  /** Repris dans les contrats des particuliers. */
+  consumer_mediator: z.string().trim().max(400),
 });
 export type CompanyValues = z.infer<typeof companySchema>;
 
@@ -53,6 +55,7 @@ export const companyToForm = (c: CompanySettings): CompanyValues => ({
   rcs: c.rcs ?? '',
   iban: formatIban(c.iban),
   bic: c.bic ?? '',
+  consumer_mediator: c.consumer_mediator,
 });
 
 export const companyFromForm = (v: CompanyValues) => ({

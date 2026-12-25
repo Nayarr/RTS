@@ -19,6 +19,8 @@ export interface OfficeDashboard {
   appointments_today: number;
   reminders_to_send: number;
   leave_requests: number;
+  /** Factures de location de parking en brouillon, à valider. */
+  parking_drafts?: number;
   workload: WorkloadRow[];
 }
 

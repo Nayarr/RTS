@@ -44,6 +44,7 @@ const settings: Settings = {
     rcs: 'RCS Pontoise',
     iban: null,
     bic: null,
+    consumer_mediator: '',
     default_vat_rate: 20,
     payment_terms_days: 30,
     quote_validity_days: 30,

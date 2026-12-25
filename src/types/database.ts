@@ -1112,6 +1112,7 @@ export type Database = {
           address_line: string;
           bic: string | null;
           city: string;
+          consumer_mediator: string;
           default_vat_rate: number;
           email: string | null;
           go_live_on: string | null;
@@ -1146,6 +1147,7 @@ export type Database = {
           address_line: string;
           bic?: string | null;
           city: string;
+          consumer_mediator?: string;
           default_vat_rate?: number;
           email?: string | null;
           go_live_on?: string | null;
@@ -1180,6 +1182,7 @@ export type Database = {
           address_line?: string;
           bic?: string | null;
           city?: string;
+          consumer_mediator?: string;
           default_vat_rate?: number;
           email?: string | null;
           go_live_on?: string | null;
@@ -3241,6 +3244,8 @@ export type Database = {
           mileage: number | null;
           no_auto_reminders: boolean;
           number: string | null;
+          parking_contract_id: string | null;
+          parking_period_start: string | null;
           pdf_file_id: string | null;
           public_token: string | null;
           rental_id: string | null;
@@ -3280,6 +3285,8 @@ export type Database = {
           mileage?: number | null;
           no_auto_reminders?: boolean;
           number?: string | null;
+          parking_contract_id?: string | null;
+          parking_period_start?: string | null;
           pdf_file_id?: string | null;
           public_token?: string | null;
           rental_id?: string | null;
@@ -3319,6 +3326,8 @@ export type Database = {
           mileage?: number | null;
           no_auto_reminders?: boolean;
           number?: string | null;
+          parking_contract_id?: string | null;
+          parking_period_start?: string | null;
           pdf_file_id?: string | null;
           public_token?: string | null;
           rental_id?: string | null;
@@ -3383,6 +3392,20 @@ export type Database = {
             columns: ['maintenance_contract_id'];
             isOneToOne: false;
             referencedRelation: 'v_contracts_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invoices_parking_contract_id_fkey';
+            columns: ['parking_contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'parking_contracts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invoices_parking_contract_id_fkey';
+            columns: ['parking_contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_parking_contracts_overview';
             referencedColumns: ['id'];
           },
           {
@@ -3948,6 +3971,198 @@ export type Database = {
             columns: ['repair_order_id'];
             isOneToOne: false;
             referencedRelation: 'v_repair_orders_overview';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      parking_contract_lines: {
+        Row: {
+          contract_id: string;
+          id: string;
+          label: string;
+          position: number;
+          quantity: number;
+          unit_price: number;
+        };
+        Insert: {
+          contract_id: string;
+          id?: string;
+          label?: string;
+          position?: number;
+          quantity: number;
+          unit_price: number;
+        };
+        Update: {
+          contract_id?: string;
+          id?: string;
+          label?: string;
+          position?: number;
+          quantity?: number;
+          unit_price?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'parking_contract_lines_contract_id_fkey';
+            columns: ['contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'parking_contracts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parking_contract_lines_contract_id_fkey';
+            columns: ['contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_parking_contracts_overview';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      parking_contract_signatures: {
+        Row: {
+          contract_id: string;
+          document: NonNullable<Json>;
+          fingerprint: string;
+          id: string;
+          revision: number;
+          signature_file_id: string;
+          signed_at: string;
+          signer_name: string;
+        };
+        Insert: {
+          contract_id: string;
+          document: NonNullable<Json>;
+          fingerprint: string;
+          id?: string;
+          revision: number;
+          signature_file_id: string;
+          signed_at?: string;
+          signer_name: string;
+        };
+        Update: {
+          contract_id?: string;
+          document?: NonNullable<Json>;
+          fingerprint?: string;
+          id?: string;
+          revision?: number;
+          signature_file_id?: string;
+          signed_at?: string;
+          signer_name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'parking_contract_signatures_contract_id_fkey';
+            columns: ['contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'parking_contracts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parking_contract_signatures_contract_id_fkey';
+            columns: ['contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_parking_contracts_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parking_contract_signatures_signature_file_id_fkey';
+            columns: ['signature_file_id'];
+            isOneToOne: false;
+            referencedRelation: 'files';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      parking_contracts: {
+        Row: {
+          billed_lines: Json | null;
+          billed_periods: number;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          deposit: number;
+          duration_months: number | null;
+          effective_on: string;
+          end_on: string | null;
+          end_reason: string | null;
+          id: string;
+          number: string;
+          public_token: string | null;
+          revision: number;
+          site_address: string;
+          start_date: string;
+          terms: NonNullable<Json>;
+          updated_at: string;
+          vehicles: string | null;
+          withdrawn_at: string | null;
+          adjust_parking_draft: undefined | null;
+          parking_contract_end: string | null;
+          parking_document_json: Json | null;
+          parking_live_document: Json | null;
+        };
+        Insert: {
+          billed_lines?: Json | null;
+          billed_periods?: number;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          deposit?: number;
+          duration_months?: number | null;
+          effective_on: string;
+          end_on?: string | null;
+          end_reason?: string | null;
+          id?: string;
+          number: string;
+          public_token?: string | null;
+          revision?: number;
+          site_address: string;
+          start_date: string;
+          terms: NonNullable<Json>;
+          updated_at?: string;
+          vehicles?: string | null;
+          withdrawn_at?: string | null;
+        };
+        Update: {
+          billed_lines?: Json | null;
+          billed_periods?: number;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deposit?: number;
+          duration_months?: number | null;
+          effective_on?: string;
+          end_on?: string | null;
+          end_reason?: string | null;
+          id?: string;
+          number?: string;
+          public_token?: string | null;
+          revision?: number;
+          site_address?: string;
+          start_date?: string;
+          terms?: NonNullable<Json>;
+          updated_at?: string;
+          vehicles?: string | null;
+          withdrawn_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'parking_contracts_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parking_contracts_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_clients_overview';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parking_contracts_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -6507,6 +6722,7 @@ export type Database = {
           created_by: string | null;
           expires_at: string;
           id: string;
+          parking_contract_id: string | null;
           public_token: string | null;
           quote_id: string | null;
           rental_id: string | null;
@@ -6524,6 +6740,7 @@ export type Database = {
           created_by?: string | null;
           expires_at: string;
           id?: string;
+          parking_contract_id?: string | null;
           public_token?: string | null;
           quote_id?: string | null;
           rental_id?: string | null;
@@ -6539,6 +6756,7 @@ export type Database = {
           created_by?: string | null;
           expires_at?: string;
           id?: string;
+          parking_contract_id?: string | null;
           public_token?: string | null;
           quote_id?: string | null;
           rental_id?: string | null;
@@ -6554,6 +6772,20 @@ export type Database = {
             columns: ['created_by'];
             isOneToOne: false;
             referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'signature_requests_parking_contract_id_fkey';
+            columns: ['parking_contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'parking_contracts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'signature_requests_parking_contract_id_fkey';
+            columns: ['parking_contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_parking_contracts_overview';
             referencedColumns: ['id'];
           },
           {
@@ -8361,6 +8593,65 @@ export type Database = {
           },
         ];
       };
+      v_parking_contracts_overview: {
+        Row: {
+          billed_periods: number | null;
+          client_address: string | null;
+          client_email: string | null;
+          client_id: string | null;
+          client_kind: Database['public']['Enums']['client_kind'] | null;
+          client_name: string | null;
+          client_phone: string | null;
+          client_siret: string | null;
+          created_at: string | null;
+          deposit: number | null;
+          drafts: number | null;
+          duration_months: number | null;
+          effective_on: string | null;
+          end_date: string | null;
+          end_on: string | null;
+          end_reason: string | null;
+          id: string | null;
+          lines: Json | null;
+          monthly_ht: number | null;
+          next_invoice_on: string | null;
+          number: string | null;
+          places: number | null;
+          renewals: number | null;
+          revision: number | null;
+          signature_file_id: string | null;
+          signed_at: string | null;
+          signer_name: string | null;
+          site_address: string | null;
+          start_date: string | null;
+          status: string | null;
+          vehicles: string | null;
+          withdrawn_at: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'parking_contract_signatures_signature_file_id_fkey';
+            columns: ['signature_file_id'];
+            isOneToOne: false;
+            referencedRelation: 'files';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parking_contracts_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parking_contracts_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_clients_overview';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       v_part_cores: {
         Row: {
           amount_ht: number | null;
@@ -9680,6 +9971,10 @@ export type Database = {
         };
         Returns: string;
       };
+      adjust_parking_draft: {
+        Args: { p_contract: Database['public']['Tables']['parking_contracts']['Row'] };
+        Returns: undefined;
+      };
       admin_register_account: {
         Args: {
           p_email: string;
@@ -9705,6 +10000,14 @@ export type Database = {
         Returns: Json;
       };
       apply_package_keywords: { Args: { p_repair_order_id: string }; Returns: string[] };
+      apply_parking_signature: {
+        Args: {
+          p_request: Database['public']['Tables']['signature_requests']['Row'];
+          p_signature_file_id: string;
+          p_signer_name: string;
+        };
+        Returns: undefined;
+      };
       apply_quote_kiosk_signature: {
         Args: {
           p_request: Database['public']['Tables']['signature_requests']['Row'];
@@ -9765,6 +10068,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      bill_parking_contracts: { Args: { p_contract_id?: string; p_today?: string }; Returns: number };
       booking_free_slots: {
         Args: { p_days?: number; p_from: string };
         Returns: {
@@ -9870,6 +10174,19 @@ export type Database = {
       create_fiscal_archive: { Args: { p_from: string; p_to: string }; Returns: string };
       create_formal_notice: {
         Args: { p_client_id: string; p_file_id: string; p_intro: string; p_invoice_ids: string[] };
+        Returns: string;
+      };
+      create_parking_contract: {
+        Args: {
+          p_client_id: string;
+          p_deposit: number;
+          p_duration_months: number;
+          p_lines: Json;
+          p_site_address: string;
+          p_start_date: string;
+          p_terms: Json;
+          p_vehicles: string;
+        };
         Returns: string;
       };
       create_quote: {
@@ -10196,6 +10513,14 @@ export type Database = {
           id: string;
           storage_key: string;
         }[];
+      };
+      fill_parking_invoice: {
+        Args: {
+          p_contract: Database['public']['Tables']['parking_contracts']['Row'];
+          p_from: string;
+          p_invoice_id: string;
+        };
+        Returns: undefined;
       };
       find_catalog_part: {
         Args: {
@@ -10594,6 +10919,7 @@ export type Database = {
           created_by: string | null;
           expires_at: string;
           id: string;
+          parking_contract_id: string | null;
           public_token: string | null;
           quote_id: string | null;
           rental_id: string | null;
@@ -10639,6 +10965,23 @@ export type Database = {
       package_name_case: { Args: { p_name: string }; Returns: string };
       package_names_to_case: { Args: Record<PropertyKey, never>; Returns: number };
       paris_date: { Args: { p_at: string }; Returns: string };
+      parking_contract_document: { Args: { p_id: string }; Returns: Json };
+      parking_contract_end: {
+        Args: { p_contract: Database['public']['Tables']['parking_contracts']['Row'] };
+        Returns: string;
+      };
+      parking_document_json: {
+        Args: { p_contract: Database['public']['Tables']['parking_contracts']['Row'] };
+        Returns: Json;
+      };
+      parking_live_document: {
+        Args: { p_contract: Database['public']['Tables']['parking_contracts']['Row'] };
+        Returns: Json;
+      };
+      parking_period_index: { Args: { p_day: string; p_start: string }; Returns: number };
+      parking_period_start: { Args: { p_index: number; p_start: string }; Returns: string };
+      parking_signature_request: { Args: { p_id: string }; Returns: Json };
+      parking_withdrawal_deadline: { Args: { p_contract_id: string }; Returns: string };
       part_add_references: {
         Args: { p_brand: string; p_manufacturer_ref: string; p_oem_ref: string; p_part_id: string };
         Returns: undefined;
@@ -10754,6 +11097,10 @@ export type Database = {
       };
       public_book_appointment: { Args: { p_date: string; p_time: string; p_token: string }; Returns: Json };
       public_booking: { Args: { p_token: string }; Returns: Json };
+      public_end_parking_contract: {
+        Args: { p_email: string; p_kind: string; p_name: string; p_token: string };
+        Returns: Json;
+      };
       public_find_document: { Args: { p_token: string }; Returns: Json };
       public_get_document: { Args: { p_token: string }; Returns: Json };
       public_respond_quote: {
@@ -11033,6 +11380,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      request_parking_signature: { Args: { p_id: string }; Returns: Json };
       request_quote_signature: { Args: { p_quote_id: string }; Returns: Json };
       request_rental_signature: { Args: { p_rental_id: string }; Returns: Json };
       request_repair_order_signature: {
@@ -11287,6 +11635,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      set_parking_lines: { Args: { p_contract_id: string; p_lines: Json }; Returns: undefined };
       set_quote_response: {
         Args: { p_quote_id: string; p_status: Database['public']['Enums']['quote_status'] };
         Returns: {
@@ -11341,6 +11690,7 @@ export type Database = {
       settle_pre_quote_work: { Args: { p_decisions: Json; p_repair_order_id: string }; Returns: Json };
       share_client_portal: { Args: { p_client_id: string }; Returns: string };
       share_invoice: { Args: { p_invoice_id: string }; Returns: string };
+      share_parking_contract: { Args: { p_id: string }; Returns: string };
       share_quote: { Args: { p_quote_id: string }; Returns: string };
       share_rental: { Args: { p_rental_id: string }; Returns: string };
       signature_request_json: {
@@ -11365,6 +11715,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      stop_parking_contract: {
+        Args: { p_end_on: string; p_id: string; p_reason?: string };
+        Returns: undefined;
       };
       stop_timer: {
         Args: { p_repair_order_id: string };
@@ -11558,6 +11912,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      update_parking_contract: {
+        Args: { p_id: string; p_lines: Json; p_terms: Json; p_vehicles: string };
+        Returns: undefined;
       };
       update_vehicle_deadlines: {
         Args: { p_patch: Json; p_repair_order_id: string };

@@ -85,13 +85,14 @@ export function OnlineSignatureForm({
   fingerprint?: string;
   title: string;
   submitLabel: string;
-  /** Case à cocher obligatoire avant de signer (conditions du contrat). */
-  consent?: string;
+  /** Cases à cocher, toutes obligatoires avant de signer (conditions du contrat). */
+  consent?: string | string[];
 }) {
   const queryClient = useQueryClient();
   const pad = useSignaturePad();
   const [name, setName] = useState('');
-  const [agreed, setAgreed] = useState(false);
+  const consents = consent === undefined ? [] : [consent].flat();
+  const [agreed, setAgreed] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const sign = useMutation({
@@ -110,7 +111,12 @@ export function OnlineSignatureForm({
   const submit = () => {
     setError(null);
     if (!name.trim()) return setError('Merci d’indiquer votre nom.');
-    if (consent && !agreed) return setError('Merci de cocher la case pour accepter les conditions.');
+    if (consents.some((text) => !agreed.includes(text)))
+      return setError(
+        consents.length > 1
+          ? 'Merci de cocher toutes les cases avant de signer.'
+          : 'Merci de cocher la case pour accepter les conditions.',
+      );
     if (pad.isEmpty) return setError('Merci de signer dans le cadre ci-dessous.');
     sign.mutate();
   };
@@ -134,17 +140,21 @@ export function OnlineSignatureForm({
             onChange={(event) => setName(event.target.value)}
           />
         </div>
-        {consent && (
-          <label className="row cursor-pointer items-start gap-2.5 text-[14px]">
+        {consents.map((text) => (
+          <label key={text} className="row cursor-pointer items-start gap-2.5 text-[14px]">
             <input
               type="checkbox"
               className="mt-0.5 size-4 shrink-0"
-              checked={agreed}
-              onChange={(event) => setAgreed(event.target.checked)}
+              checked={agreed.includes(text)}
+              onChange={(event) =>
+                setAgreed((current) =>
+                  event.target.checked ? [...current, text] : current.filter((other) => other !== text),
+                )
+              }
             />
-            {consent}
+            {text}
           </label>
-        )}
+        ))}
         <div className="field">
           <span className="lbl">Signez dans le cadre ci-dessous :</span>
           <div className="relative">
